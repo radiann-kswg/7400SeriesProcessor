@@ -43,5 +43,33 @@ class TestMulCard(unittest.TestCase):
             card.eval({**bits("A", 15, 4), **bits("B", 15, 4)})
 
 
+class TestRamCard(unittest.TestCase):
+    """RAM は記憶を持つので、書き込み（WR_n = L）と読み出し（WR_n = H）を 1 回ずつの評価として順に与える。"""
+
+    @staticmethod
+    def cycle(card, addr: int, wr_n: int, a: int) -> dict:
+        return card.eval({**bits("IR", addr, 4), **bits("A", a, 8), "WR_n": wr_n})
+
+    def test_matches_machine_ram(self):
+        card, m = Card("ram"), Machine([])
+        rnd = random.Random(7489)
+        ops = [(addr, v) for v in (0x00, 0xFF, 0x55, 0xAA) for addr in range(16)]   # 全番地・全ビットの 0 と 1
+        ops += [(rnd.randrange(16), rnd.randrange(256)) for _ in range(500)]
+        written = set()
+        for addr, v in ops:
+            self.cycle(card, addr, 0, v)
+            m.ram_write(addr, v)
+            written.add(addr)
+            r = rnd.choice(sorted(written))   # 書いた番地以外も読む（電源投入直後の内容は不定なので、書いた番地だけ）。A は何でもよい
+            do = self.cycle(card, r, 1, rnd.randrange(256))
+            self.assertEqual(sum(do[f"DO{i}"] << i for i in range(8)), m.ram_read(r), (addr, v, r))
+
+    def test_released_outputs_need_pullup(self):
+        card = Card("ram")
+        card.pullups.clear()  # RN1 が無い配線。書き込み中は 7489 の出力が一部オフ、74LS189A の出力が Hi-Z になる
+        with self.assertRaises(ValueError):
+            self.cycle(card, 0, 0, 0x00)
+
+
 if __name__ == "__main__":
     unittest.main()

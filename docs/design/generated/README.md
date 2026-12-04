@@ -22,7 +22,7 @@ flowchart LR
   PMB["PM-B<br/>74x244 x2<br/>(pmem)"]
   LBUF["LBUF-L / LBUF-H<br/>74x245 x2<br/>(loader)"]
   BSEL["BSEL-L / BSEL-H<br/>74x157 x2<br/>(bsel)"]
-  RAM["RAM-L / RAM-H<br/>74x89 x2<br/>(ram)"]
+  RAM["RAM-L / RAM-H<br/>74x89/189 x2<br/>(ram)"]
   ACC["ACC<br/>74x374<br/>(acc)"]
   ALU["ALU-L / ALU-H + CLA<br/>74x181 x2 + 74x182<br/>(alu8)"]
   MUL["MUL-H + MUL-L<br/>74x284 + 74x285<br/>(mul)"]
@@ -76,7 +76,7 @@ flowchart LR
   FLAGS["FLAGS<br/>74x74<br/>(ctrl)"]
   ZDET["ZDET<br/>74x521<br/>(rsel)"]
   RSEL["RSEL-L / RSEL-H<br/>74x257 x2<br/>(rsel)"]
-  RAM["RAM-L / RAM-H<br/>74x89 x2<br/>(ram)"]
+  RAM["RAM-L / RAM-H<br/>74x89/189 x2<br/>(ram)"]
   ACC["ACC<br/>74x374<br/>(acc)"]
   PC["PC-L / PC-H<br/>74x161 x2<br/>(pc)"]
   EXTC["外部条件（予約。未接続時は偽）<br/>(io 基板)"]
@@ -231,8 +231,8 @@ flowchart LR
 | CLA | 74x182 | 1 | SN74S182N | 下位スライスの P・G から上位スライスへの桁上げを作る | `alu8` | 本体 | 8bit の加減算 | 有 |
 | MUL-H | 74x284 | 1 | SN74284N / SN74285N | 積の上位 4bit | `mul` | 本体 | MUL 命令 | 有 |
 | MUL-L | 74x285 | 1 | SN74284N / SN74285N | 積の下位 4bit | `mul` | 本体 | MUL 命令 | 有 |
-| RAM-L / RAM-H | 74x89 | 2 | SN7489N | データ RAM 16 語 × 8bit | `ram` | 本体 | 変数の保持 | 有 |
-| RAM-B | 74x240 | 1 |  | RAM の反転出力を正論理に戻し、DO バスを駆動する（D33） | `ram` | 本体 | RAM の読み出し | 有 |
+| RAM-L / RAM-H | 74x89 / 74x189 | 2 | SN7489N / SN74LS189AN | データ RAM 16 語 × 8bit | `ram` | 本体 | 変数の保持 | 有 |
+| RAM-B | 74x240 | 1 | SN74LS240N | RAM の反転出力を正論理に戻し、DO バスを駆動する（D33） | `ram` | 本体 | RAM の読み出し | 有 |
 | ACC | 74x374 | 1 | SN74ALS374A | A レジスタ。A バスを駆動する（D30） | `acc` | 本体 | 演算の左辺と結果の保持 | 有 |
 | BSEL-L / BSEL-H | 74x157 | 2 |  | B 入力を即値（IR0..7）と RAM（DO）から選ぶ | `bsel` | 本体 | 即値とメモリの使い分け | 有 |
 | RSEL-L / RSEL-H | 74x257 | 2 |  | 結果を ALU（F）と乗算器（P）から選んで R バスへ出す。IN のときは出力を切る（D31） | `rsel` | 本体 | MUL の結果、IN | 有 |
@@ -273,7 +273,7 @@ flowchart LR
 | OUTPORT | 74x574 | 1 | SN74ABT574A | 出力ポート 0。OUT 命令の A を保持し、LED を直接点ける（io 基板の出力ポートの位置。実装は hw/cards/reg8_574（D30）） | `io` | io 基板 | OUT 命令 | 有 |
 | INPORT | 74x244 | 1 |  | 入力ポート 0。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31） | `io` | io 基板 | IN 命令 | 有 |
 
-74 シリーズは 60 個（本体 44 個、ローダ基板 12 個、io 基板 4 個）、汎用型番で 40 種。pinspec の無い型番: 74x05、74x32、74x109、74x124、74x154、74x161、74x193、74x221、74x245、74x393、74x521、74x760。
+74 シリーズは 60 個（本体 44 個、ローダ基板 12 個、io 基板 4 個）、汎用型番で 41 種。pinspec の無い型番: 74x05、74x32、74x109、74x124、74x154、74x161、74x193、74x221、74x245、74x393、74x521、74x760。
 
 ## 基板とカード
 
@@ -287,7 +287,7 @@ flowchart LR
 |---|---|---|---|---:|
 | 本体 | `alu8` ALU | core | ALU-L / ALU-H（74x181 ×2）、CLA（74x182） | 0 |
 | 本体 | `mul` 乗算器 | core | MUL-H（74x284）、MUL-L（74x285） | 0 |
-| 本体 | `ram` データ RAM | core | RAM-L / RAM-H（74x89 ×2）、RAM-B（74x240） | 0 |
+| 本体 | `ram` データ RAM | core | RAM-L / RAM-H（74x89/74x189 ×2）、RAM-B（74x240） | 0 |
 | 本体 | `acc` A レジスタ | core | ACC（74x374）、LED-A（74x540） | 8 |
 | 本体 | `bsel` B 入力選択 | core | BSEL-L / BSEL-H（74x157 ×2）、LED-B（74x244） | 8 |
 | 本体 | `rsel` 結果選択と 0 検出 | core | RSEL-L / RSEL-H（74x257 ×2）、ZDET（74x521）、LED-R（74x760） | 8 |
@@ -352,7 +352,7 @@ LED は合計 85 個（フルカラーは 1 個と数える）。
 | `IR8..11` | 4 | 正 | PM-B | ALU-L / ALU-H（IR8..11 = S0..S3）、COND、PSEL-O / PSEL-I | カード間 | T2 の初め | 命令語の FN。ALU の機能選択、分岐条件、ポート番号 |
 | `IR12..15` | 4 | 正 | PM-B | IDEC、CSEL（IR13..15）、BSEL-L / BSEL-H（IR12） | カード間 | T2 の初め | 命令語の OP |
 | `A0..7` | 8 | 正 | ACC | ALU-L / ALU-H、MUL-H（A0..3）、MUL-L（A0..3）、RAM-L / RAM-H（A0..7 書き込みデータ）、OUTPORT | カード間 | T3 の終わりに変わる | A レジスタ |
-| `RQ0..7_n` | 8 | 負・オープンコレクタ | RAM-L / RAM-H | RAM-B | カード内 | T3 の終わり | RAM の出力（記憶内容の反転）。プルアップつき |
+| `RQ0..7_n` | 8 | 負（下位はオープンコレクタ、上位は 3 ステート） | RAM-L / RAM-H | RAM-B | カード内 | T3 の終わり | RAM の出力（記憶内容の反転）。プルアップつき |
 | `DO0..7` | 8 | 正 | RAM-B | BSEL-L / BSEL-H | カード間 | T3 の終わり | RAM[IR0..3] の内容 |
 | `B0..7` | 8 | 正 | BSEL-L / BSEL-H | ALU-L / ALU-H、MUL-H（B0..3）、MUL-L（B0..3） | カード間 | T3 の終わり | 演算の右辺 |
 | `F0..7` | 8 | 正 | ALU-L / ALU-H | RSEL-L / RSEL-H | カード間 | T3 の終わり | ALU の結果 |

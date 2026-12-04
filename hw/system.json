@@ -315,7 +315,11 @@
       "slot": "RAM",
       "role": "データ RAM 16 語 × 8bit",
       "card": "ram",
-      "lacks": "変数の保持"
+      "lacks": "変数の保持",
+      "parts": [
+        "74x89",
+        "74x189"
+      ]
     },
     {
       "id": "RAMB",
@@ -324,7 +328,8 @@
       "count": 1,
       "role": "RAM の反転出力を正論理に戻し、DO バスを駆動する（D33）",
       "card": "ram",
-      "lacks": "RAM の読み出し"
+      "lacks": "RAM の読み出し",
+      "device": "SN74LS240N"
     },
     {
       "id": "ACC",
@@ -908,7 +913,7 @@
     {
       "name": "RQ0..7_n",
       "width": 8,
-      "polarity": "負・オープンコレクタ",
+      "polarity": "負（下位はオープンコレクタ、上位は 3 ステート）",
       "from": [
         "RAM"
       ],

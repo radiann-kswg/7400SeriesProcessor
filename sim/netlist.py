@@ -1,16 +1,18 @@
 """カード定義（hw/cards/<card>/card.json）の配線どおりに IC モデルをつないで評価する（信号レベルのモデル）。
 
-ピン番号 → ピン名は pinspec から引き、IC モデルにはピン名で値を渡す。組み合わせ回路だけを扱い、
-入力がそろった IC から順に評価する。VCC へのプルアップ抵抗（集合抵抗は共通端子が VCC のもの）がつながる
-ネットは、どの出力もつながらなければ H とする。オープンコレクタ出力の 1 は解放として扱い、そのネットに
-プルアップがあれば H、無ければ誤りとする。出力のつながるネットは、その IC を評価してから値が決まる。
+ピン番号 → ピン名は pinspec から引き、IC モデルにはピン名で値を渡す。1 回の評価では全体を組み合わせ回路として
+扱い、入力がそろった IC から順に評価する。VCC へのプルアップ抵抗（集合抵抗は共通端子が VCC のもの）がつながる
+ネットは、どの出力もつながらなければ H とする。オープンコレクタ出力の 1 と 3 ステート出力の Hi-Z（None）は
+解放として扱い、そのネットにプルアップがあれば H、無ければ誤りとする。出力のつながるネットは、その IC を
+評価してから値が決まる。記憶を持つ IC（74x89・74x189）はカードの部品ごとに状態を持ち、eval を呼ぶたびに
+その時点の入力で 1 回動く（書き込みは WE が L の評価で起きる）。
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from .ic74 import ic74181, ic74182, ic74284, ic74285
+from .ic74 import Ic7489, Ic74189, ic74181, ic74182, ic74284, ic74285
 
 ROOT = Path(__file__).resolve().parents[1]
 PINSPEC_DIRS = [ROOT / "hw" / "pinspec", ROOT / "collection" / "pcb-demo" / "_carrier" / "pinspec"]
@@ -44,7 +46,21 @@ def _m285(v: dict) -> dict:
     return {f"Y{i}": (y >> i) & 1 for i in range(4)}
 
 
-MODELS = {"74x181": _m181, "74x182": _m182, "74x284": _m284, "74x285": _m285}
+def _m240(v: dict) -> dict:
+    return {f"~{{{g}Y{i}}}": None if v[f"~{{{g}G}}"] else 1 - v[f"{g}A{i}"] for g in "12" for i in range(1, 5)}
+
+
+def _ram(ram: Ic7489):
+    """74x89（ME・WE）と 74x189（S・RW）。ピン名の違いだけを吸収する。"""
+    def model(v: dict) -> dict:
+        me, we = (v["ME"], v["WE"]) if "ME" in v else (v["S"], v["RW"])
+        q = ram.eval(_bus(v, "A"), sum(v[f"D{i + 1}"] << i for i in range(4)), me, we)
+        return {f"Q{i + 1}": None if q is None else (q >> i) & 1 for i in range(4)}
+    return model
+
+
+MODELS = {"74x181": _m181, "74x182": _m182, "74x284": _m284, "74x285": _m285, "74x240": _m240}
+STATEFUL = {"74x89": lambda: _ram(Ic7489()), "74x189": lambda: _ram(Ic74189())}   # 部品ごとに記憶を持つ
 
 
 def _pinspec(part: str) -> dict:
@@ -70,7 +86,8 @@ class Card:
             oc = {spec[num]["name"] for num in c["pins"] if spec[num]["dir"] == "open_collector"}
             self.driven |= {pins[spec[num]["name"]] for num in c["pins"]
                             if spec[num]["dir"] in ("output", "open_collector", "tri_state")} - {"NC"}
-            self.ics.append((MODELS[c["part"]], pins, oc))
+            model = STATEFUL[c["part"]]() if c["part"] in STATEFUL else MODELS[c["part"]]
+            self.ics.append((model, pins, oc))
 
     def eval(self, inputs: dict[str, int]) -> dict[str, int]:
         """inputs（ネット名 → 0/1）を与え、全ネットの値を返す。"""
@@ -91,8 +108,10 @@ class Card:
                     n = pins.get(p, "NC")
                     if n == "NC":
                         continue
-                    if p in oc and v and n not in self.pullups:
-                        raise ValueError(f"オープンコレクタ出力 {p} のネット {n} にプルアップが無い")
+                    if v is None or (p in oc and v):   # 解放（Hi-Z、オープンコレクタの 1）
+                        if n not in self.pullups:
+                            raise ValueError(f"出力 {p} が解放されたネット {n} にプルアップが無い")
+                        v = 1
                     nets[n] = v
             if len(left) == len(todo):
                 raise ValueError("入力のそろわない IC が残った（未駆動のネットかループがある）")

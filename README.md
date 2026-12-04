@@ -8,7 +8,7 @@
 
 ![7400sCCP8 データの流れ](docs/design/images/arch_datapath.png)
 
-1 命令を 4 位相で実行するアキュムレータ機。ALU は 74x181 × 2 + 74x182、データ RAM は 74x89 × 2、乗算は 74x284 + 74x285。
+1 命令を 4 位相で実行するアキュムレータ機。ALU は 74x181 × 2 + 74x182、データ RAM は 74x89 + 74x189、乗算は 74x284 + 74x285。
 部品はすべて挿入部品で、TTM8 キットにならって LED で内部の信号を見せる。図の一覧は [`docs/design/images/`](docs/design/images/README.md)、設計の詳細は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md)。
 
 ## 構成

@@ -31,12 +31,12 @@
     },
     {
       "slot": "RAM",
-      "card": null,
+      "card": "ram",
       "parts": [
         "74x89",
-        "74x89"
+        "74x189"
       ],
-      "device": "SN7489N"
+      "device": "SN7489N / SN74LS189AN"
     },
     {
       "slot": "ACC",
