@@ -1,0 +1,116 @@
+{
+  "device": "SN7489",
+  "part": "74x89",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74/SN7489.pdf",
+    "doc_id": "D1416",
+    "revision": "December 1972 - Revised February 1984",
+    "pages": "5-5, 5-6",
+    "checked": "2026-12-04",
+    "method": "PDF の該当頁を目視（collection/AGENTS.md の対話型ファクトチェック手順）。2026-11-23 に docs/design/SYSTEM.md 6.6 節へ引いた値を、ファイルに記録し直した",
+    "confidence": 95,
+    "url": "https://doctor-pasquale.com/wp-content/uploads/2017/05/7489-64-BIT-RAM.pdf",
+    "url_note": "TI の原資料のミラー（TI 公式のホストではない）",
+    "tables": "schematics of inputs and outputs / absolute maximum ratings / recommended operating conditions / electrical characteristics / switching characteristics"
+  },
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.25
+  },
+  "input": {
+    "VIH_min_V": 2.0,
+    "VIL_max_V": 0.8,
+    "abs_max_V": 5.5,
+    "VIK_max_V": -1.5,
+    "IIH_at": "VCC = MAX, VI = 2.4 V",
+    "IIL_at": "VCC = MAX, VI = 0.4 V",
+    "II_at_5_5V_mA": 1
+  },
+  "inputs": [
+    {
+      "pins": [
+        "A0",
+        "A1",
+        "A2",
+        "A3",
+        "ME",
+        "WE",
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "IIH_uA": 40,
+      "IIL_mA": -1.6,
+      "note": "表の値は全入力で共通。入力の等価回路の Req はデータ入力 6 kΩ、それ以外 4 kΩ（5-5 頁）"
+    }
+  ],
+  "output": {
+    "type": "open_collector",
+    "VOH_max_V": 5.5,
+    "IOH_max_uA": 20,
+    "IOL_mA": 16,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 12,
+        "V": 0.4
+      },
+      {
+        "IOL_mA": 16,
+        "V": 0.45
+      }
+    ],
+    "Co_pF": 6.5,
+    "note": "IOH は出力オフで VOH 5.5 V のときの漏れ電流（VCC = MIN）。VOL は VCC = MIN のとき。VOH の最大 5.5 V は出力オフのときに掛けてよい電圧（5-5 頁の Note 2）。IOL の推奨動作条件の行は無く、16 mA は VOL の試験条件の上限"
+  },
+  "icc_mA": {
+    "typ": 75,
+    "max": 105,
+    "note": "VCC = MAX、ME を GND、ほかの入力 4.5 V、出力開放（Note 3）"
+  },
+  "timing_ns": {
+    "note": "推奨動作条件（5-5 頁）。最小値",
+    "tw_write_min": 40,
+    "tsu_data_min": 40,
+    "th_data_min": 5,
+    "tsu_select_min": 0,
+    "th_select_min": 5
+  },
+  "delay_ns": {
+    "condition": "VCC 5 V、TA 25 °C、CL 30 pF、RL1 300 Ω、RL2 600 Ω（5-6 頁の Figure 1）。最小値の規定は無い",
+    "paths": [
+      {
+        "from": "ME",
+        "to": "Q（L → H）",
+        "typ": 26,
+        "max": 50
+      },
+      {
+        "from": "ME",
+        "to": "Q（H → L）",
+        "typ": 33,
+        "max": 50
+      },
+      {
+        "from": "A0〜A3",
+        "to": "Q（L → H）",
+        "typ": 30,
+        "max": 60
+      },
+      {
+        "from": "A0〜A3",
+        "to": "Q（H → L）",
+        "typ": 35,
+        "max": 60
+      },
+      {
+        "from": "WE（書き込み後の復帰）",
+        "to": "Q",
+        "typ": 48,
+        "max": 70,
+        "note": "Sense recovery time。出力が初め H のとき typ 39・max 70、初め L のとき typ 48・max 70"
+      }
+    ]
+  }
+}

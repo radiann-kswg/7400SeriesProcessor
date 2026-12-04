@@ -1,0 +1,129 @@
+{
+  "device": "SN74LS189A",
+  "part": "74x189",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS189,SN74LS219,SN74LS289,SN74LS319.PDF",
+    "doc_id": "D2417",
+    "revision": "September 1980 - Revised February 1985",
+    "pages": "5-19, 5-21, 5-22",
+    "checked": "2026-12-04",
+    "method": "PDF の該当頁を目視（collection/AGENTS.md の対話型ファクトチェック手順）。走査画像の資料",
+    "confidence": 92,
+    "url": "https://datasheet.datasheetarchive.com/originals/scans/Scans-000/Scans-008451.pdf",
+    "url_note": "TI の原資料のミラー（TI 公式のホストではない）",
+    "tables": "function table (5-19) / absolute maximum ratings・recommended operating conditions (5-21) / electrical characteristics・switching characteristics with 3-state outputs (5-22)"
+  },
+  "note": "'LS189A・'LS219A の共通の表。値は SN74LS189A の列",
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.25
+  },
+  "input": {
+    "VIH_min_V": 2.0,
+    "VIL_max_V": 0.8,
+    "abs_max_V": 7,
+    "VIK_max_V": -1.5,
+    "IIH_at": "VCC = MAX, VI = 2.7 V",
+    "IIL_at": "VCC = MAX, VI = 0.4 V",
+    "II_at_7V_uA": 100
+  },
+  "inputs": [
+    {
+      "pins": [
+        "A0",
+        "A1",
+        "A2",
+        "A3",
+        "S",
+        "RW",
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.4
+    }
+  ],
+  "output": {
+    "type": "tri_state",
+    "IOH_mA": -2.6,
+    "IOL_mA": 24,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -2.6,
+        "V": 2.4
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 12,
+        "V": 0.4
+      },
+      {
+        "IOL_mA": 24,
+        "V": 0.5
+      }
+    ],
+    "IOZH_uA": 20,
+    "IOZL_uA": -20,
+    "IOS_mA": {
+      "min": -30,
+      "max": -130
+    },
+    "off_state_abs_max_V": 5.5,
+    "note": "書き込み中（S = L、RW = L）と非選択（S = H）は Hi-Z。読み出し（S = L、RW = H）は記憶内容の反転（5-19 頁の機能表）"
+  },
+  "icc_mA": {
+    "typ": 35,
+    "max": 60,
+    "note": "VCC = MAX、RW と S を GND、ほかの入力 4.5 V、出力開放（Note 2）"
+  },
+  "timing_ns": {
+    "note": "推奨動作条件（5-21 頁、SN74LS189A の列）。最小値",
+    "tw_write_min": 70,
+    "tsu_address_min": 0,
+    "tsu_data_min": 60,
+    "tsu_select_min": 60,
+    "th_address_min": 0,
+    "th_data_min": 0,
+    "th_select_min": 0
+  },
+  "delay_ns": {
+    "condition": "VCC 5 V（MIN〜MAX）、TA 0〜70 °C、CL 45 pF（tPXZ は 5 pF）。最小値の規定は無い",
+    "paths": [
+      {
+        "from": "A0〜A3",
+        "to": "Q（読み出し）",
+        "typ": 50,
+        "max": 80
+      },
+      {
+        "from": "S",
+        "to": "Q（出力の有効化）",
+        "typ": 35,
+        "max": 60
+      },
+      {
+        "from": "RW（書き込み後の復帰）",
+        "to": "Q",
+        "typ": 55,
+        "max": 90,
+        "note": "Sense recovery time"
+      },
+      {
+        "from": "S",
+        "to": "Q（Hi-Z へ）",
+        "typ": 30,
+        "max": 50
+      },
+      {
+        "from": "RW",
+        "to": "Q（Hi-Z へ）",
+        "typ": 40,
+        "max": 60
+      }
+    ]
+  }
+}
