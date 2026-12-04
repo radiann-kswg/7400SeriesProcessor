@@ -30,6 +30,8 @@
 
 `ram_*.png` の 2 枚は 2026-12-04 に `hw/cards/ram/card.json` から作図し、書き出した（キャンバスの RamContext・RamJ1）。
 
+`arch_datapath.png`・`arch_control.png`・`arch_boards.png` は 2026-12-04 に、RAM の上位を 74x189 にした変更（`hw/system.json` 0.4-draft）に合わせて書き出し直した。
+
 `arch_nixie.png` は 2026-11-25 に `docs/ARCHITECTURE.md` 5 章の概念図（Mermaid）と D17〜D19・D26・D35 から作図し、書き出した（キャンバスの Nixie）。設計資料 PDF では、この Mermaid の図をこの図に差し替えて載せる。
 
 `arch_loader.png`・`arch_io.png` は 2026-11-25 に `hw/system.json`（v0.3）の信号から作図し、書き出した（キャンバスの Loader・Io）。生成物の全体図（`../generated/fig_loader.svg`・`fig_io.svg`）と同じ内容を、配置を人が決めて描き直したもの。

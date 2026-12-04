@@ -45,7 +45,7 @@
 ## 状態
 
 - `reg8_574` は生成工程の実証用カード。コネクタの信号並びは暫定。
-- 74x181 / 74x182 / 74x89 / 74x284 / 74x285 は pinspec 作成済み（`hw/pinspec/`）。カードは `docs/design/SYSTEM.md`（システム設計の案）が承認されてから作る。
+- pinspec は、このリポジトリで照合した型番（74x89 / 74x181 / 74x182 / 74x284 / 74x285、SRAM の 62256 / 6264）を `hw/pinspec/` に置き、それ以外（74x189 / 74x240 など）は `collection/pcb-demo/_carrier/pinspec/` のものを使う。システム設計は承認済み（2026-11-23）で、カードは希少 IC を載せるものから順に作っている。
 - `alu8`（74S181 × 2 + 74S182）は draft。解説は `cards/alu8/DESIGN.md`。
 - `mul`（74284 + 74285、出力のプルアップは集合抵抗）は draft。解説は `cards/mul/DESIGN.md`。
 - `ram`（7489 + 74LS189A + 74LS240、出力のプルアップは集合抵抗）は draft。解説は `cards/ram/DESIGN.md`。
