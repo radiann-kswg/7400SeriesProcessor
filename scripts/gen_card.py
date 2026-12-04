@@ -84,11 +84,11 @@ def passive_spec(kind: str, n_pins: int = 2) -> dict:
 
 
 def net_purposes(data: dict) -> dict[str, str]:
-    """card.json の nets（ネット → 用途）。"A0..7" のような範囲は 1 本ずつに展開する。"""
+    """card.json の nets（ネット → 用途）。"A0..7"・"RQ0..7_n" のような範囲は 1 本ずつに展開する。"""
     out = {}
     for key, text in data.get("nets", {}).items():
-        m = re.fullmatch(r"(.*?)(\d+)\.\.(\d+)", key)
-        out.update(dict.fromkeys([f"{m[1]}{i}" for i in range(int(m[2]), int(m[3]) + 1)] if m else [key], text))
+        m = re.fullmatch(r"(.*?)(\d+)\.\.(\d+)(.*)", key)
+        out.update(dict.fromkeys([f"{m[1]}{i}{m[4]}" for i in range(int(m[2]), int(m[3]) + 1)] if m else [key], text))
     return out
 
 
