@@ -11,7 +11,7 @@
 | エージェント | 読むファイル | エージェント別の補足 |
 |---|---|---|
 | Codex（CLI・アプリ・GitHub のコードレビュー） | `AGENTS.md`（変更したファイルに近いフォルダに `AGENTS.md` があれば、それも） | 置かない。レビューの観点はこのファイルの「Code Review Rules」 |
-| Claude Code・Claude（Cowork） | `CLAUDE.md`（先頭の `@AGENTS.md` でこのファイルを読み込む） | `CLAUDE.md` |
+| Claude Code・Claude（Cowork） | `CLAUDE.md`（最初の応答の前にこのファイルを開いて読むよう案内する。`@` では取り込まない） | `CLAUDE.md` |
 | GitHub Copilot（コーディングエージェント・コードレビュー・VS Code） | ルートの `AGENTS.md` | 置かない（`.github/copilot-instructions.md` は作らない） |
 
 - 共通の指示を変えるときは、このファイルだけを直す。
