@@ -141,3 +141,15 @@ flowchart LR
 表示の走査とローダはまだモデル化していない（`nixie_text()` は表示バッファの 8 桁を直接読む）。
 
 テストは、74x181 の機能表（論理 16・算術 16、桁上げ入力あり／なし）を全入力で突き合わせ、74x182 を通した桁上げが 74x181 自身の桁上げ出力と一致すること、8bit の加減算が全入力で正しいこと、デモプログラムが全 256 通りの乗算で正しい 10 進表示になることを確認する。
+
+## 8. 参考事例 — TMS9900 と SN74S481
+
+**レジスタ一式の切り替え。** TI の 16bit CPU TMS9900 は、汎用レジスタ R0〜R15 を CPU 外部のメモリに置く。CPU 内のワークスペースポインタ `WP` が先頭を指し、Rn のバイト番地は `WP + 2 × n`。たとえば `WP = 0x8300` なら R0 は `0x8300`、R1 は `0x8302`、R15 は `0x831E` にある。`BLWP` や割り込みではベクタから新しい `WP` と `PC` を読み、旧 `WP`・`PC`・`ST`（状態レジスタ）を新しいワークスペースの R13・R14・R15 に保存する。ワークスペースを別々の領域に割り当てれば、旧 R0〜R15 は元の領域に残る。`RTWP` が保存した 3 語を復元すると、旧 `WP` が指す R0〜R15 を再び参照できる。 [TI『TMS 9900 Microprocessor Data Manual』1976 年 12 月版、§2.1–2.2、pp.5–7](https://datasheets.chipdb.org/TI/9900/TMS9900_DataManual.pdf#page=7)・[§3.5.4、p.24](https://datasheets.chipdb.org/TI/9900/TMS9900_DataManual.pdf#page=26)・[§3.5.12、p.27](https://datasheets.chipdb.org/TI/9900/TMS9900_DataManual.pdf#page=29)
+
+**普段の演算とメモリ。** ワークスペースを RAM に置くため、レジスタ直接指定でも RAM のアクセス時間が命令の所要時間に効く。TI の待ちなしの値では、レジスタ間の `MOV` が 14 クロック周期・4 回のメモリアクセス（3 MHz で約 4.7 µs）。符号なし 16 × 16bit の `MPY` は積の上位・下位を連続する 2 ワードに置き、同条件で 52 周期・5 回。TI-99/4A では 256 バイトの作業用 RAM を CPU の 16bit バスに直結し、8bit 側の周辺機器にはバス幅変換回路を介してアクセスし、`READY` で待ちを入れる。 [TI『TMS 9900 Microprocessor Data Manual』§3.5.2、p.23](https://datasheets.chipdb.org/TI/9900/TMS9900_DataManual.pdf#page=25)・[§3.6 Table 3、p.28](https://datasheets.chipdb.org/TI/9900/TMS9900_DataManual.pdf#page=30)・[TI『99/4A Home Computer Servicing Manual』第3改訂、1983 年 10 月、pp.37–40](https://www.whtech.com/ftp/datasheets%20and%20manuals/Hardware/Texas%20Instruments/TI994A_HC_Servicing_Manual_Oct_1983.pdf#page=46)
+
+**7400 シリーズで組む先例。** TI は 4bit のプロセッサスライス SN74S481 を 4 個並べ、マイクロコードで TMS9900 の動作を再現する 16bit 構成を比較例に挙げている。TI の製品 TM990/1481 では、別の制御基板がマイクロ命令に従い、SN74S481J 4 個を載せた処理基板を駆動する。処理基板の SN74S189N 4 個は、マイクロコードが使う内部レジスタファイルを構成する。 [TI『9900 Family Systems Design』初版、1978 年、Fig. 2-11、pp.2-12–2-13](https://ftp.whtech.com/datasheets%20and%20manuals/Datasheets%20-%20TI/9900-FamilySystemsDesign-1stEdition/9900-FamilySystemsDesign-02-Product%20Selection%20Guide.pdf#page=12)・[TI TM990/1481 製品マニュアル Vol. I、1980 年 10 月、p.7-1](https://www.blunham.com/Misc/Texas/TMcards/TM990-1481Vol1.pdf#page=142)・[同 p.7-8](https://www.blunham.com/Misc/Texas/TMcards/TM990-1481Vol1.pdf#page=149)
+
+TI-99/4A では SN74LS362（TIM9904）が TMS9900 本体に 4 相クロックを供給する。7400sCCP8 の `T0`〜`T3` は、1 命令内の読み出し・演算・書き戻しを進める位相（D30・D46）。 [TI サービス資料、Fig. 51、p.131](https://www.whtech.com/ftp/datasheets%20and%20manuals/Hardware/Texas%20Instruments/TI994A_HC_Servicing_Manual_Oct_1983.pdf#page=141)・[TI『TMS 9900 Family System Development Manual』1977 年、§7.1.1](https://bitsavers.trailing-edge.com/components/ti/TMS9900/MP702_TMS9900_Family_System_Development_Manual_1977.pdf#page=73)
+
+**7400sCCP8 との比較。** 7400sCCP8 も 4bit スライスを並べ、74x181 × 2 と 74x182 で 8bit の ALU を作る。A は専用の 74x374 に置き、データ RAM（74x89 + 74x189、16 語 × 8bit）は変数を保持する。乗算は 74x284 + 74x285 が 4 × 4bit の積を 8bit で A に返す。レジスタを増やす設計を考えるときは、切り替え時に保存する語数と、普段の命令が必要とするメモリアクセス回数・バス幅・待ち時間を一緒に比較する。
