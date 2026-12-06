@@ -82,4 +82,3 @@
 - ポート番号の割り当て表（所見 5）。決めるときは D 番号にする。
 - 拡張ポートのピン配置（SYSTEM 10 章 9 項）。
 - R バスの負荷（プルアップと受け側の入力電流）を `rsel` カードの設計で数値にし、接点の条件として提案書 6.2 節に書く。
-- `docs/design/BIQUINARY_CPU_PROPOSAL.md`、`work-in-progress/2026-12-06_biquinary_cpu_proposal.md`、このログは未コミット。
