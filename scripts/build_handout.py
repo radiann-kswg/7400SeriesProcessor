@@ -279,60 +279,90 @@ def crop_svg(src: Path, dst: Path, margin: float = 6.0) -> None:
 
 # ---------- 組版 ----------
 
+# 体裁: 色は清書図（docs/design/images/）と同じ。墨 #17212B、データの青 #1D5FC4、バスの LED の黄 #F2C200（D39）。
+# 章の番号は、実機が A レジスタやバスを 8 個の LED で見せるのにならい、8 個の LED の二進で添える（付録 A・B は 0Ah・0Bh）。
 CSS = r'''
 @page { size: A4; margin: 18mm 16mm 18mm 16mm;
-  @top-right { content: "__HEADER__"; font-family: "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 7pt; color: #6B7785; }
-  @bottom-center { content: counter(page) " / " counter(pages); font-family: "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 7pt; color: #6B7785; } }
-@page :first { @top-right { content: none; } }
+  @top-left { content: "7400SeriesProcessor"; font-family: "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 7pt; font-weight: 700; color: #17212B; }
+  @top-right { content: "__HEADER__"; font-family: "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 7pt; color: #6B7785; }
+  @bottom-center { content: counter(page) " / " counter(pages); font-family: "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 7pt; color: #6B7785; } }
+@page :first { @top-left { content: none; } @top-right { content: none; } }
 @page wide { size: A3 landscape; margin: 10mm 10mm 14mm 10mm; }
-html { font-family: "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 10pt; line-height: 1.7; color: #17212B; }
+html { font-family: "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 10pt; line-height: 1.7; color: #17212B; }
 body { margin: 0; }
-code, pre { font-family: "DejaVu Sans Mono", "Consolas", "Noto Sans CJK JP", "BIZ UDGothic", monospace; }
-code { font-size: 0.88em; background: #EEF1F4; border-radius: 3px; padding: 0 3px; }
-pre { background: #F3F5F7; border: 1px solid #D5DBE2; border-radius: 6px; padding: 10px 12px; font-size: 7.6pt; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
+code, pre, .chap-src, .leds-hex { font-family: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Noto Sans JP", "Noto Sans CJK JP", "BIZ UDGothic", monospace; }
+code { font-size: 0.88em; background: #EEF1F4; border-radius: 2px; padding: 0 3px; }
+pre { background: #F3F5F7; border-left: 2px solid #B8C2CE; padding: 8px 12px; font-size: 7.6pt; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
 pre code { background: none; padding: 0; font-size: inherit; }
 a { color: inherit; text-decoration: none; }
-.cover { page-break-after: always; padding-top: 18mm; }
-.eyebrow { color: #B3541E; font-weight: 700; letter-spacing: 0.08em; font-size: 10pt; }
-.cover-title { font-size: 28pt; margin: 4mm 0 2mm; line-height: 1.25; }
-.cover-sub { color: #4A5665; font-size: 11pt; margin: 0 0 8mm; }
-.cover-img { width: 100%; border: 1px solid #D5DBE2; border-radius: 6px; margin-bottom: 8mm; }
+.leds { display: inline-flex; align-items: center; gap: 1.1mm; }
+.leds i { display: block; box-sizing: border-box; width: 2.7mm; height: 2.7mm; border-radius: 50%; background: #FFFFFF; border: 0.3mm solid #B8C2CE; }
+.leds i.on { background: #F2C200; border-color: #B67A12; }
+.leds i:nth-child(5) { margin-left: 1.4mm; }
+.cover { page-break-after: always; padding-top: 10mm; }
+.cover-id { display: flex; align-items: center; justify-content: space-between; border-top: 2.5px solid #17212B; border-bottom: 1px solid #17212B; padding: 2.2mm 0; }
+.eyebrow { font-weight: 700; font-size: 10pt; }
+.cover-leds { display: flex; align-items: center; gap: 3mm; }
+.leds-hex { font-size: 7.5pt; color: #4A5665; }
+.cover-title { font-size: 30pt; font-weight: 800; margin: 12mm 0 2mm; line-height: 1.2; }
+.cover-sub { color: #4A5665; font-size: 11pt; margin: 0 0 9mm; }
+.cover-img { box-sizing: border-box; width: 100%; border: 1px solid #B8C2CE; margin-bottom: 9mm; }
 table.meta { width: 100%; font-size: 9pt; }
-table.meta th { width: 18mm; text-align: left; background: #F3F5F7; }
+table.meta th { width: 18mm; }
 .cover-note { color: #4A5665; font-size: 8.5pt; margin-top: 6mm; }
 .toc { page-break-after: always; }
-.toc h1 { font-size: 20pt; margin: 0 0 6mm; }
+.toc h1 { font-size: 20pt; font-weight: 800; margin: 0 0 6mm; }
 .toc-ch { margin-bottom: 4mm; break-inside: avoid; }
-.toc-h { font-weight: 700; font-size: 11pt; border-bottom: 1px solid #D5DBE2; padding-bottom: 1mm; margin-bottom: 1.5mm; }
-.toc-h .num { display: inline-block; min-width: 16mm; color: #B3541E; }
+.toc-h { font-weight: 700; font-size: 11pt; border-bottom: 1px solid #17212B; padding-bottom: 1mm; margin-bottom: 1.5mm; }
+.toc-h .num { display: inline-block; min-width: 16mm; color: #1D5FC4; }
 .toc-sub { columns: 2; column-gap: 10mm; margin: 0 0 0 16mm; padding: 0; list-style: none; font-size: 9pt; }
 .toc-sub li { break-inside: avoid; }
 .chapter { page-break-before: always; }
 .chap-head { margin-bottom: 6mm; }
-.chap-num { color: #B3541E; font-weight: 700; font-size: 12pt; }
-.chapter h1 { font-size: 20pt; margin: 1mm 0 1mm; line-height: 1.3; }
-.chap-src { font-family: "DejaVu Sans Mono", "Consolas", monospace; font-size: 7.5pt; color: #6B7785; border-bottom: 1.5px solid #17212B; padding-bottom: 2mm; }
-h2 { font-size: 13.5pt; margin: 7mm 0 3mm; padding-left: 3mm; border-left: 4px solid #B3541E; line-height: 1.4; break-after: avoid; }
-h3 { font-size: 11pt; margin: 5mm 0 2mm; break-after: avoid; }
+.chap-bar { display: flex; align-items: center; gap: 3mm; border-bottom: 1.5px solid #17212B; padding-bottom: 2mm; }
+.chap-num { font-weight: 700; font-size: 11pt; }
+.chap-src { margin-left: auto; font-size: 7.5pt; color: #6B7785; }
+.chapter h1 { font-size: 21pt; font-weight: 800; margin: 4mm 0 0; line-height: 1.3; }
+h2 { font-size: 13pt; font-weight: 700; margin: 8mm 0 3mm; padding-top: 1.6mm; border-top: 1px solid #17212B; line-height: 1.4; break-after: avoid; }
+h3 { font-size: 10.5pt; font-weight: 700; margin: 5mm 0 2mm; break-after: avoid; }
 p { margin: 0 0 3mm; }
 ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
 ul.task-list { list-style: none; padding-left: 1mm; }
 input[type=checkbox] { margin-right: 4px; }
-blockquote { margin: 0 0 4mm; padding: 2mm 4mm; background: #F3F5F7; border-left: 3px solid #B8C2CE; color: #2B3743; font-size: 9pt; }
+blockquote { margin: 0 0 4mm; padding: 2mm 4mm; background: #F3F5F7; border-left: 2px solid #1D5FC4; color: #2B3743; font-size: 9pt; }
 blockquote p { margin: 0 0 1mm; }
-table { border-collapse: collapse; width: auto; max-width: 100%; margin: 0 0 4mm; font-size: 8.3pt; line-height: 1.5; }
-th { background: #EEF1F4; font-weight: 700; min-width: 2.4em; }
-th, td { border: 1px solid #D5DBE2; padding: 3px 6px; vertical-align: top; }
+table { border-collapse: collapse; width: auto; max-width: 100%; margin: 0 0 4mm; font-size: 8.3pt; line-height: 1.5; border-top: 1.5px solid #17212B; border-bottom: 1px solid #17212B; }
+th { background: #F3F5F7; font-weight: 700; min-width: 2.4em; text-align: left; border-bottom: 1px solid #17212B; }
+th, td { border-left: 1px solid #E1E6EC; padding: 3px 6px; vertical-align: top; }
+td { border-top: 1px solid #D5DBE2; }
+th:first-child, td:first-child { border-left: none; }
 tr { break-inside: avoid; }
 thead { display: table-header-group; }
 figure { margin: 2mm 0 5mm; break-inside: avoid; }
-figure img { width: 100%; border: 1px solid #D5DBE2; border-radius: 4px; }
+figure img { box-sizing: border-box; width: 100%; border: 1px solid #B8C2CE; }
 figcaption { font-size: 8pt; color: #4A5665; text-align: center; margin-top: 1mm; }
 .schem { page: wide; }
 .schem .chap-head { margin-bottom: 2mm; }
+.schem h1 { font-size: 16pt; margin-top: 2mm; }
 .schem-note { font-size: 8.5pt; color: #4A5665; margin-bottom: 2mm; }
-.schem-img { display: block; width: 100%; max-height: 228mm; object-fit: contain; border: 1px solid #D5DBE2; }
+.schem-img { display: block; box-sizing: border-box; width: 100%; max-height: 228mm; object-fit: contain; border: 1px solid #B8C2CE; }
 '''
+
+
+def leds(value: int) -> str:
+    # 8 個の LED で value（0〜255）を二進表示する。左が上位ビット
+    return ('<span class="leds" aria-hidden="true">'
+            + ''.join(f'<i{" class=\"on\"" if value >> b & 1 else ""}></i>' for b in range(7, -1, -1)) + '</span>')
+
+
+def chapter_leds(num: str) -> str:
+    # 章の番号は二進、付録の A〜F は十六進の 1 桁。どちらでもなければ LED を出さない
+    last = num.split()[-1] if num.split() else ''
+    if last.isdecimal() and int(last) < 256:
+        return leds(int(last))
+    if len(last) == 1 and last in 'ABCDEF':
+        return leds(int(last, 16))
+    return ''
 
 
 def git_state() -> str:
@@ -413,13 +443,15 @@ def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, 
     parts = []
     for i, (num, title, label, body, wide) in enumerate(chapters):
         parts.append(f'<section class="chapter{" schem" if wide else ""}"><header class="chap-head">'
-                     f'<div class="chap-num">{html.escape(num)}</div><h1 id="ch{i}">{html.escape(title)}</h1>'
-                     f'<div class="chap-src">{html.escape(label)}</div></header>{body}</section>')
+                     f'<div class="chap-bar">{chapter_leds(num)}<span class="chap-num">{html.escape(num)}</span>'
+                     f'<span class="chap-src">{html.escape(label)}</span></div>'
+                     f'<h1 id="ch{i}">{html.escape(title)}</h1></header>{body}</section>')
 
     cover_img = f'<img class="cover-img" src="{repo_path(conf["cover_image"]).as_uri()}" alt="">' if conf.get('cover_image') else ''
     meta = [('状態', html.escape(conf.get('status', ''))), ('基準', git_state()),
             ('作成日', date), ('収録', html.escape(conf.get('contents', '')))]
-    cover = ('<section class="cover"><div class="eyebrow">7400SeriesProcessor</div>'
+    cover = ('<section class="cover"><div class="cover-id"><span class="eyebrow">7400SeriesProcessor</span>'
+             f'<span class="cover-leds"><span class="leds-hex">0111 0100 = 74h</span>{leds(0x74)}</span></div>'
              f'<h1 class="cover-title">{html.escape(conf["title"])}</h1>'
              f'<p class="cover-sub">{html.escape(conf.get("subtitle", ""))}</p>{cover_img}'
              '<table class="meta">' + ''.join(f'<tr><th>{k}</th><td>{v}</td></tr>' for k, v in meta) + '</table>'
