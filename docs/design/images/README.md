@@ -15,13 +15,13 @@
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
 | `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
-| `arch_io.png` | io 基板の中の流れ（ポート選択・出力ポート 0・入力ポート 0 と、本体の PM-B・GLUE・RSEL・ACC・COND） | `hw/system.json` の io 基板の信号、D31・D41 |
+| `arch_io.png` | io 基板の中の流れ（ポート選択・出力ポート 0・入力ポート 0 と、本体の PM-B・GLUE・RSEL・ZDET・ACC・COND） | `hw/system.json` の io 基板の信号、`SYSTEM.md` 7.4 節、D31・D41 |
 | `alu8_context.png` | alu8 カードとつながるカード（信号と確定期限） | `hw/cards/alu8/DESIGN.md` 1 章・6 章、`hw/system.json` の signals |
 | `alu8_carry.png` | alu8 の中の桁上げの流れ（U1 → U3 → U2、ピン番号つき） | `hw/cards/alu8/card.json`、`DESIGN.md` 2〜4 章 |
 | `alu8_j1.png` | alu8 の接続口 J1（暫定）の並び | `hw/cards/alu8/card.json` の connector、`DESIGN.md` 3 章 |
 | `mul_context.png` | mul カードとつながるカード、中の構成（U1・U2 に同じ 2 語、RN1 のプルアップ） | `hw/cards/mul/card.json`、`DESIGN.md` 1〜3 章・6 章 |
 | `mul_j1.png` | mul の接続口 J1（暫定）の並び | `hw/cards/mul/card.json` の connector、`DESIGN.md` 3 章 |
-| `ram_context.png` | ram カードとつながるカード、中の構成（U1・U2 に同じ番地、RN1 のプルアップ、U3 の戻し） | `hw/cards/ram/card.json`、`DESIGN.md` 1〜3 章・6 章 |
+| `ram_context.png` | ram カードとつながるカード、中の構成（U1・U2 に同じ番地、RN1 の素子を 4 個ずつ使うプルアップ、U3 の戻し） | `hw/cards/ram/card.json`、`DESIGN.md` 1〜3 章・6 章 |
 | `ram_j1.png` | ram の接続口 J1（暫定）の並び | `hw/cards/ram/card.json` の connector、`DESIGN.md` 3 章 |
 
 書き出し: 2026-11-23。`hw/system.json` v0.3（ブロック 53・信号 64・LED 85）に対応。`arch_phase.png`・`arch_leds.png`・`arch_boards.png` は D29 の改訂（位相 LED を Q1 = 赤・Q2 = 緑で点け、T2 黄・T3 緑。駆動は LED-PH）に合わせて同日に書き出し直した。`alu8_*.png` の 3 枚は同日、`hw/cards/alu8/card.json`（a6a88ae 時点）から作図した。
@@ -35,3 +35,11 @@
 `arch_nixie.png` は 2026-11-25 に `docs/ARCHITECTURE.md` 5 章の概念図（Mermaid）と D17〜D19・D26・D35 から作図し、書き出した（キャンバスの Nixie）。設計資料 PDF では、この Mermaid の図をこの図に差し替えて載せる。
 
 `arch_loader.png`・`arch_io.png` は 2026-11-25 に `hw/system.json`（v0.3）の信号から作図し、書き出した（キャンバスの Loader・Io）。生成物の全体図（`../generated/fig_loader.svg`・`fig_io.svg`）と同じ内容を、配置を人が決めて描き直したもの。
+
+2026-12-06 に、2026-12-04 の目視レビューの指摘を受けて次の 6 枚を直し、書き出し直した。
+
+- `arch_datapath.png`・`arch_io.png`: R バス（R0..7）を 1 本の共有バスとして描いた。RSEL と入力ポートが同じ線へ出し、ACC と ZDET が同じ線を受ける。4bit 以下の束は細い線にした。
+- `ram_context.png`: `RQ0..3_n` と `RQ4..7_n` を別の束にし、それぞれ RN1 の素子（2〜5 番、6〜9 番）と U3 の入力へつないだ。RN1 は 1 個の部品で、図では素子 4 個ずつに分けて描いている。
+- `alu8_j1.png`・`mul_j1.png`・`ram_j1.png`: 電源電流の最大値を各カードの `DESIGN.md` 5.4 節に合わせた（約 555 mA・約 280 mA・約 229 mA）。
+
+書き出しは、アートボードの `<x-dc>` の中身を HTML にして、ヘッドレス Chrome で等倍に撮る。Web フォントは読み込ませない（2026-11-23 からの書き出しと字形をそろえるため。等幅の字は端末のフォントになる）。
