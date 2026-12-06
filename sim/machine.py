@@ -1,4 +1,4 @@
-"""命令レベルエミュレータ（単一サイクル・ハーバード構成。docs/ARCHITECTURE.md v0.3）。
+"""命令レベルエミュレータ（単一サイクル・ハーバード構成。docs/ARCHITECTURE.md v0.4）。
 
 データパスは sim.ic74 の IC モデルを実回路と同じつなぎ方で呼び出して評価する。
 構成（どの役割をどの IC で実装するか）が変わったら、ここの組み立て部分を差し替える。
@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from . import isa
-from .ic74 import Ic7489, ic74141, ic74181, ic74182, ic74284, ic74285
+from .ic74 import Ic7489, Ic74189, ic74141, ic74181, ic74182, ic74284, ic74285
 
 
 class Machine:
@@ -19,7 +19,7 @@ class Machine:
         self.c = 0
         self.z = 0
         self.ram_lo = Ic7489()
-        self.ram_hi = Ic7489()
+        self.ram_hi = Ic74189()   # 上位は 74LS189A（hw/cards/ram）。読み書きの結果は 74x89 と同じ
         self.out = [0] * 16
         self.in_ports = list(in_ports) if in_ports else [0xFF] * 16   # 未接続のポートは R バスのプルアップで FF（D31）
         self.halted = False

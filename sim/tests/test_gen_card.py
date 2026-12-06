@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.gen_card import CardError, check_card
+from scripts.gen_card import CardError, check_card, net_purposes
 
 
 class TestCardValidation(unittest.TestCase):
@@ -10,6 +10,10 @@ class TestCardValidation(unittest.TestCase):
         data = {"components": [{"ref": "J1"}], "connector": {"ref": "J1", "signals": []}}
         with self.assertRaisesRegex(CardError, "参照名が重複"):
             check_card(data)
+
+    def test_net_range_keeps_suffix(self):
+        self.assertEqual(net_purposes({"nets": {"RQ0..1_n": "x", "A0..1": "y"}}),
+                         {"RQ0_n": "x", "RQ1_n": "x", "A0": "y", "A1": "y"})
 
     def check_input_path(self, second_terminal, *, kind="R", connector=None, extra_resistor=False):
         components = [

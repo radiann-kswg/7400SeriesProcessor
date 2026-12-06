@@ -21,10 +21,16 @@
 | `alu8_j1.png` | alu8 の接続口 J1（暫定）の並び | `hw/cards/alu8/card.json` の connector、`DESIGN.md` 3 章 |
 | `mul_context.png` | mul カードとつながるカード、中の構成（U1・U2 に同じ 2 語、RN1 のプルアップ） | `hw/cards/mul/card.json`、`DESIGN.md` 1〜3 章・6 章 |
 | `mul_j1.png` | mul の接続口 J1（暫定）の並び | `hw/cards/mul/card.json` の connector、`DESIGN.md` 3 章 |
+| `ram_context.png` | ram カードとつながるカード、中の構成（U1・U2 に同じ番地、RN1 のプルアップ、U3 の戻し） | `hw/cards/ram/card.json`、`DESIGN.md` 1〜3 章・6 章 |
+| `ram_j1.png` | ram の接続口 J1（暫定）の並び | `hw/cards/ram/card.json` の connector、`DESIGN.md` 3 章 |
 
 書き出し: 2026-11-23。`hw/system.json` v0.3（ブロック 53・信号 64・LED 85）に対応。`arch_phase.png`・`arch_leds.png`・`arch_boards.png` は D29 の改訂（位相 LED を Q1 = 赤・Q2 = 緑で点け、T2 黄・T3 緑。駆動は LED-PH）に合わせて同日に書き出し直した。`alu8_*.png` の 3 枚は同日、`hw/cards/alu8/card.json`（a6a88ae 時点）から作図した。
 
 `mul_*.png` の 2 枚は 2026-11-25 に `hw/cards/mul/card.json` から作図し、書き出した（キャンバスの MulContext・MulJ1）。
+
+`ram_*.png` の 2 枚は 2026-12-04 に `hw/cards/ram/card.json` から作図し、書き出した（キャンバスの RamContext・RamJ1）。
+
+`arch_datapath.png`・`arch_control.png`・`arch_boards.png` は 2026-12-04 に、RAM の上位を 74x189 にした変更（`hw/system.json` 0.4-draft）に合わせて書き出し直した。
 
 `arch_nixie.png` は 2026-11-25 に `docs/ARCHITECTURE.md` 5 章の概念図（Mermaid）と D17〜D19・D26・D35 から作図し、書き出した（キャンバスの Nixie）。設計資料 PDF では、この Mermaid の図をこの図に差し替えて載せる。
 

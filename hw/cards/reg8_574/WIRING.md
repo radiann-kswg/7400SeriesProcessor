@@ -15,7 +15,7 @@
 ## U1 — 74x574（SN74ABT574A）
 
 - 役割: 8bit D フリップフロップ（立ち上がりエッジ、3 ステート出力）
-- pinspec: `collection/pcb-demo/_carrier/pinspec/74x574.json`（SCLS148H / 照合日 2026-09-25 / 読み取り信頼度 95%）
+- pinspec: `collection/pcb-demo/_carrier/pinspec/74x574.json`（XBLW SN74HC574 (XBLW Version 2.0) / 照合日 2026-11-27 / 読み取り信頼度 95%）
 
 | ピン | 名称 | 方向 | 接続ネット |
 |---:|---|---|---|

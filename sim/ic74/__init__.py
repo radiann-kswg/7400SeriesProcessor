@@ -10,8 +10,9 @@
 from .ic74181 import ic74181, Out181
 from .ic74182 import ic74182, Out182
 from .ic7489 import Ic7489
+from .ic74189 import Ic74189
 from .ic74284_285 import ic74284, ic74285
 from .ic74141 import ic74141
 
-__all__ = ["ic74181", "Out181", "ic74182", "Out182", "Ic7489",
+__all__ = ["ic74181", "Out181", "ic74182", "Out182", "Ic7489", "Ic74189",
            "ic74284", "ic74285", "ic74141"]

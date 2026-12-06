@@ -1,0 +1,122 @@
+{
+  "device": "SN74LS240",
+  "part": "74x240",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS240.PDF",
+    "doc_id": "SDLS144D",
+    "revision": "April 1985 - Revised October 2016",
+    "pages": "3, 4, 5, 6",
+    "checked": "2026-12-04",
+    "method": "PDF の該当頁を目視（collection/AGENTS.md の対話型ファクトチェック手順）。3 頁のピン配置が collection の pinspec 74x240.json（東芝 TC74HC240AP で照合）と同じことも確かめた",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74ls240.pdf",
+    "tables": "6.3 Recommended Operating Conditions / 6.5 Electrical Characteristics – SNx4LS24x / 6.7 Switching Characteristics – SNx4LS24x"
+  },
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.25
+  },
+  "input": {
+    "VIH_min_V": 2.0,
+    "VIL_max_V": 0.8,
+    "abs_max_V": 7,
+    "VIK_max_V": -1.5,
+    "hysteresis_min_V": 0.2,
+    "hysteresis_typ_V": 0.4,
+    "IIH_at": "VCC = MAX, VI = 2.7 V",
+    "IIL_at": "VCC = MAX, VIL = 0.4 V",
+    "II_at_7V_mA": 0.1
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1A1",
+        "1A2",
+        "1A3",
+        "1A4",
+        "2A1",
+        "2A2",
+        "2A3",
+        "2A4",
+        "~{1G}",
+        "~{2G}"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.2
+    }
+  ],
+  "output": {
+    "type": "tri_state",
+    "IOH_mA": -15,
+    "IOL_mA": 24,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -3,
+        "V": 2.4
+      },
+      {
+        "IOH_mA": -15,
+        "V": 2.0
+      }
+    ],
+    "VOH_typ_V": 3.4,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 24,
+        "V": 0.5
+      }
+    ],
+    "IOZH_uA": 20,
+    "IOZL_uA": -20,
+    "IOS_mA": {
+      "min": -40,
+      "max": -225
+    },
+    "note": "VOL 0.4 V（IOL 12 mA）は SN54LS24x の行で、SN74LS24x の規定は 24 mA で 0.5 V だけ。IOZH・IOZL・IIH の単位は表では「A」と印刷されているが、値の桁と旧版の資料から µA と読んだ"
+  },
+  "icc_mA": {
+    "note": "VCC = MAX、出力開放。SNx4LS240 の行",
+    "outputs_high": {
+      "typ": 17,
+      "max": 27
+    },
+    "outputs_low": {
+      "typ": 26,
+      "max": 44
+    },
+    "outputs_disabled": {
+      "typ": 29,
+      "max": 50
+    }
+  },
+  "delay_ns": {
+    "condition": "VCC 5 V、TA 25 °C、RL 667 Ω、CL 45 pF（tPLZ・tPHZ は 5 pF）。最小値の規定は無い",
+    "paths": [
+      {
+        "from": "A",
+        "to": "Y（L → H）",
+        "typ": 9,
+        "max": 14
+      },
+      {
+        "from": "A",
+        "to": "Y（H → L）",
+        "typ": 12,
+        "max": 18
+      },
+      {
+        "from": "~G",
+        "to": "Y（有効化、L）",
+        "typ": 20,
+        "max": 30
+      },
+      {
+        "from": "~G",
+        "to": "Y（有効化、H）",
+        "typ": 15,
+        "max": 23
+      }
+    ]
+  }
+}
