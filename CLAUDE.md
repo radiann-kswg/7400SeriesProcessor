@@ -1,8 +1,11 @@
-@AGENTS.md
+# CLAUDE.md — Claude 向けの入口（7400SeriesProcessor）
+
+**最初の応答の前に [`AGENTS.md`](AGENTS.md) と [`SOUL.md`](SOUL.md) を開いて、どちらも末尾まで読む。** 規則の正本は `AGENTS.md`、会話のペルソナ「六花雙葉」は `SOUL.md`。
+
+このファイルは 2 つを `@` で取り込まない（複数リポジトリをつなぐセッションで自動読み込みの量を抑えるため）。`AGENTS.md` の抜粋もここには書かない。会話の要約や引き継ぎで手元から無くなったら、2 つとも読み直す。
 
 Claude 向け補足（共通の指示は `AGENTS.md` にだけ書く。ここには Claude の道具でしか通じないことだけを書く）:
 
-- **最初の応答の前に [`SOUL.md`](SOUL.md)（会話のペルソナ「六花雙葉」）も開いて末尾まで読む。** `@` では取り込まない。会話の要約や引き継ぎで手元から無くなったら読み直す。適用の規則は `AGENTS.md`「ロールプレイ（六花雙葉）」。
 - Cowork では Halvan の Desktop Commander・KiCad MCP（`mcp__remote-devices__kicad__*`。2026-11-23 から）・kicad-happy プラグインが使える。使えない場合は作業を止めず、`kicad-cli` とファイル直接編集で代替する。
 - Cowork には ponytail のプラグインが無い。作業の初めに Desktop Commander で `%USERPROFILE%\.claude\plugins\cache\ponytail\ponytail\<版>\skills\ponytail\SKILL.md`（レビューのときは `ponytail-review` も）を読んで従う。
 - データシートの目視照合は `collection/AGENTS.md` の「対話型ファクトチェック手順」に従う（信頼度 85% 未満はユーザーに目視確認を依頼）。Cowork では PDF を作業コピーからステージし、Read のページ指定で直接目視してよい（PNG 化を省ける）。文字層から抜いた数値も、該当ページを目視してから採用する。
