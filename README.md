@@ -11,6 +11,8 @@
 1 命令を 4 位相で実行するアキュムレータ機。ALU は 74x181 × 2 + 74x182、データ RAM は 74x89 + 74x189、乗算は 74x284 + 74x285。
 部品はすべて挿入部品で、TTM8 キットにならって LED で内部の信号を見せる。図の一覧は [`docs/design/images/`](docs/design/images/README.md)、設計の詳細は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md)。
 
+拡張ポートには別の設計の基板もつなげる。Bi-Quinary の十進 CPU「X5Y2DP」（[7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor)）との連携は、当面は拡張ポートにつなぐ周辺基板の形で請ける（D47。条件は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md) 7.4 節、案は [`docs/design/BIQUINARY_CPU_PROPOSAL.md`](docs/design/BIQUINARY_CPU_PROPOSAL.md)）。
+
 ## 構成
 
 | パス | 内容 |
