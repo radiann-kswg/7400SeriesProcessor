@@ -26,6 +26,8 @@
 
 ![7400sCCP8 基板の構成](docs/design/images/arch_boards.png)
 
+![7400sCCP8 開発の段階](docs/design/images/dev_phases.png)
+
 ## まず試す
 
 Python の標準ライブラリだけで、テストとデモプログラムが動く。

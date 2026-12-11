@@ -21,3 +21,8 @@
 
 - 設計資料 PDF を組み直しての確認（濃い色の図と、開いた折りたたみの見え方）。
 - キャンバス「7400sCCP8 アーキテクチャ図」のアートボードへの反映。
+
+## 追記: 開発の段階の図と設計資料 PDF
+
+- `docs/design/images/dev_phases.png` を新しく作り、README の「基板の構成」の図の次に入れた。内容は `docs/REQUIREMENTS.md` 6 章の段階計画。
+- 設計資料 PDF を `python scripts/build_handout.py 7400sCCP8_design --out .private/docs-PDF --archive` で組み直し、README の頁（折りたたみが開いた状態）と基板の見た目の図の頁を目視で確認した。PDF はコミットしていない。

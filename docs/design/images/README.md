@@ -16,6 +16,7 @@
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
 | `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
 | `arch_io.png` | io 基板の中の流れ（ポート選択・出力ポート 0・入力ポート 0 と、本体の PM-B・GLUE・RSEL・ZDET・ACC・COND） | `hw/system.json` の io 基板の信号、`SYSTEM.md` 7.4 節、D31・D41 |
+| `dev_phases.png` | 開発の段階（Phase 0〜4 の内容と完了の条件、いまの段階） | `docs/REQUIREMENTS.md` 6 章 |
 | `alu8_context.png` | alu8 カードとつながるカード（信号と確定期限） | `hw/cards/alu8/DESIGN.md` 1 章・6 章、`hw/system.json` の signals |
 | `alu8_carry.png` | alu8 の中の桁上げの流れ（U1 → U3 → U2、ピン番号つき） | `hw/cards/alu8/card.json`、`DESIGN.md` 2〜4 章 |
 | `alu8_j1.png` | alu8 の接続口 J1（暫定）の並び | `hw/cards/alu8/card.json` の connector、`DESIGN.md` 3 章 |
@@ -43,6 +44,8 @@
 - `alu8_j1.png`・`mul_j1.png`・`ram_j1.png`: 電源電流の最大値を各カードの `DESIGN.md` 5.4 節に合わせた（約 555 mA・約 280 mA・約 229 mA）。
 
 2026-12-11 に、15 枚すべてを基板の見た目に変えて書き出し直した（内容は変えていない。図の中の色の説明は新しい色名に直した）。
+
+`dev_phases.png` は 2026-12-11 に `docs/REQUIREMENTS.md` 6 章の段階計画から作図し、書き出した（キャンバスの Phases）。段階が進んだら「済み」「いま」の印を直す。
 
 ## 図の約束（2026-12-11 から）
 
