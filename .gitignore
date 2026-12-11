@@ -10,3 +10,6 @@ fp-info-cache
 *.pyc
 *.rpt
 .DS_Store
+
+# 図の書体のうち、単独のリポジトリが無いもの（手で置く。取得先は docs/design/images/README.md）
+third_party/fonts/*.ttf

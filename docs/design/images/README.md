@@ -48,7 +48,8 @@
 
 - 緑の地が基板、白い字と線がシルク、黒い箱が IC、四隅の金の輪が取付穴。線の色は、金がデータ、水色が制御。LED は実物の色で描く。
 - 書体はドット文字の 3 つで、どれも患者長ひっく（hicc）さんの作。本文がマルミーニャ（x12y12pxMaruMinya、SIL OFL 1.1）、型番・信号名・ファイル名がでんきチップ（x8y12pxDenkiChip、SIL OFL 1.1）、18 px 以上の行にある電気特性の値（電圧・抵抗・時間など）がヘッドアップデイジー（x14y24pxHeadUpDaisy、作者サイトの独自ライセンス）。でんきチップに無い Ω は、線の太さがそろうようにヘッドアップデイジーを倍の大きさで補う。
-- フォントのファイルはこのリポジトリに入れていない。図に描いた画像だけを置いている。取得先は GitHub の `hicchicc/x12y12pxMaruMinya`・`hicchicc/x8y12pxDenkiChip` と、作者サイト（`hicchicc.github.io/00ff/`）の `x14y24pxHeadUpDaisy.ttf`。
+- マルミーニャとでんきチップは、作者の GitHub のリポジトリ（`hicchicc/x12y12pxMaruMinya`・`hicchicc/x8y12pxDenkiChip`）をサブモジュールとして `third_party/fonts/` に置いている。取得は `git submodule update --init third_party/fonts/x12y12pxMaruMinya third_party/fonts/x8y12pxDenkiChip`。ライセンスは各サブモジュールの `OFL.txt` にある。
+- ヘッドアップデイジーは単独のリポジトリが無いので、作者サイト（`hicchicc.github.io/00ff/`）の `x14y24pxHeadUpDaisy.ttf` を `third_party/fonts/` に手で置く（Git 管理外）。
 - ドットをくずさないよう、文字は 12 px の倍数（ヘッドアップデイジーは 24 px）にそろえ、2 倍の解像度で書き出す。
 - 書き出しは、アートボードの `<x-dc>` の中身を HTML にして、ヘッドレス Chrome で 2 倍の解像度で撮る（2026-12-06 までは等倍で、Web フォントを読み込ませずに撮っていた）。
 - 基板の見た目への変換は、7400SeriesCollection の `scripts/pcb_style.py`（`collection/scripts/pcb_style.py`）と同じ対応表で行った。キャンバスのアートボードも同じ見た目にしてある。

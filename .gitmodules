@@ -4,3 +4,11 @@
 [submodule "collection"]
 	path = collection
 	url = https://github.com/radiann-kswg/7400SeriesCollection.git
+[submodule "third_party/fonts/x12y12pxMaruMinya"]
+	path = third_party/fonts/x12y12pxMaruMinya
+	url = https://github.com/hicchicc/x12y12pxMaruMinya
+	shallow = true
+[submodule "third_party/fonts/x8y12pxDenkiChip"]
+	path = third_party/fonts/x8y12pxDenkiChip
+	url = https://github.com/hicchicc/x8y12pxDenkiChip
+	shallow = true
