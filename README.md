@@ -1,6 +1,7 @@
 # 7400SeriesProcessor
 
-7400 シリーズ汎用ロジック IC のコレクションを「動作するコレクション」として組み上げる、自作 8bit CPU **7400sCCP8**（7400-series Complete Collection Processor）の設計リポジトリ。
+**7400 シリーズ汎用ロジック IC のコレクションを「動作するコレクション」として組み上げる、自作 8bit CPU 7400sCCP8（7400-series Complete Collection Processor）の設計リポジトリ。**
+
 74x181（ALU）・74x182（桁上げ先見）・74x89（RAM）・74x284/74x285（乗算器）・74x141（ニキシー管ドライバ）などの希少な DIP IC に、CPU の中で実際の役割を与えて動かすことを目的とする。
 
 - 設計の現状: **Phase 2（詳細設計）**。命令セットとシステム設計（IC の構成・制御信号・クロック位相・電気規格・基板構成）は決定済み。カードごとの回路設計を進めており、alu8・mul・ram の 3 枚が draft（検証まで済み・DR 待ち）。実機・基板はまだ無い。
@@ -11,9 +12,37 @@
 1 命令を 4 位相で実行するアキュムレータ機。ALU は 74x181 × 2 + 74x182、データ RAM は 74x89 + 74x189、乗算は 74x284 + 74x285。
 部品はすべて挿入部品で、TTM8 キットにならって LED で内部の信号を見せる。図の一覧は [`docs/design/images/`](docs/design/images/README.md)、設計の詳細は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md)。
 
-拡張ポートには別の設計の基板もつなげる。Bi-Quinary の十進 CPU「X5Y2DP」（[7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor)）との連携は、当面は拡張ポートにつなぐ周辺基板の形で請ける（D47。条件は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md) 7.4 節、案は [`docs/design/BIQUINARY_CPU_PROPOSAL.md`](docs/design/BIQUINARY_CPU_PROPOSAL.md)）。
+## 早見表
 
-## 構成
+| 項目 | 内容 |
+| --- | --- |
+| 方式 | アキュムレータ機。1 命令を 4 位相で実行する |
+| ALU | 74x181 × 2 + 74x182（桁上げ先見） |
+| データ RAM | 74x89 + 74x189 |
+| 乗算 | 74x284 + 74x285 |
+| 表示 | ニキシー管（ドライバは 74x141）と、内部の信号を見せる LED |
+| 部品 | すべて挿入部品 |
+| 構成の考え方 | 役割（スロット）と実装（カード）を分け、カード単位で差し替える |
+
+![7400sCCP8 基板の構成](docs/design/images/arch_boards.png)
+
+## まず試す
+
+Python の標準ライブラリだけで、テストとデモプログラムが動く。
+
+```sh
+python -m unittest discover -s sim/tests -t .
+python -m sim.run sim/programs/mul_nixie.asm
+```
+
+デモは 13 × 11 を乗算器で計算し、BCD に直してニキシー表示ポートへ出力する。
+
+## 詳しく
+
+見出しを開くと、その項目の説明が出る。
+
+<details>
+<summary><b>構成</b>　ディレクトリごとの内容とサブモジュール</summary>
 
 | パス | 内容 |
 |---|---|
@@ -25,13 +54,16 @@
 | `hw/` | システムの正本（`system.json`）、スロット定義（`slots.json`）、カード定義（`cards/*/card.json`）、構成（`builds/*.json`）、74 シリーズ以外の部品（`parts_non74.json`）、生成された配線表・回路図 |
 | `sim/` | IC 単位の動作モデル、命令レベルエミュレータ、アセンブラ、テスト（Python 標準ライブラリのみ） |
 | `scripts/` | 全体図と一覧の生成（`gen_system.py`）、回路図生成（`gen_card.py`）、公開用の資料の組版（`build_handout.py`）、役割カバレッジ確認（`role_coverage.py`） |
-| `collection/` | サブモジュール: [7400SeriesCollection](https://github.com/radiann-kswg/7400SeriesCollection)（非公開。チートシート・pinspec・データシート出典） |
+| `collection/` | サブモジュール: [7400SeriesCollection](https://github.com/radiann-kswg/7400SeriesCollection)（チートシート・pinspec・データシート出典。入手と購入の記録 `getstarting/` は Git 管理外で、含まれない） |
 | `structures/` | サブモジュール: [7400SeriesStructures](https://github.com/radiann-kswg/7400SeriesStructures)（回路構造資料） |
 
-`collection/` は非公開リポジトリのため、権限が無い環境では取得できない。その場合も `sim/` と `docs/` は単独で読める・動く。
+サブモジュールを取得していない環境でも、`sim/` と `docs/` は単独で読める・動く。
 `collection/` 内の入れ子サブモジュール（`collection/structures`）は初期化しない（直下の `structures/` を使う）。
 
-## 使い方
+</details>
+
+<details>
+<summary><b>使い方</b>　テスト、デモ、図と回路図の生成、資料の組版</summary>
 
 ```sh
 # テスト（リポジトリ直下で）
@@ -52,10 +84,46 @@ python scripts/build_handout.py alu8
 
 Windows では `python3` ではなく `python` を使う。
 
-## 注意
+</details>
+
+<details>
+<summary><b>図面</b>　制御の流れ、クロック位相、LED 表示</summary>
+
+清書図の一覧と、対応する正本は [`docs/design/images/README.md`](docs/design/images/README.md) にある。
+
+![7400sCCP8 制御の流れ](docs/design/images/arch_control.png)
+
+![7400sCCP8 クロック位相と位相表示 LED](docs/design/images/arch_phase.png)
+
+![7400sCCP8 LED 表示](docs/design/images/arch_leds.png)
+
+</details>
+
+<details>
+<summary><b>拡張ポートと X5Y2DP</b>　別の設計の基板をつなぐ</summary>
+
+拡張ポートには別の設計の基板もつなげる。Bi-Quinary の十進 CPU「X5Y2DP」（[7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor)）との連携は、当面は拡張ポートにつなぐ周辺基板の形で請ける（D47。条件は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md) 7.4 節、案は [`docs/design/BIQUINARY_CPU_PROPOSAL.md`](docs/design/BIQUINARY_CPU_PROPOSAL.md)）。
+
+</details>
+
+<details>
+<summary><b>参考資料</b>　既存の製作物（ニキシー駆動基板）</summary>
+
+既存の製作物の資料を、設計の参考として `hw/reference/` に置いている。設計の正本でも生成物でもない。
+
+| パス | 内容 |
+|---|---|
+| [`hw/reference/nd712mk00/`](hw/reference/nd712mk00/README.md) | ニキシー管 7 桁と小数点を点灯する駆動基板 ND712Mk00 の回路図と走査スケッチ（既存実績の参考資料） |
+
+</details>
+
+<details>
+<summary><b>注意</b>　高電圧と、検証途中の回路</summary>
 
 - ニキシー管は 170 V 級の高電圧を使う。表示基板と高圧電源はロジック基板から分離して設計する。
 - 本リポジトリの回路・定数は検証途中のものを含む。`hw/cards/*/card.json` の `status` と、`docs/design/SYSTEM.md` の「カード設計で決めること」を確認すること。
+
+</details>
 
 ## ライセンス
 
