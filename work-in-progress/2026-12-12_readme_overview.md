@@ -16,7 +16,8 @@ README を初めて開いた人が、冒頭の数十秒で「何のリポジト�
 - `python -m sim.run sim/programs/mul_nixie.asm` の出力が README と図の記載（`words=35 cycles=67 A=01 C=0 Z=0`、`NIXIE: 00000143`）と一致。
 - README に書いた数値（命令語 16bit、4 位相、RAM 16 語、乗算 4bit×4bit、Python 3.10 以降、D1〜D47）を `docs/ARCHITECTURE.md`・`docs/REQUIREMENTS.md`・`AGENTS.md` と照合。
 - `repo_overview.png` を目視（はみ出し・重なりなし）。
+- 設計資料 PDF（`7400sCCP8_design`）を組み直し（`[ok]`、53 頁）、README の章（3〜5 頁）を目視。図と表の崩れなし。
 
 ## 未了
 
-- 設計資料 PDF（`7400sCCP8_design`）は README を第 1 章に載せるので、組み直して頁を目視する。
+- なし。
