@@ -39,7 +39,8 @@ Issue の取得点の 2 候補について（案 3 を採る場合の話。案 1
 
 - `sim/tests/test_a_valid.py` を足した（4 件）。リセット後は消灯 → `3C` を書くと T3 の終わりに点灯 → OUT・CMP・JMP で A = `3C` と点灯を保持 → `00` を書いても点灯のまま → リセットで消灯（A は変わらない）。16 個の OP のうち、4 章の「A 更新」に ○ のある OP だけで点く。クリアがクロックより優先する。停止中は変わらない。
 - `sim/structural.py` に、直前の命令の `A_LD` を残す属性 `a_ld` を足した（動作は変えていない）。
-- `python3 -m unittest discover -s sim/tests -t .`: 38 件中 36 件成功。残り 2 件（`test_cards.TestRamCard`）は、クラウドの作業コピーに `collection/` のサブモジュールが無く 74x189 の pinspec を読めないためのエラーで、この変更とは関係しない。サブモジュールのある作業コピーでの全件の実行は未了。
+- `python -m unittest discover -s sim/tests -t .`: 38 件すべて成功（サブモジュールのあるローカルの作業コピーで実行）。
+- `python scripts/gen_system.py`: 警告 0。IC 一覧の pinspec 欄に差分が出たが、collection のサブモジュールに 74x32・74x161 の pinspec が入っていたためで、この検討とは別のコミットで生成物を直した。
 - A の LED が位相の途中で変わらないことは、モデルでは A を T3 の終わりでだけ更新する作りなので成り立つ。実機での確認ではない。
 
 ## 未了
@@ -47,6 +48,6 @@ Issue の取得点の 2 候補について（案 3 を採る場合の話。案 1
 - FF の型番の選定（D36。74x74 の片側、JK 型など）と pinspec・入力電流の照合、`ACK`・`RST_n` の電流の計算。ctrl カードの設計で行う。標準 TTL や S のグルーを選んだ場合の `ACK` の駆動力は 10 章 15 項と合わせて確かめる。
 - FF を 1 個だけ使うと、同じパッケージの残りの回路が空く。空きの使い道か入力の固定を ctrl カードの設計で決める。
 - LED 一覧（`hw/system.json` の cards → `docs/design/generated/README.md`）と閲覧用の図面 `arch_leds.png`・`arch_control.png` への反映。採用を確定して `hw/system.json` に載せるときに行う（今は試作案なので載せていない）。
-- サブモジュールのある作業コピーで `python -m unittest discover -s sim/tests -t .` を全件実行する。
 - 設計資料 PDF（要件定義の冊）の組み直し。`docs/design/SYSTEM.md` を変えたため。
-- Issue #6 へのコメントとクローズは、ユーザーの指示で行う。
+
+Issue #6 には検討結果をコメントして閉じた（2026-12-12、ユーザーの指示）。
