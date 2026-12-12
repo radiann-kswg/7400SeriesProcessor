@@ -2,42 +2,55 @@
 
 **7400 シリーズ汎用ロジック IC のコレクションを「動作するコレクション」として組み上げる、自作 8bit CPU 7400sCCP8（7400-series Complete Collection Processor）の設計リポジトリ。**
 
-74x181（ALU）・74x182（桁上げ先見）・74x89（RAM）・74x284/74x285（乗算器）・74x141（ニキシー管ドライバ）などの希少な DIP IC に、CPU の中で実際の役割を与えて動かすことを目的とする。
+74x181（ALU）・74x182（桁上げ先見）・74x89（RAM）・74x284/74x285（乗算器）・74x141（ニキシー管ドライバ）などの希少な DIP IC に、CPU の中で実際の役割を与えて動かす。設計の文書、エミュレータ、回路図の生成器、資料の組版までが、この 1 つのリポジトリに入っている。
 
-- 設計の現状: **Phase 2（詳細設計）**。命令セットとシステム設計（IC の構成・制御信号・クロック位相・電気規格・基板構成）は決定済み。カードごとの回路設計を進めており、alu8・mul・ram の 3 枚が draft（検証まで済み・DR 待ち）。実機・基板はまだ無い。
-- 特徴: 役割（スロット）と実装（カード）を分離し、**手持ちの IC を可能な限り多種類使い、新しい型番が手に入ったらカード単位で構成を差し替えられる**ようにする。
+![7400sCCP8 このリポジトリでできること](docs/design/images/repo_overview.png)
 
-![7400sCCP8 データの流れ](docs/design/images/arch_datapath.png)
+| やりたいこと | 入口 |
+| --- | --- |
+| CPU をエミュレータで動かす | 下の「[まず試す](#まず試す)」。プログラムは [`sim/programs/`](sim/programs/) |
+| どんな CPU かを知る | 下の「[早見表](#早見表)」、命令セットは [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| 設計の決定と理由を読む | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)（決定事項 D1〜D47）→ [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md) |
+| カードの回路を見る | [`hw/cards/alu8/DESIGN.md`](hw/cards/alu8/DESIGN.md)・[`mul`](hw/cards/mul/DESIGN.md)・[`ram`](hw/cards/ram/DESIGN.md)（解説・配線表・回路図） |
+| 図だけをまとめて見る | [`docs/design/images/`](docs/design/images/README.md) |
 
-1 命令を 4 位相で実行するアキュムレータ機。ALU は 74x181 × 2 + 74x182、データ RAM は 74x89 + 74x189、乗算は 74x284 + 74x285。
-部品はすべて挿入部品で、TTM8 キットにならって LED で内部の信号を見せる。図の一覧は [`docs/design/images/`](docs/design/images/README.md)、設計の詳細は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md)。
+- **いまの段階は Phase 2（詳細設計）。** 命令セットとシステム設計（IC の構成・制御信号・クロック位相・電気規格・基板構成）は決定済み。カードごとの回路設計を進めており、alu8・mul・ram の 3 枚が draft（検証まで済み・目視確認待ち）。**実機と基板はまだ無く、動くのはエミュレータの上。**
+- 役割（スロット）と実装（カード）を分けてあり、手持ちの IC を多種類使い、新しい型番が手に入ったらカード単位で構成を差し替えられる。
+
+![7400sCCP8 開発の段階](docs/design/images/dev_phases.png)
 
 ## 早見表
 
 | 項目 | 内容 |
 | --- | --- |
-| 方式 | アキュムレータ機。1 命令を 4 位相で実行する |
+| 方式 | 8bit のアキュムレータ機。命令語は 16bit で、1 命令を 4 位相で実行する |
 | ALU | 74x181 × 2 + 74x182（桁上げ先見） |
-| データ RAM | 74x89 + 74x189 |
-| 乗算 | 74x284 + 74x285 |
+| データ RAM | 74x89 + 74x189（16 語） |
+| 乗算 | 74x284 + 74x285（4bit × 4bit） |
 | 表示 | ニキシー管（ドライバは 74x141）と、内部の信号を見せる LED |
-| 部品 | すべて挿入部品 |
+| 部品 | すべて挿入部品。論理は 74 シリーズだけで組み、マイコンは使わない |
 | 構成の考え方 | 役割（スロット）と実装（カード）を分け、カード単位で差し替える |
 
-![7400sCCP8 基板の構成](docs/design/images/arch_boards.png)
+![7400sCCP8 データの流れ](docs/design/images/arch_datapath.png)
 
-![7400sCCP8 開発の段階](docs/design/images/dev_phases.png)
+TTM8 キットにならって、内部の信号を LED で見せる。設計の詳細は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md)。
 
 ## まず試す
 
-Python の標準ライブラリだけで、テストとデモプログラムが動く。
+Python（3.10 以降）の標準ライブラリだけで、テストとデモプログラムが動く。
 
 ```sh
 python -m unittest discover -s sim/tests -t .
 python -m sim.run sim/programs/mul_nixie.asm
 ```
 
-デモは 13 × 11 を乗算器で計算し、BCD に直してニキシー表示ポートへ出力する。
+デモは 13 × 11 を乗算器で計算し、BCD に直してニキシー表示ポートへ出力する。最後の行が、ニキシー管 8 桁に出る数字。
+
+```text
+words=35 cycles=67 A=01 C=0 Z=0
+OUT: 43 01 00 00 ...
+NIXIE: 00000143
+```
 
 ## 詳しく
 
@@ -89,9 +102,11 @@ Windows では `python3` ではなく `python` を使う。
 </details>
 
 <details>
-<summary><b>図面</b>　制御の流れ、クロック位相、LED 表示</summary>
+<summary><b>図面</b>　基板の構成、制御の流れ、クロック位相、LED 表示</summary>
 
 清書図の一覧と、対応する正本は [`docs/design/images/README.md`](docs/design/images/README.md) にある。
+
+![7400sCCP8 基板の構成](docs/design/images/arch_boards.png)
 
 ![7400sCCP8 制御の流れ](docs/design/images/arch_control.png)
 
