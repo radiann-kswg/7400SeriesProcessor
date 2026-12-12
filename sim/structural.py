@@ -33,6 +33,7 @@ class Structural:
         self.ram_lo = Ic7489(strict=False)
         self.ram_hi = Ic7489(strict=False)
         self.out = [0] * 16
+        self.a_ld = 0    # 直前の命令の A_LD（T3 での値。ACK = NAND(T3, A_LD) を観測する側が使う）
 
     @property
     def c(self) -> int:
@@ -80,6 +81,7 @@ class Structural:
             self.out[fn] = self.a
 
         # --- T3 の終わり: 更新ストローブ（ACK・CCK・ZCK・PCK）で同時に更新 ---
+        self.a_ld = a_ld
         if a_ld:
             self.a = r
         if c_ld:
