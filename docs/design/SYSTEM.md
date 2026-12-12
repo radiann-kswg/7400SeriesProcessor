@@ -328,4 +328,8 @@ X5Y2DP の側から見た使い方（2×5 進の符号の載せ方など）は [
 16. 生成器の検査の抜け。`scripts/gen_system.py` は `hw/slots.json` を読まず、役割の個数・候補と配置した IC の対応を検査していない（例: MUL は個数 1 だが 74284 と 74285 の 2 個、BSEL・RSEL・GLUE・PMEM も個数が合わない。DEB の 74x132 と LED-CTL の 74x241 はどの役割の候補にも無い）。`scripts/gen_card.py` は入力ピンの未接続（NC）と、同じ参照名の部品の重複を警告しない。11 項の拡張と合わせて直す（2026-11-23: `gen_card.py` の 2 点は直した。`gen_system.py` と `slots.json` の照合は未対応）。
 17. ポート番号の割り当て（2026-12-06 の精査で追加）。D19 はニキシー表示が `OUT 0`〜`OUT 3` を使うとし、io 基板の出力ポートと入力ポートも 0 番を使う。入力 16・出力 16 のポート（A3）をどの基板が使うかの表がまだ無い。外部の基板（7.4 節）をつなぐ前に決める（`docs/REQUIREMENTS.md` の U2）。
 
+任意の試作案（標準の構成には入れていない。採用は ctrl カードの設計で決める）。
+
+18. A VALID の LED（2026-12-12。Issue #6）。リセットで A は不定のまま（D34）なので、A の LED だけでは不定の値と有効な `00` を見分けられない。A の値そのものは A レジスタ（74x374）が保持して A バスへ出し続けるので、保持用のラッチは足さず、「リセットの後に A へ書いたか」を示す LED を 1 個だけ足す案とする。エッジトリガの FF 1 個（CLR = `RST_n`、D = H、CK = `ACK`）の Q を、LED-FLG（74x05）の空き回路で点ける。`ACK` と `RST_n` はどちらも ctrl カードにあり、カード間の信号は増えない。増える負荷は `ACK` と `RST_n` に入力 1 つずつ。FF の型番と入力電流は ctrl カードの設計で照合してから決める。論理の確認は `sim/tests/test_a_valid.py`、比べた案は [`../../work-in-progress/2026-12-12_issue6_a_valid.md`](../../work-in-progress/2026-12-12_issue6_a_valid.md)。
+
 カードを設計する順番は、希少 IC を載せる `alu8` から始める。`alu8` は draft（[`../../hw/cards/alu8/DESIGN.md`](../../hw/cards/alu8/DESIGN.md)）。続く `mul`（74284 + 74285）も draft（[`../../hw/cards/mul/DESIGN.md`](../../hw/cards/mul/DESIGN.md)）。`ram`（7489 + 74LS189A + 74LS240）も draft（[`../../hw/cards/ram/DESIGN.md`](../../hw/cards/ram/DESIGN.md)）。
