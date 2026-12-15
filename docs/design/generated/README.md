@@ -357,7 +357,7 @@ LED は合計 85 個（フルカラーは 1 個と数える）。
 | `B0..7` | 8 | 正 | BSEL-L / BSEL-H | ALU-L / ALU-H、MUL-H（B0..3）、MUL-L（B0..3） | カード間 | T3 の終わり | 演算の右辺 |
 | `F0..7` | 8 | 正 | ALU-L / ALU-H | RSEL-L / RSEL-H | カード間 | T3 の終わり | ALU の結果 |
 | `P0..7` | 8 | 正・プルアップつき | MUL-H、MUL-L | RSEL-L / RSEL-H | カード間 | T3 の終わり | A0..3 × B0..3（上位 4bit は MUL-H、下位 4bit は MUL-L） |
-| `R0..7` | 8 | 正・3 ステート | RSEL-L / RSEL-H、INPORT | ACC、ZDET | カード間 | T3 の終わり | A へ書き戻す値。IN のときは入力ポートが駆動。どこも駆動しないときはプルアップで FF |
+| `R0..7` | 8 | 正・3 ステート | RSEL-L / RSEL-H、INPORT | ACC、ZDET | カード間 | T3 終端。ACC 書込時は U1 の ACK↑ 10 ns 前までに確定、ACK↑ まで保持 | A へ書き戻す値。IN のときは入力ポートが駆動。どこも駆動しないときはプルアップで FF。ACC の条件は acc 設計資料 6 章。ZDET 経由の期限は別途評価 |
 | `P_n / G_n` | 2 | 負 | ALU-L / ALU-H | CLA | カード内 | T3 の終わり | 下位スライスの桁上げ伝搬・生成 |
 | `CNH_n` | 1 | 負 | CLA | ALU-L / ALU-H | カード内 | T3 の終わり | 上位スライスへの桁上げ（CLA の Cn+x） |
 | `Y0_n..Y15_n` | 16 | 負 | IDEC | GLUE | カード内 | T2 の初め | OP = k のとき Yk_n だけ L |
