@@ -62,27 +62,21 @@
 
 ## スキルとプラグイン
 
-段ごとに次を使う。その環境に無いものは、手順を本文で読んで同じことをするか、下の表の代わりの手段で進める（作業は止めない）。
+着手する段のスキルを一覧から探し、対応する `SKILL.md` を読んで使う。一覧になければローカルのプラグイン内も探す。利用できた手順・検査結果・代替手段・未確認の範囲を作業ログか報告に記す。
 
 | 段 | 使うもの | 使い方 |
 |---|---|---|
 | 全段 | ponytail（既定 `full`） | 下の「ponytail との併用」に従う |
+| 指示文書 | mattpocock-skills の writing-for-agents | 作業を始める条件、参照する正本、完了条件を対応付ける |
 | 要件・アーキテクチャの推敲 | mattpocock-skills の grilling・grill-with-docs。Claude では engineering の architecture・system-design も | 未決事項は推奨つきの質問で詰め、決まったら `docs/REQUIREMENTS.md` の D 番号にする |
 | 一次資料照合 | kicad-happy の datasheets、PartsPlan、`collection/AGENTS.md` の「対話型ファクトチェック手順」 | 抜き出した数値は該当頁を目視してから採用する。信頼度 85% 未満はユーザーに確認する |
 | カード設計 | kicad-happy の kicad・spice（RC の時定数など）、KiCad MCP（ERC・回路図の確認） | 回路図は `card.json` から生成する。MCP で回路図を直接描かない |
 | 検証 | mattpocock-skills の tdd、Wolfram | テストを先に書く。グルー論理は真理値表の総当たりで確かめ、Wolfram は簡単化と等価性の証明に使う（証明はカードのフォルダに `verify.wl` として残す） |
 | レビュー | ponytail-review（過剰設計）、mattpocock-skills の code-review（規約と仕様）、kicad-happy の kicad（回路の誤り） | 過剰設計と正しさは別々に見る |
-| 基板化 | kicad-happy の jlcpcb・bom・emc | 発注ゲートの前に使う |
+| DR 資料・PDF | emil-design-eng・pdf | 表示の見やすさを点検する。組版後の頁で見出し、表、信号名、図の読みやすさを確認する |
+| 基板化 | kicad-happy の jlcpcb・bom・emc | D38 で手はんだする部品と基板製造の条件を分ける。DR 後に穴径・ランド・外形・DRC・製造データを照合する |
 
-エージェントごとに使えるもの（2026-11-23 時点。Windows 機 halvan）:
-
-| 道具 | Claude Code | Claude（Cowork） | Codex | 無いときの代わり |
-|---|---|---|---|---|
-| ponytail | プラグイン | プラグインの `SKILL.md` を読む（`CLAUDE.md`） | プラグイン | 下の「ponytail との併用」だけを守る |
-| mattpocock-skills | プラグイン | プラグイン | プラグイン | — |
-| kicad-happy | プラグイン | プラグイン | 無い | `scripts/gen_card.py` の検査と ERC。回路図の解析が要るときは Claude に回し、作業ログに書く |
-| KiCad MCP | あり | あり | あり | `kicad-cli` |
-| PartsPlan・Wolfram・Claude Design | 無い | あり | 無い | 照合は PDF の目視、論理の確認は `sim/` のテスト |
+回路図の解析結果は `card.json` と KiCad のネットリストで照合し、部品選定上の指摘と ERC 違反を区別する。解析器や MCP が使えないときは `scripts/gen_card.py` と `kicad-cli`、PartsPlan がないときは一次資料の目視、Wolfram がないときは `sim/` で確認できる範囲を進める。閲覧用の図面は設計ルール 12 に従う。
 
 ### ponytail との併用
 
@@ -94,8 +88,6 @@ ponytail（「要るか・既にあるか・もっと少なくできるか」を
 - 実物で決める値には調整の余地を残す（速度のボリューム、LED の抵抗値など）。
 - 「説明は短く」はコードと会話に当てはめる。ユーザーが読む DR 資料（`DESIGN.md` の各章）は省かない。
 - 単純化で上限を作ったときは、そこに `ponytail:` で始まる注記を書き、上限と広げ方を残す。
-
-ponytail は Claude Code と Codex ではプラグイン（`ponytail`、`ponytail-review`）で使う。プラグインの無い環境では、そのプラグインの `skills/ponytail/SKILL.md` と `skills/ponytail-review/SKILL.md` を読んで従う。
 
 ## 構成
 
@@ -188,7 +180,7 @@ DR や紹介に配る PDF は、リポジトリの Markdown・閲覧用の図面
 - JSON は UTF-8 / `ensure_ascii=False` / `indent=2`。
 - Windows では `python3` ではなく `python`。`kicad-cli` は `C:\Program Files\KiCad\10.0\bin\kicad-cli.exe`。
 - サブモジュールは、Collection / Structures それぞれの作業コピーで編集して push し、ここでは `git submodule update --remote <名前>` でポインタを進める。`collection/structures`（入れ子）は初期化しない。
-- commit / push はユーザーが指示したときだけ行う。
+- commit・push・PR はそれぞれユーザーの指示があるときだけ行う。コミットは変更内容ごとに分ける。関連する正本・生成物・試験・説明を一緒に検証し、自分の差分だけをステージする。コミット後に履歴と作業ツリーを確認する。
 - 発注・支払い・JLCPCB へのログインはユーザーが行う。基板化の段階では `collection/pcb-demo/ORDER_CHECKLIST.md` に準じた発注ゲートを設ける。
 
 ## Code Review Rules
