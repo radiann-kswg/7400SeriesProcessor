@@ -11,10 +11,10 @@
 | CPU をエミュレータで動かす | 下の「[まず試す](#まず試す)」。プログラムは [`sim/programs/`](sim/programs/) |
 | どんな CPU かを知る | 下の「[早見表](#早見表)」、命令セットは [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | 設計の決定と理由を読む | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)（決定事項 D1〜D47）→ [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md) |
-| カードの回路を見る | [`hw/cards/alu8/DESIGN.md`](hw/cards/alu8/DESIGN.md)・[`mul`](hw/cards/mul/DESIGN.md)・[`ram`](hw/cards/ram/DESIGN.md)（解説・配線表・回路図） |
+| カードの回路を見る | [`alu8`](hw/cards/alu8/DESIGN.md)・[`mul`](hw/cards/mul/DESIGN.md)・[`ram`](hw/cards/ram/DESIGN.md)・[`acc`](hw/cards/acc/DESIGN.md)（解説・配線表・回路図） |
 | 図だけをまとめて見る | [`docs/design/images/`](docs/design/images/README.md) |
 
-- **いまの段階は Phase 2（詳細設計）。** 命令セットとシステム設計（IC の構成・制御信号・クロック位相・電気規格・基板構成）は決定済み。カードごとの回路設計を進めており、alu8・mul・ram の 3 枚が draft（検証まで済み・目視確認待ち）。**実機と基板はまだ無く、動くのはエミュレータの上。**
+- **いまの段階は Phase 2（詳細設計）。** 命令セットとシステム設計（IC の構成・制御信号・クロック位相・電気規格・基板構成）は決定済み。core の 10 枚中、alu8・mul・ram・acc の 4 枚が draft。各カードの検証範囲と目視確認項目は上の解説にある。**実機と基板はまだ無く、動くのはエミュレータの上。**
 - 役割（スロット）と実装（カード）を分けてあり、手持ちの IC を多種類使い、新しい型番が手に入ったらカード単位で構成を差し替えられる。
 
 ![7400sCCP8 開発の段階](docs/design/images/dev_phases.png)
@@ -111,6 +111,8 @@ Windows では `python3` ではなく `python` を使う。
 ![7400sCCP8 制御の流れ](docs/design/images/arch_control.png)
 
 ![7400sCCP8 クロック位相と位相表示 LED](docs/design/images/arch_phase.png)
+
+> 図の acc の駆動欄は更新待ち。現行の [LED 一覧](docs/design/generated/README.md) では 74x240 を使う。
 
 ![7400sCCP8 LED 表示](docs/design/images/arch_leds.png)
 

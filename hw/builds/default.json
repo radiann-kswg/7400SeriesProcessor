@@ -40,11 +40,11 @@
     },
     {
       "slot": "ACC",
-      "card": null,
+      "card": "acc",
       "parts": [
         "74x374"
       ],
-      "device": "SN74ALS374A"
+      "device": "SN74ALS374AN"
     },
     {
       "slot": "NIXIE",
