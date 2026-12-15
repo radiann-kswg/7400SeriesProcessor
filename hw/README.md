@@ -24,6 +24,10 @@
 
 ## 回路図生成（`scripts/gen_card.py`）
 
+LED は `kind: "LED"`、1 番を陰極 K、2 番を陽極 A とする。電源から入力への直流駆動経路には数えない。配線表と回路図で極性を確認し、部品選定時に外形図と照合する。
+
+KiCad プロジェクトと `sym-lib-table` を置き、ライブラリ `card` の URI を `${KIPRJMOD}/card.generated.kicad_sym` にしたカードは、回路図と同時にライブラリも生成する。ライブラリ表がある場合は登録漏れも ERC 違反として扱う。
+
 `card.json` を唯一の正本として、次を生成する。生成物は手で編集しない。
 
 - `WIRING.md` — IC ごとのピン配線表（ピン番号・名称・方向・接続ネット）、コネクタ表、ネット一覧、検査結果。
@@ -39,7 +43,7 @@
 
 `card.json` の書式は `cards/alu8/card.json` を見本にする。ネット名は ASCII、L アクティブ信号は `_n` を付ける。
 
-- `components`: IC は `part`（汎用型番。pinspec を引く）・`device`（採用実型番）・`datasheet`（URL。回路図の Datasheet 属性になる）・`pins`・`nc`（未接続ピン → 理由）。受動部品は `kind`（`R` / `C` / `CP`。CP は 1 番が +）・`value`・`pins`（1・2 番）。集合抵抗は `kind` が `RN`（共通端子型。1 番が共通端子、2 番以降が各素子で、ピン数は `pins` の数）。
+- `components`: IC は `part`（汎用型番。pinspec を引く）・`device`（採用実型番）・`datasheet`（URL。回路図の Datasheet 属性になる）・`pins`・`nc`（未接続ピン → 理由）。受動部品は `kind`（`R` / `C` / `CP` / `LED`。CP は 1 番が +）・`value`・`pins`（1・2 番）。集合抵抗は `kind` が `RN`（共通端子型。1 番が共通端子、2 番以降が各素子で、ピン数は `pins` の数）。
 - `nets`: ネット → 用途の一文。`"A0..7"` のように範囲で書ける。配線表と回路図に出る。
 
 ## 状態
@@ -49,6 +53,6 @@
 - `alu8`（74S181 × 2 + 74S182）は draft。解説は `cards/alu8/DESIGN.md`。
 - `mul`（74284 + 74285、出力のプルアップは集合抵抗）は draft。解説は `cards/mul/DESIGN.md`。
 - `ram`（7489 + 74LS189A + 74LS240、出力のプルアップは集合抵抗）は draft。解説は `cards/ram/DESIGN.md`。
-- 生成器は IC・受動部品（R / C / CP）・集合抵抗（RN）・コネクタ・ネットの用途を扱う。LED、`hw/system.json` の信号とカードのコネクタ信号の突き合わせ、電気特性（`hw/elec/`）による電流・レベルの計算は未対応で、使うカードを書く前に拡張する。
+- 生成器は IC・受動部品・集合抵抗・LED・コネクタ・ネットの用途を扱う。`hw/system.json` の信号とカードのコネクタ信号の突き合わせ、電気特性（`hw/elec/`）による電流・レベルの計算は未対応。
 - `sim/netlist.py` は `card.json` の配線どおりに IC モデルをつないで評価する（74x181 / 74x182 / 74x284 / 74x285 / 74x240、記憶を持つ 74x89 / 74x189、3 ステートの Hi-Z とプルアップに対応。`sim/tests/test_cards.py`）。
 - 74x141（K155ID1）は一次資料が未入手のため pinspec 未作成（`docs/REQUIREMENTS.md` の R9）。

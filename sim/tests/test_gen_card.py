@@ -2,10 +2,15 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.gen_card import CardError, check_card, net_purposes
+from scripts.gen_card import CardError, check_card, net_purposes, passive_spec
 
 
 class TestCardValidation(unittest.TestCase):
+    def test_led_polarity_and_no_dc_path(self):
+        pins = passive_spec("LED")["pins"]
+        self.assertEqual((pins["1"]["name"], pins["2"]["name"]), ("K", "A"))
+        self.assertTrue(any("FLOAT に駆動元が無い" in w for w in self.check_input_path("VCC", kind="LED")))
+
     def test_connector_ref_must_be_unique(self):
         data = {"components": [{"ref": "J1"}], "connector": {"ref": "J1", "signals": []}}
         with self.assertRaisesRegex(CardError, "参照名が重複"):

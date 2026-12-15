@@ -11,7 +11,7 @@
 
 ピン情報は pinspec（一次資料を目視照合した JSON）からだけ取る。pinspec が無い型番を含む
 カードは生成しない。探す順は hw/pinspec/ → collection/pcb-demo/_carrier/pinspec/。
-受動部品（kind が R / C / CP）は 2 端子の部品として扱い、pinspec は要らない。集合抵抗（kind が RN）は
+受動部品（kind が R / C / CP / LED）は 2 端子の部品として扱い、pinspec は要らない。集合抵抗（kind が RN）は
 共通端子型（1 番が共通端子、2 番以降が各素子）として扱い、ピン数は card.json の pins の数で決まる。
 Python 標準ライブラリのみで動く。
 """
@@ -38,7 +38,7 @@ KICAD_PIN_TYPE = {
     "nc": "no_connect", "power": "power_in", "ground": "power_in", "passive": "passive",
 }
 # 受動部品の種類 → (1 番の名前, 2 番の名前)。CP は有極性コンデンサで 1 番が +
-PASSIVES = {"R": ("1", "2"), "C": ("1", "2"), "CP": ("+", "-")}
+PASSIVES = {"R": ("1", "2"), "C": ("1", "2"), "CP": ("+", "-"), "LED": ("K", "A")}
 NETWORKS = {"RN"}  # 共通端子型の集合抵抗。1 番が共通端子
 DEFAULT_CLI = r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 _NS = uuid.UUID("7400c0de-0000-4000-8000-000000000000")
@@ -270,7 +270,8 @@ def write_schematic(card: str, data: dict, comps) -> Path:
     root_uuid = _uid(card, "root")
     libs, body = [], []
     conn = data.get("connector")
-    big = sum("kind" not in c["def"] for c in comps) > 2
+    lamps = [c for c in comps if c["def"].get("kind") == "LED"]
+    big = bool(lamps) or sum("kind" not in c["def"] for c in comps) > 2
     paper, col_w, row_h, per_row = ("A3", 88.9, 114.3, 4) if big else ("A4", 88.9, 114.3, 2)
     x0 = 127.0 if conn else 63.5
 
@@ -332,19 +333,27 @@ def write_schematic(card: str, data: dict, comps) -> Path:
         place(d["part"], d["ref"], d.get("device", d["part"]), pos, half_h, cx, cy, d["pins"],
               d.get("datasheet") or c["spec"].get("source", {}).get("doc_id", ""), d.get("device", ""))
 
-    # 受動部品は IC の下に 1 列に並べる（小さな箱。左が 1 番。集合抵抗は左が共通端子、右が 2 番から下へ）
+    # 受動部品は IC の下。LED はその下の独立した行にビット順で置く。
     y = 101.6 + ((len(ics) - 1) // per_row) * row_h + 50.8
-    for i, c in enumerate(c for c in comps if "kind" in c["def"]):
+    others = [c for c in comps if "kind" in c["def"] and c["def"]["kind"] != "LED"]
+    for i, c in enumerate(others + lamps):
         d, pins = c["def"], c["spec"]["pins"]
         name = d["kind"] if d["kind"] in PASSIVES else f"{d['kind']}{len(pins)}"
-        prefix = d["kind"] if d["kind"] in NETWORKS else d["kind"][0]
+        prefix = {"LED": "D", "RN": "RN"}.get(d["kind"], d["kind"][0])
         right = [(k, pins[k]["name"], "passive") for k in sorted(pins, key=int) if k != "1"]
         half_w = 5.08 if d["kind"] in NETWORKS else 2.54  # 集合抵抗は COM と素子の番号が並ぶので幅を取る
         sym, pos, half_h = _lib_symbol(name, prefix, [("1", pins["1"]["name"], "passive")], right, half_w)
         if name not in done:
             libs.append(sym)
             done.add(name)
-        place(name, d["ref"], d.get("value", ""), pos, half_h, x0 + i * 38.1, y, d["pins"])
+        if name == "LED":
+            j = i - len(others)
+            if j % 8 == 0:
+                y += 30.48
+            x = 50.8 + (j % 8) * 43.18
+        else:
+            x = x0 + i * 38.1
+        place(name, d["ref"], d.get("value", ""), pos, half_h, x, y, d["pins"])
 
     purpose = data.get("nets", {})
     if purpose:  # ネットの用途を回路図の左下に書く
@@ -362,6 +371,13 @@ def write_schematic(card: str, data: dict, comps) -> Path:
         '  (sheet_instances (path "/" (page "1")))', ')', ''])
     path = CARDS / card / f"{card}.kicad_sch"
     path.write_text(text, encoding="utf-8", newline="\n")
+    # プロジェクトが生成専用のライブラリを参照するときだけ、埋め込み定義と同期する。
+    table = path.parent / "sym-lib-table"
+    if table.exists() and "${KIPRJMOD}/card.generated.kicad_sym" in table.read_text(encoding="utf-8"):
+        lib = "\n".join(libs).replace('(symbol "card:', '(symbol "')
+        (path.parent / "card.generated.kicad_sym").write_text(
+            f'(kicad_symbol_lib (version 20231120) (generator "gen_card") (generator_version "0.1")\n{lib}\n)\n',
+            encoding="utf-8", newline="\n")
     return path
 
 
@@ -387,9 +403,10 @@ def run_erc(cli: str, sch: Path) -> int:
     subprocess.run([cli, "sch", "erc", "--severity-all", "--format", "json", "--output", str(rpt), str(sch)],
                    check=True, stdout=subprocess.DEVNULL)
     report = json.loads(rpt.read_text(encoding="utf-8"))
-    # lib_symbol_issues は「シンボルを回路図に埋め込んでいてライブラリ表に無い」ことの通知なので数えない
+    # 従来の埋め込み専用カードに限り、ライブラリ表が無い通知を除く。
+    embedded_only = not (sch.parent / "sym-lib-table").exists()
     items = [v for sheet in report.get("sheets", []) for v in sheet.get("violations", [])
-             if v.get("type") != "lib_symbol_issues"]
+             if not (embedded_only and v.get("type") == "lib_symbol_issues")]
     for v in items:
         print(f"    ERC {v.get('severity')}: {v.get('type')} - {v.get('description')}")
     return len(items)
