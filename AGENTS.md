@@ -71,7 +71,7 @@
 | 要件・アーキテクチャの推敲 | mattpocock-skills の grilling・grill-with-docs。Claude では engineering の architecture・system-design も | 未決事項は推奨つきの質問で詰め、決まったら `docs/REQUIREMENTS.md` の D 番号にする |
 | 一次資料照合 | kicad-happy の datasheets、PartsPlan、`collection/AGENTS.md` の「対話型ファクトチェック手順」 | 抜き出した数値は該当頁を目視してから採用する。信頼度 85% 未満はユーザーに確認する |
 | カード設計 | kicad-happy の kicad・spice（RC の時定数など）、KiCad MCP（ERC・回路図の確認） | 回路図は `card.json` から生成する。MCP で回路図を直接描かない |
-| 検証 | mattpocock-skills の tdd、Wolfram | テストを先に書く。グルー論理は真理値表の総当たりで確かめ、Wolfram は簡単化と等価性の証明に使う（証明はカードのフォルダに `verify.wl` として残す） |
+| 検証 | mattpocock-skills の tdd、Wolfram 系スキル・Wolfram Language 評価器 | テストを先に書く。命令・制御・位相は下の制御シミュレーション、カードのグルー論理は真理値表の総当たりと簡単化・等価性の証明を行う |
 | レビュー | ponytail-review（過剰設計）、mattpocock-skills の code-review（規約と仕様）、kicad-happy の kicad（回路の誤り） | 過剰設計と正しさは別々に見る |
 | DR 資料・PDF | emil-design-eng・pdf | 表示の見やすさを点検する。組版後の頁で見出し、表、信号名、図の読みやすさを確認する |
 | 基板化 | kicad-happy の jlcpcb・bom・emc | D38 で手はんだする部品と基板製造の条件を分ける。DR 後に穴径・ランド・外形・DRC・製造データを照合する |
@@ -134,9 +134,12 @@ work-in-progress/         作業ログ YYYY-MM-DD_*.md
 | `sim/`・IC モデル・カードの配線 | `python3 -m unittest discover -s sim/tests -t .` | 全件 OK |
 | `hw/system.json`・`hw/builds/` | `python3 scripts/gen_system.py` | 警告 0。`docs/design/generated/` に差分が出ない（出たら生成物も同じ変更に含める） |
 | `hw/cards/*/card.json` | `python3 scripts/gen_card.py --all`（ERC は `--erc`。kicad-cli が要る） | 警告 0、ERC 0。生成物に差分が出ない |
-| カードの論理の証明 | `hw/cards/<card>/verify.wl` を Wolfram で評価 | 全項目 True。Wolfram が無い環境では省き、省いたと書く |
+| 命令・制御・位相の設計、変更、レビュー | Wolfram で [sim/verify_control.wl](sim/verify_control.wl) を評価し、`python3 -m unittest sim.tests.test_structural` を実行 | `pass` が True、`cases` が 1,024、`mismatches` が 0、Python 全件成功 |
+| カードの論理の証明 | `hw/cards/<card>/verify.wl` を Wolfram で評価 | 全項目 True。誤配線の対照試験では反例が出る |
 | `docs/handouts/`、handout が取り込む文書 | `python3 scripts/build_handout.py <名前>` | PDF ができる（`include` の見出し・表・行が正本に残っている）。pandoc が無い環境では省き、省いたと書く |
 
+- Wolfram 系スキルの有無とカーネルの有無は別々に確認する。接続済みの Wolfram Language 評価器では公開可能な `.wl` 全文を一度に渡す。ローカルではリポジトリ直下から `Get["sim/verify_control.wl"]` で戻り値を確認する。未実行なら理由と代替試験を記す。
+- 制御式は `docs/design/SYSTEM.md` 4・5 章と `hw/system.json` に照らし、期待値は命令仕様から作る。`.wl` は設計式の転記なので、正本の変更時は対応する式も見直す。OP・FN・C・Z の全組と T0〜T3、次の T0 を調べ、反例は入力・信号・実際値・期待値を残す。未配線部分の仕様モデル、整定後の論理、タイミング、実測を区別する。
 - `collection/` は非公開のサブモジュールで、取得できない環境（クラウドのレビューなど）がある。そのときは Collection の pinspec を使うカード（`reg8_574` など）の生成を省き、`gen_system.py` の IC 一覧の pinspec 欄に出る差分は生成物に含めない。`hw/pinspec/` にある型番だけを使うカードと `sim/` のテストは動く。
 
 ## 公開範囲（このリポジトリは public）
