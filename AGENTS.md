@@ -101,7 +101,7 @@ hw/system.json            システム階層の正本（ブロックとブロッ
 hw/slots.json             役割（スロット）定義と候補型番
 hw/cards/<card>/          カード定義 card.json、解説 DESIGN.md、生成物（WIRING.md / .kicad_sch / svg/）
 hw/builds/<build>.json    構成（スロット → 採用カード）
-hw/pinspec/               このリポジトリで照合した pinspec（Collection に無い型番の分）
+hw/pinspec/               このリポジトリで照合した pinspec（単独で配線試験を行う型番を含む。R8）
 hw/reference/<名前>/      既存の製作物の参考資料（手描きの回路図やスケッチの写しと解説）。設計の正本でも生成物でもない
 sim/                      IC 動作モデル（ic74/）、エミュレータ、アセンブラ、テスト
 scripts/                  gen_system.py（全体図・一覧の生成）、gen_card.py（回路図生成）、build_handout.py（handout の PDF 組版）、role_coverage.py（役割カバレッジ。ローカル専用）

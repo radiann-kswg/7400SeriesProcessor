@@ -1,0 +1,100 @@
+{
+  "part": "74x189",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS189,SN74LS219,SN74LS289,SN74LS319.PDF",
+    "doc_id": "D2417",
+    "revision": "September 1980 - Revised February 1985",
+    "url": "https://datasheet.datasheetarchive.com/originals/scans/Scans-000/Scans-008451.pdf",
+    "page": "5-19 (PDF 1)",
+    "table": "N package (top view) / function table",
+    "checked": "2026-12-15",
+    "method": "TI の資料を画像で目視。N 外形のピン番号、信号の向きと極性を照合。",
+    "confidence": 92
+  },
+  "note": "SN74LS189AN。S は L で選択。選択中の RW は L で書き込み、H で反転データを読み出す。書き込み中と非選択時は出力を解放する。",
+  "pins": {
+    "1": {
+      "name": "A0",
+      "dir": "input"
+    },
+    "2": {
+      "name": "S",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "3": {
+      "name": "RW",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "4": {
+      "name": "D1",
+      "dir": "input"
+    },
+    "5": {
+      "name": "Q1",
+      "dir": "tri_state",
+      "attr": [
+        "complement"
+      ]
+    },
+    "6": {
+      "name": "D2",
+      "dir": "input"
+    },
+    "7": {
+      "name": "Q2",
+      "dir": "tri_state",
+      "attr": [
+        "complement"
+      ]
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "Q3",
+      "dir": "tri_state",
+      "attr": [
+        "complement"
+      ]
+    },
+    "10": {
+      "name": "D3",
+      "dir": "input"
+    },
+    "11": {
+      "name": "Q4",
+      "dir": "tri_state",
+      "attr": [
+        "complement"
+      ]
+    },
+    "12": {
+      "name": "D4",
+      "dir": "input"
+    },
+    "13": {
+      "name": "A3",
+      "dir": "input"
+    },
+    "14": {
+      "name": "A2",
+      "dir": "input"
+    },
+    "15": {
+      "name": "A1",
+      "dir": "input"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "part": "74x240",
+  "package_pins": 20,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS240A.PDF",
+    "doc_id": "SDAS214E (ALS) / SDLS144D (LS)",
+    "revision": "December 1982 - Revised August 2002",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als240a.pdf",
+    "page": "ALS 1–2 / LS 3, 12",
+    "table": "N package (top view) / function table",
+    "checked": "2026-12-15",
+    "method": "TI の資料を画像で目視。N 外形のピン番号、信号の向きと極性を照合。",
+    "confidence": 95
+  },
+  "note": "SN74ALS240AN の OE は配線モデルの G に対応。両群とも L で反転出力、H で解放。RAM の SN74LS240N も TI SDLS144D pp.3、12（2016 年 10 月改訂、2026-12-15 目視 95%）で端子順と機能を照合。電気特性は実型番ごとに扱う。",
+  "pins": {
+    "1": {
+      "name": "~{1G}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "1A1",
+      "dir": "input"
+    },
+    "3": {
+      "name": "~{2Y4}",
+      "dir": "tri_state"
+    },
+    "4": {
+      "name": "1A2",
+      "dir": "input"
+    },
+    "5": {
+      "name": "~{2Y3}",
+      "dir": "tri_state"
+    },
+    "6": {
+      "name": "1A3",
+      "dir": "input"
+    },
+    "7": {
+      "name": "~{2Y2}",
+      "dir": "tri_state"
+    },
+    "8": {
+      "name": "1A4",
+      "dir": "input"
+    },
+    "9": {
+      "name": "~{2Y1}",
+      "dir": "tri_state"
+    },
+    "10": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "11": {
+      "name": "2A1",
+      "dir": "input"
+    },
+    "12": {
+      "name": "~{1Y4}",
+      "dir": "tri_state"
+    },
+    "13": {
+      "name": "2A2",
+      "dir": "input"
+    },
+    "14": {
+      "name": "~{1Y3}",
+      "dir": "tri_state"
+    },
+    "15": {
+      "name": "2A3",
+      "dir": "input"
+    },
+    "16": {
+      "name": "~{1Y2}",
+      "dir": "tri_state"
+    },
+    "17": {
+      "name": "2A4",
+      "dir": "input"
+    },
+    "18": {
+      "name": "~{1Y1}",
+      "dir": "tri_state"
+    },
+    "19": {
+      "name": "~{2G}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "20": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

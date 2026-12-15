@@ -13,7 +13,7 @@
 ## U1 — 74x374（SN74ALS374AN）
 
 - 役割: A レジスタ（ACC）
-- pinspec: `collection/pcb-demo/_carrier/pinspec/74x374.json`（XBLW SN74HC374 (XBLW Version 2.0) / 照合日 2026-11-27 / 読み取り信頼度 95%）
+- pinspec: `hw/pinspec/74x374.json`（SDAS167C / 照合日 2026-12-15 / 読み取り信頼度 95%）
 
 | ピン | 名称 | 方向 | 接続ネット |
 |---:|---|---|---|
@@ -41,7 +41,7 @@
 ## U2 — 74x240（SN74ALS240AN）
 
 - 役割: 黄 LED 専用の反転バッファ（LED-A）
-- pinspec: `collection/pcb-demo/_carrier/pinspec/74x240.json`（TOSHIBA TC74HC240,244AP/AF,241AP/AF (2014-03-01) / 照合日 2026-11-28 / 読み取り信頼度 95%）
+- pinspec: `hw/pinspec/74x240.json`（SDAS214E (ALS) / SDLS144D (LS) / 照合日 2026-12-15 / 読み取り信頼度 95%）
 
 | ピン | 名称 | 方向 | 接続ネット |
 |---:|---|---|---|

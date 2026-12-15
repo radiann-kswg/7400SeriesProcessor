@@ -1,0 +1,104 @@
+{
+  "part": "74x374",
+  "package_pins": 20,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS374A.PDF",
+    "doc_id": "SDAS167C",
+    "revision": "April 1982 - Revised November 1999",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als374a.pdf",
+    "page": "1–2",
+    "table": "N package (top view) / function table",
+    "checked": "2026-12-15",
+    "method": "TI の資料を画像で目視。N 外形のピン番号、信号の向きと極性を照合。",
+    "confidence": 95
+  },
+  "note": "SN74ALS374AN。OE は L で出力許可。CLK の立ち上がりで取り込む。",
+  "pins": {
+    "1": {
+      "name": "OE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "1Q",
+      "dir": "tri_state"
+    },
+    "3": {
+      "name": "1D",
+      "dir": "input"
+    },
+    "4": {
+      "name": "2D",
+      "dir": "input"
+    },
+    "5": {
+      "name": "2Q",
+      "dir": "tri_state"
+    },
+    "6": {
+      "name": "3Q",
+      "dir": "tri_state"
+    },
+    "7": {
+      "name": "3D",
+      "dir": "input"
+    },
+    "8": {
+      "name": "4D",
+      "dir": "input"
+    },
+    "9": {
+      "name": "4Q",
+      "dir": "tri_state"
+    },
+    "10": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "11": {
+      "name": "CLK",
+      "dir": "input",
+      "attr": [
+        "clock"
+      ]
+    },
+    "12": {
+      "name": "5Q",
+      "dir": "tri_state"
+    },
+    "13": {
+      "name": "5D",
+      "dir": "input"
+    },
+    "14": {
+      "name": "6D",
+      "dir": "input"
+    },
+    "15": {
+      "name": "6Q",
+      "dir": "tri_state"
+    },
+    "16": {
+      "name": "7Q",
+      "dir": "tri_state"
+    },
+    "17": {
+      "name": "7D",
+      "dir": "input"
+    },
+    "18": {
+      "name": "8D",
+      "dir": "input"
+    },
+    "19": {
+      "name": "8Q",
+      "dir": "tri_state"
+    },
+    "20": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

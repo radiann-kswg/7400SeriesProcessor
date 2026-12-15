@@ -10,7 +10,7 @@
 | `cards/<card>/card.json` | カード（実装）の定義。使う IC、実型番、全ピンの接続ネット、カードコネクタの信号 |
 | `cards/<card>/DESIGN.md` | カードの解説（なぜそうつなぐか、電気計算、検証、目視チェックリスト）。章立ては `docs/DESIGN_DOCS.md` |
 | `builds/<build>.json` | 構成。どのスロットにどのカードを挿すか |
-| `pinspec/<型番>.json` | 一次資料を目視照合したピン情報（Collection の pinspec と同じ書式）。Collection に無い型番の分だけ置く |
+| `pinspec/<型番>.json` | 一次資料を目視照合したピン情報（Collection の pinspec と同じ書式）。R8 に従い、公開側の配線試験に必要な型番も置く |
 | `elec/<実型番>.json` | 一次資料を目視照合した電気特性（入力電流、出力電流、レベル、電源電流、遅延）。DR 資料の電気計算の出典。同じ資料の同じ表で値が共通の型番は 1 ファイルにまとめる（例 `SN74284_SN74285.json`） |
 
 新しい型番が手に入ったときの流れ:
@@ -49,7 +49,7 @@ KiCad プロジェクトと `sym-lib-table` を置き、ライブラリ `card` �
 ## 状態
 
 - `reg8_574` は生成工程の実証用カード。コネクタの信号並びは暫定。
-- pinspec は、このリポジトリで照合した型番（74x89 / 74x181 / 74x182 / 74x284 / 74x285、SRAM の 62256 / 6264）を `hw/pinspec/` に置き、それ以外（74x189 / 74x240 など）は `collection/pcb-demo/_carrier/pinspec/` のものを使う。システム設計は承認済み（2026-11-23）で、カードは希少 IC を載せるものから順に作っている。
+- pinspec は `hw/pinspec/` を先に探し、ない型番（74x574 など）は `collection/pcb-demo/_carrier/pinspec/` を使う。システム設計は承認済み（2026-11-23）で、カードは希少 IC を載せるものから順に作っている。
 - `alu8`（74S181 × 2 + 74S182）は draft。解説は `cards/alu8/DESIGN.md`。
 - `mul`（74284 + 74285、出力のプルアップは集合抵抗）は draft。解説は `cards/mul/DESIGN.md`。
 - `ram`（7489 + 74LS189A + 74LS240、出力のプルアップは集合抵抗）は draft。解説は `cards/ram/DESIGN.md`。

@@ -39,7 +39,7 @@
 ## U2 — 74x189（SN74LS189AN）
 
 - 役割: RAM の上位 4bit（A4〜A7 を記憶）
-- pinspec: `collection/pcb-demo/_carrier/pinspec/74x189.json`（D2417（REVISED FEBRUARY 1985） / 照合日 2026-11-22 / 読み取り信頼度 93%）
+- pinspec: `hw/pinspec/74x189.json`（D2417 / 照合日 2026-12-15 / 読み取り信頼度 92%）
 
 | ピン | 名称 | 方向 | 接続ネット |
 |---:|---|---|---|
@@ -63,7 +63,7 @@
 ## U3 — 74x240（SN74LS240N）
 
 - 役割: RAM の反転出力を戻して DO0..7 を駆動する（D33）
-- pinspec: `collection/pcb-demo/_carrier/pinspec/74x240.json`（TOSHIBA TC74HC240,244AP/AF,241AP/AF (2014-03-01) / 照合日 2026-11-28 / 読み取り信頼度 95%）
+- pinspec: `hw/pinspec/74x240.json`（SDAS214E (ALS) / SDLS144D (LS) / 照合日 2026-12-15 / 読み取り信頼度 95%）
 
 | ピン | 名称 | 方向 | 接続ネット |
 |---:|---|---|---|
