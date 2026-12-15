@@ -1,0 +1,104 @@
+{
+  "device": "SN74ALS240AN",
+  "part": "74x240",
+  "package": "PDIP N 20",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS240A.PDF",
+    "doc_id": "SDAS214E",
+    "revision": "December 1982 - Revised August 2002",
+    "pages": "1-5",
+    "checked": "2026-12-15",
+    "method": "TI の N パッケージ上面図と 論理図を目視し、Collection の 74x240 と全 20 端子を照合。電気・時間条件は SN74ALS240A の列。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als240a.pdf",
+    "tables": "Function table / recommended operating conditions / electrical characteristics / switching characteristics"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VCC = 5.5 V, VI = 2.7 V",
+    "IIL_at": "VCC = 5.5 V, VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "~{1G}",
+        "~{2G}",
+        "1A1",
+        "1A2",
+        "1A3",
+        "1A4",
+        "2A1",
+        "2A2",
+        "2A3",
+        "2A4"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.1
+    }
+  ],
+  "output": {
+    "type": "tri_state",
+    "IOH_mA": -15,
+    "IOL_mA": 24,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -3,
+        "V": 2.4
+      },
+      {
+        "IOH_mA": -15,
+        "V": 2
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 12,
+        "V": 0.4
+      },
+      {
+        "IOL_mA": 24,
+        "V": 0.5
+      }
+    ],
+    "note": "VCC = 4.5 V。ほかに IOH = −0.4 mA で VOH 最小 VCC − 2 V（4.5〜5.5 V）。"
+  },
+  "icc_mA": {
+    "note": "VCC = 5.5 V の表の最大値",
+    "outputs_high": {
+      "max": 11
+    },
+    "outputs_low": {
+      "max": 23
+    },
+    "outputs_disabled": {
+      "max": 25
+    }
+  },
+  "delay_ns": {
+    "condition": "CL = 50 pF、R1 = R2 = 500 Ω、Figure 1",
+    "paths": [
+      {
+        "from": "A",
+        "to": "Y（L → H）",
+        "min": 2,
+        "max": 9
+      },
+      {
+        "from": "A",
+        "to": "Y（H → L）",
+        "min": 2,
+        "max": 9
+      }
+    ]
+  }
+}

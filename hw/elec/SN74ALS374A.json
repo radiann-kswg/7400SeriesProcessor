@@ -1,0 +1,106 @@
+{
+  "device": "SN74ALS374AN",
+  "part": "74x374",
+  "package": "PDIP N 20",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS374A.PDF",
+    "doc_id": "SDAS167C",
+    "revision": "April 1982 - Revised November 1999",
+    "pages": "1-3, 8, PDF 9 (Package Option Addendum, 28-Jan-2026)",
+    "checked": "2026-12-15",
+    "method": "TI の N パッケージ上面図と 論理記号を目視し、Collection の 74x374 と全 20 端子を照合。電気・時間条件は SN74ALS374A の列。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als374a.pdf",
+    "tables": "Function table / recommended operating conditions / electrical characteristics / timing requirements / switching characteristics"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VCC = 5.5 V, VI = 2.7 V",
+    "IIL_at": "VCC = 5.5 V, VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "OE",
+        "CLK",
+        "1D",
+        "2D",
+        "3D",
+        "4D",
+        "5D",
+        "6D",
+        "7D",
+        "8D"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.2
+    }
+  ],
+  "output": {
+    "type": "tri_state",
+    "IOH_mA": -2.6,
+    "IOL_mA": 24,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -2.6,
+        "V": 2.4
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 12,
+        "V": 0.4
+      },
+      {
+        "IOL_mA": 24,
+        "V": 0.5
+      }
+    ],
+    "note": "VCC = 4.5 V。ほかに IOH = −0.4 mA で VOH 最小 VCC − 2 V（4.5〜5.5 V）。"
+  },
+  "icc_mA": {
+    "note": "VCC = 5.5 V の表の最大値",
+    "outputs_high": {
+      "max": 19
+    },
+    "outputs_low": {
+      "max": 28
+    },
+    "outputs_disabled": {
+      "max": 31
+    }
+  },
+  "timing_ns": {
+    "clock_high_min": 14,
+    "clock_low_min": 14,
+    "setup_min": 10,
+    "hold_min": 0
+  },
+  "delay_ns": {
+    "condition": "CL = 50 pF、Figure 3",
+    "paths": [
+      {
+        "from": "CLK",
+        "to": "Q（L → H）",
+        "min": 3,
+        "max": 12
+      },
+      {
+        "from": "CLK",
+        "to": "Q（H → L）",
+        "min": 5,
+        "max": 16
+      }
+    ]
+  }
+}
