@@ -112,8 +112,6 @@ Windows では `python3` ではなく `python` を使う。
 
 ![7400sCCP8 クロック位相と位相表示 LED](docs/design/images/arch_phase.png)
 
-> 図の acc の駆動欄は更新待ち。現行の [LED 一覧](docs/design/generated/README.md) では 74x240 を使う。
-
 ![7400sCCP8 LED 表示](docs/design/images/arch_leds.png)
 
 </details>

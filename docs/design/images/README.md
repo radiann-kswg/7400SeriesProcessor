@@ -25,6 +25,8 @@
 | `mul_j1.png` | mul の接続口 J1（暫定）の並び | `hw/cards/mul/card.json` の connector、`DESIGN.md` 3 章 |
 | `ram_context.png` | ram カードとつながるカード、中の構成（U1・U2 に同じ番地、RN1 の素子を 4 個ずつ使うプルアップ、U3 の戻し） | `hw/cards/ram/card.json`、`DESIGN.md` 1〜3 章・6 章 |
 | `ram_j1.png` | ram の接続口 J1（暫定）の並び | `hw/cards/ram/card.json` の connector、`DESIGN.md` 3 章 |
+| `acc_context.png` | acc カードとつながるカード、中の構成（R → U1（ACK の立ち上がり）→ A、U2 → 黄 LED 8 灯と RN1） | `hw/cards/acc/card.json`、`DESIGN.md` 1〜3 章・5 章 |
+| `acc_j1.png` | acc の接続口 J1（暫定 22 極）の並び | `hw/cards/acc/card.json` の connector、`DESIGN.md` 3 章・5.4 節 |
 
 書き出し: 2026-11-23。`hw/system.json` v0.3（ブロック 53・信号 64・LED 85）に対応。`arch_phase.png`・`arch_leds.png`・`arch_boards.png` は D29 の改訂（位相 LED を Q1 = 赤・Q2 = 緑で点け、T2 黄・T3 緑。駆動は LED-PH）に合わせて同日に書き出し直した。`alu8_*.png` の 3 枚は同日、`hw/cards/alu8/card.json`（a6a88ae 時点）から作図した。
 
@@ -49,6 +51,10 @@
 `dev_phases.png` は 2026-12-11 に `docs/REQUIREMENTS.md` 6 章の段階計画から作図し、書き出した（キャンバスの Phases）。段階が進んだら「済み」「いま」の印を直す。
 
 `repo_overview.png` は 2026-12-12 に、README の冒頭に置く図として作図し、書き出した（キャンバスの Overview）。入口のコマンドやデモの出力が変わったら直す。ニキシー管の数字は、値の書体（ヘッドアップデイジー）を 48 px で使っている。
+
+`arch_leds.png` は 2026-12-15 に、acc カードの設計で LED-A を 74x240（SN74ALS240AN）にした変更（`hw/system.json` 0.5-draft）に合わせ、acc の駆動欄だけを直して書き出し直した（キャンバスの Leds）。
+
+`acc_*.png` の 2 枚は 2026-12-15 に `hw/cards/acc/card.json` と `DESIGN.md` から作図し、書き出した（キャンバスの頁「acc カード」の AccContext・AccJ1）。J1 は回路図の記号（22 極の 1 列）に合わせて番号順に並べた。
 
 ## 図の約束（2026-12-11 から）
 

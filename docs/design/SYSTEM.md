@@ -244,8 +244,6 @@ acc は [5.4 節](../../hw/cards/acc/DESIGN.md) の IC と黄 LED の小計で�
 
 表示する範囲は D39、一覧（カード・信号・色・駆動）は [`generated/README.md`](generated/README.md) の「LED 一覧」。
 
-> 図の acc の駆動欄は更新待ち。現行の LED-A は SN74ALS240AN。変更理由は [acc 3 章](../../hw/cards/acc/DESIGN.md)。
-
 ![LED 表示](images/arch_leds.png)
 
 ### 7.4 拡張ポートにつなぐ外部の基板（D41・D47）

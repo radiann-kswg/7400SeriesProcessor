@@ -4,6 +4,8 @@
 
 [配線表](WIRING.md) ／ [回路図](svg/acc.svg) ／ [カード定義](card.json) ／ [システム設計](../../../docs/design/SYSTEM.md)
 
+> 清書図（Claude Design で作図。正本と食い違ったら正本を正とする）: [つながるカードと中の構成](../../../docs/design/images/acc_context.png)・[接続口 J1](../../../docs/design/images/acc_j1.png)。
+
 ## 1. 役割
 
 D28・D30 の ACC スロットを担う。U1 を外すと演算の左辺、RAM 書き込みと OUT のデータが失われる。U2 を外すと A をバスから独立した負荷で観測できない。どちらも 20 ピンの PDIP をソケットに挿す（D38）。J1 の形状と配列は暫定。

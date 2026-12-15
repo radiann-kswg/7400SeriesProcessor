@@ -1,14 +1,18 @@
 {
   "title": "acc カード設計資料",
   "subtitle": "7400sCCP8　A レジスタと黄 LED 8 灯",
-  "cover_image": "docs/design/images/arch_datapath.png",
+  "cover_image": "docs/design/images/acc_context.png",
   "status": "draft　配線と論理の照合済み、実機と目視確認は未了",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表",
-  "note": "表紙のデータ経路図で右側の ACC が対象。回路の正本は hw/cards/acc/card.json。",
+  "note": "正本は hw/cards/acc/card.json と hw/system.json。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
     {
       "num": "1",
-      "md": "hw/cards/acc/DESIGN.md"
+      "md": "hw/cards/acc/DESIGN.md",
+      "figure_before": {
+        "src": "docs/design/images/acc_context.png",
+        "caption": "図 1-1　acc とつながるカードと中の構成（清書図）"
+      }
     },
     {
       "num": "2",
@@ -18,7 +22,11 @@
     },
     {
       "num": "3",
-      "md": "hw/cards/acc/WIRING.md"
+      "md": "hw/cards/acc/WIRING.md",
+      "figure_before": {
+        "src": "docs/design/images/acc_j1.png",
+        "caption": "図 3-1　接続口 J1 の並び（暫定。清書図）"
+      }
     }
   ]
 }
