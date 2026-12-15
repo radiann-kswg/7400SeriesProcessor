@@ -1269,8 +1269,8 @@
       ],
       "fig": "ctrl",
       "scope": "カード間",
-      "deadline": "T3 の終わり",
-      "desc": "IN 命令の T1〜T3 だけ L（NAND(IN, NOT T0_n)）。入力ポートはこの間だけ R バスを駆動する。命令の切り替わり（T0）で RSEL と入力ポートが同時に R バスを駆動しないようにする"
+      "deadline": "IN の T1〜T3 だけ L",
+      "desc": "NAND(IN, T0_n)。T0_n は T0 で L。選択された入力ポートだけが INRD_n = L の間 R バスを駆動する。T3 終端の解放と ACK の到着差はシステム設計 10 章 13 項で扱う"
     },
     {
       "name": "WR_n",

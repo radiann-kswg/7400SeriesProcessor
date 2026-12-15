@@ -374,7 +374,7 @@ LED は合計 85 個（フルカラーは 1 個と数える）。
 | `A_LD / C_LD / Z_LD` | 3 | 正 | GLUE | GLUE | カード内 | T3 の終わり | A・C・Z を更新する命令か（4 章の論理式）。LED にも出す |
 | `SEL_MUL` | 1 | 正 | GLUE | RSEL-L / RSEL-H | カード間 | T3 の終わり | H で P、L で F を選ぶ |
 | `IN` | 1 | 正 | GLUE | RSEL-L / RSEL-H | カード間 | T3 の終わり | IN 命令。RSEL の出力を切る（組み合わせ回路で、命令が変わるとすぐ追従する） |
-| `INRD_n` | 1 | 負 | GLUE | PSEL-O / PSEL-I | カード間 | T3 の終わり | IN 命令の T1〜T3 だけ L（NAND(IN, NOT T0_n)）。入力ポートはこの間だけ R バスを駆動する。命令の切り替わり（T0）で RSEL と入力ポートが同時に R バスを駆動しないようにする |
+| `INRD_n` | 1 | 負 | GLUE | PSEL-O / PSEL-I | カード間 | IN の T1〜T3 だけ L | NAND(IN, T0_n)。T0_n は T0 で L。選択された入力ポートだけが INRD_n = L の間 R バスを駆動する。T3 終端の解放と ACK の到着差はシステム設計 10 章 13 項で扱う |
 | `WR_n` | 1 | 負 | GLUE | RAM-L / RAM-H | カード間 | T2 だけ L | RAM 書き込みストローブ |
 | `OSTB_n` | 1 | 負 | GLUE | PSEL-O / PSEL-I | カード間 | T2 だけ L | 出力ストローブ |
 | `ACK` | 1 | 立ち上がりで取り込み | GLUE | ACC | カード間 | T3 の終わり | A の更新ストローブ |
