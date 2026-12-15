@@ -47,6 +47,10 @@ class TestMulCard(unittest.TestCase):
 
 
 class TestAccCard(unittest.TestCase):
+    @staticmethod
+    def read_a(nets):
+        return sum(nets[f"A{i}"] << i for i in range(8))
+
     def test_all_opcodes_against_machine(self):
         # A と RAM[3] を既知にして全 OP・FN を 1 命令ずつ試す。
         for op in range(16):
@@ -62,24 +66,30 @@ class TestAccCard(unittest.TestCase):
                     r = bits("R", wiring.r, 8)
                     t3 = card.eval({**r, "ACK": 1 - wiring.a_ld})
                     if machine.cycles > 1:
-                        self.assertEqual(sum(t3[f"A{i}"] << i for i in range(8)), before, (op, fn))
+                        self.assertEqual(self.read_a(t3), before, (op, fn))
                     t0 = card.eval({**r, "ACK": 1})
-                    self.assertEqual(sum(t0[f"A{i}"] << i for i in range(8)), machine.a, (op, fn))
+                    self.assertEqual(self.read_a(t0), machine.a, (op, fn))
 
     def test_lamps_follow_a(self):
         data = load_card("acc")
-        self.assertEqual(check_card(data)[2], [])
+        _, connections, warnings = check_card(data)
+        self.assertEqual(warnings, [])
         parts = {c["ref"]: c for c in data["components"]}
         rn = parts["RN1"]
         self.assertEqual((rn["kind"], rn["pins"]["1"]), ("RN", "VCC"))
+        # 各陽極の接続先は RN1 の対応素子と LED の 2 端子だけ。VCC 直結や枝の共有を検出する。
+        for i in range(8):
+            led = parts[f"D{i + 1}"]
+            self.assertEqual(led["kind"], "LED")
+            anode = led["pins"]["2"]
+            self.assertEqual(anode, rn["pins"][str(i + 2)])
+            self.assertEqual(len(connections[anode]), 2, anode)
         card = Card("acc")
         for value in range(256):
             card.eval({**bits("R", value, 8), "ACK": 0})
             nets = card.eval({**bits("R", value, 8), "ACK": 1})
             for i in range(8):
                 led = parts[f"D{i + 1}"]
-                self.assertEqual(led["kind"], "LED")
-                self.assertEqual(led["pins"]["2"], rn["pins"][str(i + 2)])
                 self.assertEqual(nets[led["pins"]["1"]], 1 - ((value >> i) & 1))
 
     def test_ack_rising_edge_and_hold(self):
@@ -87,7 +97,7 @@ class TestAccCard(unittest.TestCase):
 
         def sample(ack, r):
             nets = card.eval({**bits("R", r, 8), "ACK": ack})
-            return sum(nets[f"A{i}"] << i for i in range(8))
+            return self.read_a(nets)
 
         # D34。投入時の A は比較せず、最初の ACK↑ で既知の値にする。
         sample(1, 0xFF)
