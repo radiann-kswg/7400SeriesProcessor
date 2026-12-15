@@ -53,6 +53,7 @@ KiCad プロジェクトと `sym-lib-table` を置き、ライブラリ `card` �
 - `alu8`（74S181 × 2 + 74S182）は draft。解説は `cards/alu8/DESIGN.md`。
 - `mul`（74284 + 74285、出力のプルアップは集合抵抗）は draft。解説は `cards/mul/DESIGN.md`。
 - `ram`（7489 + 74LS189A + 74LS240、出力のプルアップは集合抵抗）は draft。解説は `cards/ram/DESIGN.md`。
+- `acc`（74ALS374A + 74ALS240A、A と黄 LED 8 灯）は draft。[解説と目視チェックリスト](cards/acc/DESIGN.md) を参照。
 - 生成器は IC・受動部品・集合抵抗・LED・コネクタ・ネットの用途を扱う。`hw/system.json` の信号とカードのコネクタ信号の突き合わせ、電気特性（`hw/elec/`）による電流・レベルの計算は未対応。
-- `sim/netlist.py` は `card.json` の配線どおりに IC モデルをつないで評価する（74x181 / 74x182 / 74x284 / 74x285 / 74x240、記憶を持つ 74x89 / 74x189、3 ステートの Hi-Z とプルアップに対応。`sim/tests/test_cards.py`）。
+- `sim/netlist.py` は `card.json` の配線どおりに IC モデルをつないで評価する（74x181 / 74x182 / 74x284 / 74x285 / 74x240、記憶を持つ 74x89 / 74x189 / 74x374、3 ステートの Hi-Z とプルアップに対応。`sim/tests/test_cards.py`）。
 - 74x141（K155ID1）は一次資料が未入手のため pinspec 未作成（`docs/REQUIREMENTS.md` の R9）。

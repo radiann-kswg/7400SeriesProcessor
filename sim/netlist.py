@@ -4,8 +4,8 @@
 扱い、入力がそろった IC から順に評価する。VCC へのプルアップ抵抗（集合抵抗は共通端子が VCC のもの）がつながる
 ネットは、どの出力もつながらなければ H とする。オープンコレクタ出力の 1 と 3 ステート出力の Hi-Z（None）は
 解放として扱い、そのネットにプルアップがあれば H、無ければ誤りとする。出力のつながるネットは、その IC を
-評価してから値が決まる。記憶を持つ IC（74x89・74x189）はカードの部品ごとに状態を持ち、eval を呼ぶたびに
-その時点の入力で 1 回動く（書き込みは WE が L の評価で起きる）。
+評価してから値が決まる。記憶は部品ごとに持つ。RAM は WE が L の評価で書き込み、
+74x374 は連続する評価で CLK が 0 → 1 になったときだけ取り込む。
 """
 from __future__ import annotations
 
@@ -59,8 +59,24 @@ def _ram(ram: Ic7489):
     return model
 
 
+def _reg374():
+    """TI SDAS167C p.1。OE は保持内容に影響しない。"""
+    last_clk = None
+    q = [0] * 8  # Structural と同じ代表初期値。D34 により最初の書き込み前の値は保証しない。
+
+    def model(v: dict) -> dict:
+        nonlocal last_clk, q
+        clk, oe = v["CLK"], v["OE"]
+        data = [v[f"{i}D"] for i in range(1, 9)]
+        if last_clk == 0 and clk == 1:
+            q = data
+        last_clk = clk
+        return {f"{i}Q": None if oe else bit for i, bit in enumerate(q, 1)}
+    return model
+
+
 MODELS = {"74x181": _m181, "74x182": _m182, "74x284": _m284, "74x285": _m285, "74x240": _m240}
-STATEFUL = {"74x89": lambda: _ram(Ic7489()), "74x189": lambda: _ram(Ic74189())}   # 部品ごとに記憶を持つ
+STATEFUL = {"74x89": lambda: _ram(Ic7489()), "74x189": lambda: _ram(Ic74189()), "74x374": _reg374}
 
 
 def _pinspec(part: str) -> dict:

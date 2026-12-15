@@ -10,6 +10,7 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | alu8 カード設計資料 | [`alu8.json`](alu8.json) | alu8 カードの DR 用。アーキテクチャの中の位置づけ、`DESIGN.md`、回路図、配線表、形式検証、出典 |
 | mul カード設計資料 | [`mul.json`](mul.json) | mul カードの `DESIGN.md`、回路図、配線表 |
 | ram カード設計資料 | [`ram.json`](ram.json) | ram カードの `DESIGN.md`、回路図、配線表 |
+| acc カード設計資料 | [`acc.json`](acc.json) | A レジスタと黄 LED の `DESIGN.md`、回路図、配線表 |
 | reg8_574 カード設計資料 | [`reg8_574.json`](reg8_574.json) | reg8_574 カードの回路図、配線表（`DESIGN.md` は未作成） |
 
 ## 組み方

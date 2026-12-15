@@ -2,8 +2,11 @@
 import random
 import unittest
 
+from scripts.gen_card import check_card, load_card
+from sim import isa
 from sim.machine import Machine
 from sim.netlist import Card
+from sim.structural import Structural
 
 
 def bits(prefix: str, value: int, n: int, start: int = 0) -> dict:
@@ -41,6 +44,62 @@ class TestMulCard(unittest.TestCase):
         card.pullups.clear()  # RN1 が無い配線
         with self.assertRaises(ValueError):
             card.eval({**bits("A", 15, 4), **bits("B", 15, 4)})
+
+
+class TestAccCard(unittest.TestCase):
+    def test_all_opcodes_against_machine(self):
+        # A と RAM[3] を既知にして全 OP・FN を 1 命令ずつ試す。
+        for op in range(16):
+            for fn in range(16):
+                rom = [isa.encode(isa.LOGI, isa.F_B, 0x39), isa.encode(isa.ST, 0, 3),
+                       isa.encode(isa.LOGI, isa.F_B, 0xA6), isa.encode(op, fn, 3)]
+                ports = list(range(16))
+                machine, wiring, card = Machine(rom, ports), Structural(rom, ports), Card("acc")
+                for _ in rom:
+                    before = machine.a
+                    machine.step()
+                    wiring.cycle()
+                    r = bits("R", wiring.r, 8)
+                    t3 = card.eval({**r, "ACK": 1 - wiring.a_ld})
+                    if machine.cycles > 1:
+                        self.assertEqual(sum(t3[f"A{i}"] << i for i in range(8)), before, (op, fn))
+                    t0 = card.eval({**r, "ACK": 1})
+                    self.assertEqual(sum(t0[f"A{i}"] << i for i in range(8)), machine.a, (op, fn))
+
+    def test_lamps_follow_a(self):
+        data = load_card("acc")
+        self.assertEqual(check_card(data)[2], [])
+        parts = {c["ref"]: c for c in data["components"]}
+        rn = parts["RN1"]
+        self.assertEqual((rn["kind"], rn["pins"]["1"]), ("RN", "VCC"))
+        card = Card("acc")
+        for value in range(256):
+            card.eval({**bits("R", value, 8), "ACK": 0})
+            nets = card.eval({**bits("R", value, 8), "ACK": 1})
+            for i in range(8):
+                led = parts[f"D{i + 1}"]
+                self.assertEqual(led["kind"], "LED")
+                self.assertEqual(led["pins"]["2"], rn["pins"][str(i + 2)])
+                self.assertEqual(nets[led["pins"]["1"]], 1 - ((value >> i) & 1))
+
+    def test_ack_rising_edge_and_hold(self):
+        card = Card("acc")
+
+        def sample(ack, r):
+            nets = card.eval({**bits("R", r, 8), "ACK": ack})
+            return sum(nets[f"A{i}"] << i for i in range(8))
+
+        # D34。投入時の A は比較せず、最初の ACK↑ で既知の値にする。
+        sample(1, 0xFF)
+        sample(0, 0x55)
+        self.assertEqual(sample(1, 0xA5), 0xA5)
+        prior = 0xA5
+        for value in range(256):
+            self.assertEqual(sample(1, value), prior)
+            self.assertEqual(sample(0, value), prior)
+            self.assertEqual(sample(0, value ^ 255), prior)
+            self.assertEqual(sample(1, value), value)
+            prior = value
 
 
 class TestRamCard(unittest.TestCase):

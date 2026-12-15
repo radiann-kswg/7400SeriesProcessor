@@ -28,6 +28,7 @@ class Structural:
         self.in_ports = list(in_ports) if in_ports else [0xFF] * 16   # 未接続のポートは R バスのプルアップで FF（D31）
         self.pc = 0
         self.a = 0
+        self.r = 0       # 直前の命令の更新直前に観測した R バス。acc カードの照合用
         self.cq = 1      # C の Q = C_n。COUT_n をそのまま取り込む。リセットでプリセット（C = 0）
         self.zq = 1      # Z の Q = Z_n。ZERO_n をそのまま取り込む。リセットでプリセット（Z = 0）
         self.ram_lo = Ic7489(strict=False)
@@ -81,6 +82,7 @@ class Structural:
             self.out[fn] = self.a
 
         # --- T3 の終わり: 更新ストローブ（ACK・CCK・ZCK・PCK）で同時に更新 ---
+        self.r = r
         self.a_ld = a_ld
         if a_ld:
             self.a = r

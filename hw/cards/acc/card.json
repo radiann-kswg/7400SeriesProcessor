@@ -1,0 +1,234 @@
+{
+  "card": "acc",
+  "title": "A レジスタと黄 LED 8 灯",
+  "roles": [
+    "ACC"
+  ],
+  "status": "draft",
+  "notes": [
+    "U1 は出力を常時許可。ACK の立ち上がりで R を取り込む。リセット後は最初の書き込みまで A 不定（D34）。",
+    "U2 は LED 専用の反転バッファ。D1〜D8 は 1 番 K、2 番 A。部品選定時に極性・明るさ・消灯を確認する。"
+  ],
+  "nets": {
+    "R0..7": "rsel または IN から受ける結果",
+    "ACK": "ctrl からの A 更新ストローブ（立ち上がり）",
+    "A0..7": "保持出力。演算、記憶、出力ポートと LED バッファへ",
+    "K0..7_n": "黄 LED の陰極。L で点灯",
+    "LA0..7": "RN1 の各素子から黄 LED の陽極へ"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "暫定 22 極。ACK の両隣は GND",
+    "signals": [
+      "VCC",
+      "GND",
+      "ACK",
+      "GND",
+      "R0",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "GND",
+      "A0",
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "GND"
+    ]
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x374",
+      "device": "SN74ALS374AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als374a.pdf",
+      "role": "A レジスタ（ACC）",
+      "pins": {
+        "1": "GND",
+        "2": "A0",
+        "3": "R0",
+        "4": "R1",
+        "5": "A1",
+        "6": "A2",
+        "7": "R2",
+        "8": "R3",
+        "9": "A3",
+        "10": "GND",
+        "11": "ACK",
+        "12": "A4",
+        "13": "R4",
+        "14": "R5",
+        "15": "A5",
+        "16": "A6",
+        "17": "R6",
+        "18": "R7",
+        "19": "A7",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "U2",
+      "part": "74x240",
+      "device": "SN74ALS240AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als240a.pdf",
+      "role": "黄 LED 専用の反転バッファ（LED-A）",
+      "pins": {
+        "1": "GND",
+        "2": "A0",
+        "3": "K7_n",
+        "4": "A1",
+        "5": "K6_n",
+        "6": "A2",
+        "7": "K5_n",
+        "8": "A3",
+        "9": "K4_n",
+        "10": "GND",
+        "11": "A4",
+        "12": "K3_n",
+        "13": "A5",
+        "14": "K2_n",
+        "15": "A6",
+        "16": "K1_n",
+        "17": "A7",
+        "18": "K0_n",
+        "19": "GND",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "RN1",
+      "kind": "RN",
+      "value": "8x1.3k 5%",
+      "role": "黄 LED 各灯の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "LA0",
+        "3": "LA1",
+        "4": "LA2",
+        "5": "LA3",
+        "6": "LA4",
+        "7": "LA5",
+        "8": "LA6",
+        "9": "LA7"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 の電源端子近くのパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 の電源端子近くのパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C3",
+      "kind": "CP",
+      "value": "47u/16V",
+      "role": "J1 近くの電源平滑",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "D1",
+      "kind": "LED",
+      "value": "A0 Yellow",
+      "role": "A0 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "K0_n",
+        "2": "LA0"
+      }
+    },
+    {
+      "ref": "D2",
+      "kind": "LED",
+      "value": "A1 Yellow",
+      "role": "A1 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "K1_n",
+        "2": "LA1"
+      }
+    },
+    {
+      "ref": "D3",
+      "kind": "LED",
+      "value": "A2 Yellow",
+      "role": "A2 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "K2_n",
+        "2": "LA2"
+      }
+    },
+    {
+      "ref": "D4",
+      "kind": "LED",
+      "value": "A3 Yellow",
+      "role": "A3 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "K3_n",
+        "2": "LA3"
+      }
+    },
+    {
+      "ref": "D5",
+      "kind": "LED",
+      "value": "A4 Yellow",
+      "role": "A4 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "K4_n",
+        "2": "LA4"
+      }
+    },
+    {
+      "ref": "D6",
+      "kind": "LED",
+      "value": "A5 Yellow",
+      "role": "A5 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "K5_n",
+        "2": "LA5"
+      }
+    },
+    {
+      "ref": "D7",
+      "kind": "LED",
+      "value": "A6 Yellow",
+      "role": "A6 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "K6_n",
+        "2": "LA6"
+      }
+    },
+    {
+      "ref": "D8",
+      "kind": "LED",
+      "value": "A7 Yellow",
+      "role": "A7 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "K7_n",
+        "2": "LA7"
+      }
+    }
+  ]
+}
