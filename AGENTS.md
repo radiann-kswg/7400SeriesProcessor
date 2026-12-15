@@ -58,13 +58,19 @@
 
 ## 設計の進め方
 
-回路は次の順に進め、各段の完了条件を満たしてから次へ進む。完了条件の詳細は `docs/DESIGN_DOCS.md`。
+各段の完了条件を満たしてから次へ進む。[DR 規格](docs/DESIGN_DOCS.md) 6 章を全て満たしたら `checked`、所有者の目視日を `DESIGN.md` 8 章に記して `reviewed` とする。基板化済みの `frozen` を変えるときは別カードを起こす。
 
 1. **システム設計** — `docs/design/SYSTEM.md` で、全 IC・カード間信号・命令ごとの制御信号・クロック位相・電気規格を決める。完了条件: ユーザーの承認。
 2. **一次資料照合** — 採用する実型番ごとに pinspec と電気特性を作る。完了条件: 読み取り信頼度 85% 以上、未満の項目はユーザーの目視確認済み。
 3. **カード設計** — `card.json` と `DESIGN.md` を書き、配線表・回路図を生成する。完了条件: 全ピンに接続先か理由付きの未接続、検査の警告 0、ERC 0。
 4. **検証** — 配線どおりに組んだ信号レベルのモデルを命令レベルエミュレータ（`sim/machine.py`）と突き合わせ、全ネットの電流とレベルを計算する。完了条件: 全命令で一致、全ネットで余裕が正。
 5. **DR** — ユーザーが DR 資料を目視する。完了条件: カードの `status` が `reviewed`。基板化は `reviewed` のカードだけで行う。
+
+### 依頼別の確認
+
+- **次のカード**　[要件](docs/REQUIREMENTS.md) 6 章と D28 の core 10 枚を [カード定義](hw/cards/)・構成・各 `status` と照合する。D30 の `reg8_574` は出力用。候補ごとに [システム設計](docs/design/SYSTEM.md) 10 章の未決事項と未照合の端子を調べて対象を絞る。資料のダウンロード・削除は依頼時のみ。未入手部品の資料は入手まで待つ。
+- **制御**　リセット直後の不定な A と LD 後の有効な `00` を区別する（D34、[A VALID 試験](sim/tests/test_a_valid.py)）。RAM・出力への T2 書き込みと、T3 終端の PC・A・C・Z の更新条件を別々に追う。停止・再開とローダの許可も試す。
+- **X5Y2DP 連携**　D41・D47 とシステム設計 7.4 節を使う。十進機本体を優先し、命令・クロック・カード・生成器は独立させる。拡張ポートの方向・極性・符号変換・TTL/HC 間のレベル・負荷・駆動期間を表にし、ポート番号と外部基板の D36 適用は U2・U3 の決定を待つ。
 
 ## スキルとプラグイン
 
@@ -82,7 +88,7 @@
 | DR 資料・PDF | emil-design-eng・pdf | 表示の見やすさを点検する。組版後の頁で見出し、表、信号名、図の読みやすさを確認する |
 | 基板化 | kicad-happy の jlcpcb・bom・emc | D38 で手はんだする部品と基板製造の条件を分ける。DR 後に穴径・ランド・外形・DRC・製造データを照合する |
 
-回路図の解析結果は `card.json` と KiCad のネットリストで照合し、部品選定上の指摘と ERC 違反を区別する。解析器や MCP が使えないときは `scripts/gen_card.py` と `kicad-cli`、PartsPlan がないときは一次資料の目視、Wolfram がないときは `sim/` で確認できる範囲を進める。閲覧用の図面は設計ルール 12 に従う。
+解析器や MCP が使えないときは生成器と `kicad-cli`、PartsPlan がないときは一次資料の目視、Wolfram がないときは Python 試験を使う。CLI 実行とスキル適用を区別する。
 
 ### ponytail との併用
 
@@ -127,24 +133,26 @@ work-in-progress/         作業ログ YYYY-MM-DD_*.md
 7. **ファミリ混在は数字で確かめる。** S / LS / ALS / AS / F / 標準 TTL / HC / HCT が混ざる。ネットごとに、駆動側の IOL・IOH と受け側の入力電流の合計、VOH・VOL と VIH・VIL を一次資料の値で計算し、DR 資料に載せる。
 8. **数値には根拠を付ける。** 抵抗値・遅延・電流・タイミングには、出典（DocID・頁）か計算式を添える。
 9. **高圧を分離する。** ニキシー管の高圧（170 V 級）は表示基板に閉じ込め、ロジック基板へ引き込まない。
-10. `sim/` は Python 標準ライブラリのみで動かす（3.10 以降）。IC モデルを変えたら `python -m unittest discover -s sim/tests -t .` を通す。
+10. `sim/` の Python は標準ライブラリのみ（3.10 以降）。Wolfram の検査は独立して実行する。
 11. 命令セットや回路を変えたら、`docs/`・`sim/isa.py`・該当する DR 資料を同じ変更の中で直す。
 12. **閲覧用の図面は Claude Design で作図する。** 回路図（`*.kicad_sch`・`svg/`）と `docs/design/generated/` の図は正本からの生成物で、手で描かない。それとは別に、構造や流れを人が読み取るための図面（アーキテクチャ、カードの中の構造（例: alu8 の桁上げの流れ）、クロック位相、基板の構成、LED 表示など。DR 資料や配布用の PDF に載せる図を含む）は、Claude Design のキャンバスで作図し、`docs/design/images/` に PNG で書き出して、一覧と書き出し日を同じフォルダの `README.md` に書く。Mermaid・手書きの SVG・画像編集で代わりの図面を作らない。図面の内容が正本と食い違ったら正本を正とし、図面を直す。
 
 ## 検証のコマンド
 
-変更したら、関係するものを実行して、結果を作業ログか PR に書く。Windows では `python3` を `python` に読み替える。
+変更に応じて実行する。Windows では `python3` を `python` に読み替える。
 
 | 対象 | コマンド | 通る条件 |
 |---|---|---|
 | `sim/`・IC モデル・カードの配線 | `python3 -m unittest discover -s sim/tests -t .` | 全件 OK |
 | `hw/system.json`・`hw/builds/` | `python3 scripts/gen_system.py` | 警告 0。`docs/design/generated/` に差分が出ない（出たら生成物も同じ変更に含める） |
-| `hw/cards/*/card.json` | `python3 scripts/gen_card.py --all`（ERC は `--erc`。kicad-cli が要る） | 警告 0、ERC 0。生成物に差分が出ない |
+| `hw/cards/*/card.json` | `python3 scripts/gen_card.py --all --svg --erc`（単体は `--all` をカード名に置換） | 警告・ERC 違反・意図しない差分が各 0 |
 | 命令・制御・位相の設計、変更、レビュー | Wolfram で [sim/verify_control.wl](sim/verify_control.wl) を評価し、`python3 -m unittest sim.tests.test_structural` を実行 | `pass` が True、`cases` が 1,024、`mismatches` が 0、Python 全件成功 |
 | カードの論理の証明 | `hw/cards/<card>/verify.wl` を Wolfram で評価 | 全項目 True。誤配線の対照試験では反例が出る |
 | `docs/handouts/`、handout が取り込む文書 | `python3 scripts/build_handout.py <名前>` | PDF ができる（`include` の見出し・表・行が正本に残っている）。pandoc が無い環境では省き、省いたと書く |
 
-- Wolfram 系スキルの有無とカーネルの有無は別々に確認する。接続済みの Wolfram Language 評価器では公開可能な `.wl` 全文を一度に渡す。ローカルではリポジトリ直下から `Get["sim/verify_control.wl"]` で戻り値を確認する。未実行なら理由と代替試験を記す。
+- [acc の再現手順](work-in-progress/2026-12-15_acc_card.md) に従い、KiCad XML と `card.json` の部品・ピン・ネットを J1 まで突き合わせる。カード間は `hw/system.json` と別に照合する。解析器の指摘と ERC を分け、`lib_symbol_issues` の除外は [生成規則](hw/README.md) の埋め込み専用カードに限る。
+- Wolfram 系スキルとカーネルの有無を別々に調べる。公開可能な `.wl` 全文を接続済みの Wolfram Language 評価器に一括入力するか、ルートで `Get["sim/verify_control.wl"]` を評価する。検査式・評価器・入力範囲・一致件数を記録する。
+- 制御の再検査では [反例と乗算デモ](work-in-progress/2026-12-15_control_wolfram.md) を再現する。IN の `INRD_n` は T0〜次の T0 で H・L・L・L・H。RSEL は R を解放し、選択された入力ポートだけが L 期間に R を駆動する。旧式に戻した一時コピーで 64 条件が失敗する。
 - 制御式は `docs/design/SYSTEM.md` 4・5 章と `hw/system.json` に照らし、期待値は命令仕様から作る。`.wl` は設計式の転記なので、正本の変更時は対応する式も見直す。OP・FN・C・Z の全組と T0〜T3、次の T0 を調べ、反例は入力・信号・実際値・期待値を残す。未配線部分の仕様モデル、整定後の論理、タイミング、実測を区別する。
 - `collection/` は非公開のサブモジュールで、取得できない環境（クラウドのレビューなど）がある。そのときは Collection の pinspec を使うカード（`reg8_574` など）の生成を省き、`gen_system.py` の IC 一覧の pinspec 欄に出る差分は生成物に含めない。`hw/pinspec/` にある型番だけを使うカードと `sim/` のテストは動く。
 
