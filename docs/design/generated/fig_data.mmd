@@ -1,5 +1,5 @@
 flowchart LR
-  PC["PC-L / PC-H<br/>74x161 x2<br/>(pc)"]
+  PC["PC-L / PC-H + PC-B<br/>74x161 x2 + 74x573<br/>(pc)"]
   PMA["PM-A<br/>74x157 x2<br/>(pmem)"]
   PMM["PM-M<br/>SRAM x2<br/>(pmem)"]
   PMB["PM-B<br/>74x244 x2<br/>(pmem)"]
@@ -22,7 +22,7 @@ flowchart LR
   LBUF == "PD0..15" ==> PMM
   PMB == "IR0..7" ==> BSEL
   PMB == "IR0..3 番地" ==> RAM
-  PMB == "IR0..7 飛び先" ==> PC
+  PMB == "IR0..3 飛び先 / IR4..7 飛び先" ==> PC
   ACC == "A0..7" ==> ALU
   ACC == "A0..3" ==> MUL
   ACC == "A0..7 書き込みデータ" ==> RAM

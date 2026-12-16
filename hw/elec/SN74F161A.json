@@ -1,0 +1,124 @@
+{
+  "device": "SN74F161AN",
+  "part": "74x161",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74F/SN74F161A.PDF",
+    "doc_id": "SDFS056B",
+    "revision": "Revised August 2001",
+    "pages": "1, 6–7",
+    "checked": "2026-12-16",
+    "method": "TI の N 外形の端子図と機能表を画像で照合。電気特性と時間条件は SN74F161A の欄を目視。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74f161a.pdf",
+    "tables": "Function table / recommended operating conditions / electrical characteristics / timing requirements / switching characteristics"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.5 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "CLR",
+        "CLK",
+        "A",
+        "B",
+        "C",
+        "D",
+        "ENP"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.6
+    },
+    {
+      "pins": [
+        "ENT",
+        "LOAD"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -1.2
+    }
+  ],
+  "output": {
+    "type": "push_pull",
+    "IOH_mA": -1,
+    "IOL_mA": 20,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -1,
+        "V": 2.5
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 20,
+        "V": 0.5
+      }
+    ],
+    "note": "VCC = 4.5 V"
+  },
+  "icc_mA": {
+    "max": 55,
+    "note": "データシートの ICC 試験条件。外部負荷を別に見積もる。"
+  },
+  "timing_ns": {
+    "clock_high_min": {
+      "load": 5,
+      "count": 4
+    },
+    "clock_low_min": {
+      "load": 5,
+      "count": 7
+    },
+    "clear_low_min": 5,
+    "setup_min": {
+      "data": 5,
+      "load_high": 11.5,
+      "load_low": 9.5,
+      "enable_high": 11.5,
+      "enable_low": 5,
+      "clear_inactive": 6
+    },
+    "hold_min": {
+      "data": 2,
+      "load_high": 2,
+      "load_low": 0,
+      "enable": 0
+    }
+  },
+  "delay_ns": {
+    "condition": "CL = 50 pF, RL = 500 ohm",
+    "paths": [
+      {
+        "from": "CLK (count)",
+        "to": "Q",
+        "min": 2.7,
+        "max": 11
+      },
+      {
+        "from": "CLK (load)",
+        "to": "Q",
+        "min": 3.2,
+        "max": 9.5
+      },
+      {
+        "from": "CLR",
+        "to": "Q",
+        "min": 4.7,
+        "max": 13
+      }
+    ]
+  }
+}

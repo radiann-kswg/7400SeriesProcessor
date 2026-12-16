@@ -1,0 +1,101 @@
+{
+  "part": "74x573",
+  "package_pins": 20,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/CD74HC/CD74ACT573.PDF",
+    "doc_id": "SCHS291",
+    "revision": "Harris File 1956",
+    "checked": "2026-12-16",
+    "method": "TI の E 外形の端子図と機能表を画像で照合。電気特性と時間条件は CD74ACT573 の欄を目視。",
+    "confidence": 90,
+    "url": "https://www.ti.com/lit/ds/symlink/cd74act573.pdf",
+    "page": "1–2 (PDF)",
+    "table": "PDIP (top view) / function table"
+  },
+  "note": "CD74ACT573E。OE が L で出力許可。LE が H で透過、L で保持。",
+  "pins": {
+    "1": {
+      "name": "OE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "D0",
+      "dir": "input"
+    },
+    "3": {
+      "name": "D1",
+      "dir": "input"
+    },
+    "4": {
+      "name": "D2",
+      "dir": "input"
+    },
+    "5": {
+      "name": "D3",
+      "dir": "input"
+    },
+    "6": {
+      "name": "D4",
+      "dir": "input"
+    },
+    "7": {
+      "name": "D5",
+      "dir": "input"
+    },
+    "8": {
+      "name": "D6",
+      "dir": "input"
+    },
+    "9": {
+      "name": "D7",
+      "dir": "input"
+    },
+    "10": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "11": {
+      "name": "LE",
+      "dir": "input"
+    },
+    "12": {
+      "name": "Q7",
+      "dir": "tri_state"
+    },
+    "13": {
+      "name": "Q6",
+      "dir": "tri_state"
+    },
+    "14": {
+      "name": "Q5",
+      "dir": "tri_state"
+    },
+    "15": {
+      "name": "Q4",
+      "dir": "tri_state"
+    },
+    "16": {
+      "name": "Q3",
+      "dir": "tri_state"
+    },
+    "17": {
+      "name": "Q2",
+      "dir": "tri_state"
+    },
+    "18": {
+      "name": "Q1",
+      "dir": "tri_state"
+    },
+    "19": {
+      "name": "Q0",
+      "dir": "tri_state"
+    },
+    "20": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

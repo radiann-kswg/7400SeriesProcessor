@@ -1,0 +1,181 @@
+{
+  "card": "pc",
+  "title": "8 bit プログラムカウンタ",
+  "roles": [
+    "PC"
+  ],
+  "status": "draft",
+  "notes": [
+    "U1・U2 は 16 ピン、U3 は 20 ピンの DIP ソケットに挿す。U3 は常時透過。"
+  ],
+  "nets": {
+    "IR0..7": "分岐先。下位のみ U3 経由",
+    "PC0..7": "PMA への命令番地",
+    "PCK": "T3 終端で立ち上がる",
+    "PC_EN": "H で計数許可",
+    "PC_LD_n": "L で同期ロード",
+    "RST_n": "L で非同期クリア",
+    "D0..3": "U1 用の分岐先下位",
+    "EN_I": "共通の ENP",
+    "LD_I_n": "共通の LOAD",
+    "CLR_I_n": "共通の CLR",
+    "CK_I": "共通の CLK",
+    "CARRY": "下位が F で H。上位の ENT へ"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "暫定 26 極",
+    "signals": [
+      "VCC",
+      "GND",
+      "PCK",
+      "GND",
+      "RST_n",
+      "PC_EN",
+      "PC_LD_n",
+      "GND",
+      "IR0",
+      "IR1",
+      "IR2",
+      "IR3",
+      "IR4",
+      "IR5",
+      "IR6",
+      "IR7",
+      "GND",
+      "PC0",
+      "PC1",
+      "PC2",
+      "PC3",
+      "PC4",
+      "PC5",
+      "PC6",
+      "PC7",
+      "GND"
+    ]
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x161",
+      "device": "SN74HC161N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc161.pdf",
+      "role": "下位 4 bit。RCO を上位へ渡す",
+      "pins": {
+        "1": "CLR_I_n",
+        "2": "CK_I",
+        "3": "D0",
+        "4": "D1",
+        "5": "D2",
+        "6": "D3",
+        "7": "EN_I",
+        "8": "GND",
+        "9": "LD_I_n",
+        "10": "VCC",
+        "11": "PC3",
+        "12": "PC2",
+        "13": "PC1",
+        "14": "PC0",
+        "15": "CARRY",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U2",
+      "part": "74x161",
+      "device": "SN74F161AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74f161a.pdf",
+      "role": "上位 4 bit。ENT で下位の桁上がりを受ける",
+      "pins": {
+        "1": "CLR_I_n",
+        "2": "CK_I",
+        "3": "IR4",
+        "4": "IR5",
+        "5": "IR6",
+        "6": "IR7",
+        "7": "EN_I",
+        "8": "GND",
+        "9": "LD_I_n",
+        "10": "CARRY",
+        "11": "PC7",
+        "12": "PC6",
+        "13": "PC5",
+        "14": "PC4",
+        "15": "NC",
+        "16": "VCC"
+      },
+      "nc": {
+        "15": "上位 RCO。8 bit で折り返すため次段が無く、出力を開放する"
+      }
+    },
+    {
+      "ref": "U3",
+      "part": "74x573",
+      "device": "CD74ACT573E",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74act573.pdf",
+      "role": "TTL 入力を HC へ中継。制御とクロックは両段へ分配",
+      "pins": {
+        "1": "GND",
+        "2": "IR0",
+        "3": "IR1",
+        "4": "IR2",
+        "5": "IR3",
+        "6": "PC_EN",
+        "7": "PC_LD_n",
+        "8": "RST_n",
+        "9": "PCK",
+        "10": "GND",
+        "11": "VCC",
+        "12": "CK_I",
+        "13": "CLR_I_n",
+        "14": "LD_I_n",
+        "15": "EN_I",
+        "16": "D3",
+        "17": "D2",
+        "18": "D1",
+        "19": "D0",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 の電源端子近くのパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 の電源端子近くのパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C3",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3 の電源端子近くのパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "kind": "CP",
+      "value": "47u/16V",
+      "role": "J1 近くの電源平滑",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    }
+  ]
+}

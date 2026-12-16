@@ -1,5 +1,5 @@
 {
-  "version": "0.5-draft",
+  "version": "0.6-draft",
   "note": "システム階層の正本。基板・カード・ブロック（IC のまとまり）とブロック間の信号を書く。scripts/gen_system.py が docs/design/generated/ に全体図・IC 一覧・基板とカード・LED 一覧・接続口の信号数・信号辞書を生成する。解説は docs/design/SYSTEM.md。blocks の card は「どの役割カードの位置に載るか」で、そこに挿す実装（hw/cards/ のカード定義）と実型番は hw/builds/default.json が決める。slot を持つブロックの実型番は builds から引き、ここには書かない。fig_extra は、別の図に属する信号のうち、その図にも描く受け先を指定する。kind が led_driver のブロックは LED を点けるためのバッファで、図には描かず cards の leds から参照する。",
   "power": {
     "input": "DC ジャック + 5 V の AC アダプタ（D43）",
@@ -431,7 +431,19 @@
       "count": 2,
       "role": "プログラムカウンタ 8bit（計数・ロード・クリア）",
       "card": "pc",
-      "lacks": "命令の順次実行と分岐"
+      "lacks": "命令の順次実行と分岐",
+      "slot": "PC"
+    },
+    {
+      "id": "PCBUF",
+      "refs": "PC-B",
+      "part": "74x573",
+      "count": 1,
+      "device": "CD74ACT573E",
+      "role": "常時透過。下位データの TTL → HC 変換と制御・クロックの分配",
+      "card": "pc",
+      "node": "PC",
+      "lacks": "下位の HC 入力の H レベル保証と両段の共通クロック"
     },
     {
       "id": "OSC",
@@ -830,8 +842,12 @@
           "label": "IR0..3 番地"
         },
         {
+          "block": "PCBUF",
+          "label": "IR0..3 飛び先"
+        },
+        {
           "block": "PC",
-          "label": "IR0..7 飛び先"
+          "label": "IR4..7 飛び先"
         }
       ],
       "fig": "data",
@@ -1340,7 +1356,7 @@
         "GLUE"
       ],
       "to": [
-        "PC"
+        "PCBUF"
       ],
       "fig": "ctrl",
       "scope": "カード間",
@@ -1355,7 +1371,7 @@
         "GLUE"
       ],
       "to": [
-        "PC"
+        "PCBUF"
       ],
       "fig": "ctrl",
       "scope": "カード間",
@@ -1370,12 +1386,87 @@
         "COND"
       ],
       "to": [
-        "PC"
+        "PCBUF"
       ],
       "fig": "ctrl",
       "scope": "カード間",
       "deadline": "T3 の終わり",
       "desc": "L で飛び先をロード"
+    },
+    {
+      "name": "D0..3",
+      "width": 4,
+      "polarity": "正",
+      "from": [
+        "PCBUF"
+      ],
+      "to": [
+        "PC"
+      ],
+      "fig": "none",
+      "scope": "カード内",
+      "deadline": "T3 の終わり",
+      "desc": "IR0..3 を下位へ"
+    },
+    {
+      "name": "CK_I",
+      "width": 1,
+      "polarity": "立ち上がりで取り込み",
+      "from": [
+        "PCBUF"
+      ],
+      "to": [
+        "PC"
+      ],
+      "fig": "none",
+      "scope": "カード内",
+      "deadline": "T3 の終わり",
+      "desc": "PCK を両段へ"
+    },
+    {
+      "name": "CLR_I_n",
+      "width": 1,
+      "polarity": "負",
+      "from": [
+        "PCBUF"
+      ],
+      "to": [
+        "PC"
+      ],
+      "fig": "none",
+      "scope": "カード内",
+      "deadline": "非同期。解除は CK_I↑ より前",
+      "desc": "非同期クリア"
+    },
+    {
+      "name": "LD_I_n",
+      "width": 1,
+      "polarity": "負",
+      "from": [
+        "PCBUF"
+      ],
+      "to": [
+        "PC"
+      ],
+      "fig": "none",
+      "scope": "カード内",
+      "deadline": "T3 の終わり",
+      "desc": "同期ロード"
+    },
+    {
+      "name": "EN_I",
+      "width": 1,
+      "polarity": "正",
+      "from": [
+        "PCBUF"
+      ],
+      "to": [
+        "PC"
+      ],
+      "fig": "none",
+      "scope": "カード内",
+      "deadline": "T3 の終わり",
+      "desc": "両段の ENP。上位 ENT は下位の RCO"
     },
     {
       "name": "EXTC5..7",
@@ -1495,7 +1586,7 @@
         "DEB"
       ],
       "to": [
-        "PC",
+        "PCBUF",
         "FLAGS",
         "PHASE",
         "RUNSYNC"

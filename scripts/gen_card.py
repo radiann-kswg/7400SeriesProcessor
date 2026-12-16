@@ -109,6 +109,10 @@ def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]
         extra = sorted(set(comp["pins"]) - set(pins), key=int)
         if missing or extra:
             raise CardError(f"{comp['ref']}: 未割当ピン {missing} / pinspec に無いピン {extra}")
+        # 573 の OE を L 固定すると全 Q が常時駆動。競合も通常の出力と同様に検査する。
+        always_on = comp.get("part") == "74x573" and any(
+            pin["name"] == "OE" and "active_low" in pin.get("attr", []) and comp["pins"][num] == "GND"
+            for num, pin in pins.items())
         for num, pin in pins.items():
             net, at = comp["pins"][num], f"{comp['ref']} ピン {num}（{pin['name']}）"
             want = POWER_NETS.get(pin["dir"])
@@ -123,7 +127,7 @@ def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]
                     warnings.append(f"{at}の未接続に理由（nc）が無い")
                 continue
             nets.setdefault(net, []).append(f"{comp['ref']}.{num}（{pin['name']}）")
-            dirs.setdefault(net, []).append(pin["dir"])
+            dirs.setdefault(net, []).append("output" if always_on and pin["dir"] == "tri_state" else pin["dir"])
         comps.append({"def": comp, "spec": spec, "spec_path": spec_path})
     for sig in data.get("connector", {}).get("signals", []):
         if sig not in nets:
@@ -183,7 +187,7 @@ def write_wiring(card: str, data: dict, comps, nets, warnings) -> Path:
         d, spec = c["def"], c["spec"]
         if "kind" in d:
             continue
-        src = spec.get("source", {})
+        src = spec.get("device_sources", {}).get(d.get("device"), spec.get("source", {}))
         out += ["", f"## {d['ref']} — {d['part']}（{d.get('device', '実型番未定')}）", "",
                 f"- 役割: {d.get('role', '')}",
                 f"- pinspec: `{rel(c['spec_path'])}`（{src.get('doc_id') or 'DocID の記載なし'} / 照合日 {src.get('checked', '?')}"

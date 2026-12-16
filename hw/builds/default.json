@@ -47,6 +47,15 @@
       "device": "SN74ALS374AN"
     },
     {
+      "slot": "PC",
+      "card": "pc",
+      "parts": [
+        "74x161",
+        "74x161"
+      ],
+      "device": "SN74HC161N / SN74F161AN"
+    },
+    {
       "slot": "NIXIE",
       "card": null,
       "parts": [

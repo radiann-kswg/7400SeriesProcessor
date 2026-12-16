@@ -2,7 +2,7 @@
 
 > `scripts/gen_system.py` による生成物。手で編集せず `hw/system.json` を直して再生成する。
 
-- 正本: `hw/system.json`（版 0.5-draft）。実型番は `hw/builds/default.json` から引く
+- 正本: `hw/system.json`（版 0.6-draft）。実型番は `hw/builds/default.json` から引く
 - 解説: [`../SYSTEM.md`](../SYSTEM.md)
 - 電源: DC ジャック + 5 V の AC アダプタ（D43）。アダプタの容量は全素子の消費電流を照合してから決める。見積もりは docs/design/SYSTEM.md の 6.3〜6.5 節
 
@@ -16,7 +16,7 @@ SVG: [`fig_data.svg`](fig_data.svg)
 
 ```mermaid
 flowchart LR
-  PC["PC-L / PC-H<br/>74x161 x2<br/>(pc)"]
+  PC["PC-L / PC-H + PC-B<br/>74x161 x2 + 74x573<br/>(pc)"]
   PMA["PM-A<br/>74x157 x2<br/>(pmem)"]
   PMM["PM-M<br/>SRAM x2<br/>(pmem)"]
   PMB["PM-B<br/>74x244 x2<br/>(pmem)"]
@@ -39,7 +39,7 @@ flowchart LR
   LBUF == "PD0..15" ==> PMM
   PMB == "IR0..7" ==> BSEL
   PMB == "IR0..3 番地" ==> RAM
-  PMB == "IR0..7 飛び先" ==> PC
+  PMB == "IR0..3 飛び先 / IR4..7 飛び先" ==> PC
   ACC == "A0..7" ==> ALU
   ACC == "A0..3" ==> MUL
   ACC == "A0..7 書き込みデータ" ==> RAM
@@ -78,7 +78,7 @@ flowchart LR
   RSEL["RSEL-L / RSEL-H<br/>74x257 x2<br/>(rsel)"]
   RAM["RAM-L / RAM-H<br/>74x89/189 x2<br/>(ram)"]
   ACC["ACC<br/>74x374<br/>(acc)"]
-  PC["PC-L / PC-H<br/>74x161 x2<br/>(pc)"]
+  PC["PC-L / PC-H + PC-B<br/>74x161 x2 + 74x573<br/>(pc)"]
   EXTC["外部条件（予約。未接続時は偽）<br/>(io 基板)"]
 
   PMB == "IR8..11 = S0..S3" ==> ALU
@@ -126,7 +126,7 @@ flowchart LR
   LGLUE["LGLUE<br/>74x00<br/>(loader)"]
   KSOSC["KS-OSC<br/>74x14<br/>(loader)"]
   KSDEB["KS-DEB<br/>74x221<br/>(loader)"]
-  PC["PC-L / PC-H<br/>74x161 x2<br/>(pc)"]
+  PC["PC-L / PC-H + PC-B<br/>74x161 x2 + 74x573<br/>(pc)"]
   FLAGS["FLAGS<br/>74x74<br/>(ctrl)"]
   PHLED["位相表示 LED（フルカラー）<br/>(本体)"]
 
@@ -242,7 +242,8 @@ flowchart LR
 | FLAGS | 74x74 | 1 |  | C フラグと Z フラグ | `ctrl` | 本体 | 条件分岐、多倍長演算 | 有 |
 | COND | 74x151 | 1 |  | FN で指定した分岐条件を選び、PC のロードを決める（D32） | `ctrl` | 本体 | JMP と条件分岐 | 有 |
 | GLUE | 74x00 / 74x10 / 74x11 / 74x30 / 74x32 | 約 5 |  | 制御信号の合成と、書き込み・更新ストローブ（ゲートの割り付けと個数はカード設計で確定する） | `ctrl` | 本体 | 各制御信号 | 有 |
-| PC-L / PC-H | 74x161 | 2 |  | プログラムカウンタ 8bit（計数・ロード・クリア） | `pc` | 本体 | 命令の順次実行と分岐 | 有 |
+| PC-L / PC-H | 74x161 | 2 | SN74HC161N / SN74F161AN | プログラムカウンタ 8bit（計数・ロード・クリア） | `pc` | 本体 | 命令の順次実行と分岐 | 有 |
+| PC-B | 74x573 | 1 | CD74ACT573E | 常時透過。下位データの TTL → HC 変換と制御・クロックの分配 | `pc` | 本体 | 下位の HC 入力の H レベル保証と両段の共通クロック | 有 |
 | OSC | 74x124 | 1 | SN74S124 | 原発振。制御電圧で周波数を変えられる（D42。仕様は照合待ち） | `clk` | 本体 | 自動実行 | 無 |
 | DIV | 74x393 | 1 |  | 分周。タップをジャンパで選ぶ（D42） | `clk` | 本体 | 速度の選択 | 有 |
 | DEB | 74x132 | 1 |  | STEP・RESET のチャタリング除去（RC + シュミット入力）と、AUTO / MANUAL のクロック切り替え（ゲートの割り付けはカード設計で確定する） | `clk` | 本体 | 手動ステップ、リセット | 有 |
@@ -273,7 +274,7 @@ flowchart LR
 | OUTPORT | 74x574 | 1 | SN74ABT574A | 出力ポート 0。OUT 命令の A を保持し、LED を直接点ける（io 基板の出力ポートの位置。実装は hw/cards/reg8_574（D30）） | `io` | io 基板 | OUT 命令 | 有 |
 | INPORT | 74x244 | 1 |  | 入力ポート 0。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31） | `io` | io 基板 | IN 命令 | 有 |
 
-74 シリーズは 60 個（本体 44 個、ローダ基板 12 個、io 基板 4 個）、汎用型番で 40 種。pinspec の無い型番: 74x05、74x124、74x154、74x193、74x221、74x245、74x521、74x760。
+74 シリーズは 61 個（本体 45 個、ローダ基板 12 個、io 基板 4 個）、汎用型番で 41 種。pinspec の無い型番: 74x05、74x124、74x154、74x193、74x221、74x245、74x521、74x760。
 
 ## 基板とカード
 
@@ -292,7 +293,7 @@ flowchart LR
 | 本体 | `bsel` B 入力選択 | core | BSEL-L / BSEL-H（74x157 ×2）、LED-B（74x244） | 8 |
 | 本体 | `rsel` 結果選択と 0 検出 | core | RSEL-L / RSEL-H（74x257 ×2）、ZDET（74x521）、LED-R（74x760） | 8 |
 | 本体 | `ctrl` 制御 | core | IDEC（74x154）、CSEL（74x151）、FLAGS（74x74）、COND（74x151）、GLUE（74x00/74x10/74x11/74x30/74x32 ×5）、LED-CTL（74x241）、LED-FLG（74x05） | 12 |
-| 本体 | `pc` プログラムカウンタ | core | PC-L / PC-H（74x161 ×2） | 0 |
+| 本体 | `pc` プログラムカウンタ | core | PC-L / PC-H（74x161 ×2）、PC-B（74x573） | 0 |
 | 本体 | `clk` クロックと位相 | core | OSC（74x124）、DIV（74x393）、DEB（74x132）、RUNSYNC（74x109）、PHASE（74x74）、PHDEC（74x139）、LED-PH（74x05） | 1 |
 | 本体 | `pmem` プログラムメモリ | core | PM-A（74x157 ×2）、PM-M（SRAM ×2）、PM-B（74x244 ×2）、LED-PA（74x541）、LED-IR（74x240 ×2） | 24 |
 | ローダ基板 | `loader` ローダ | panel | KS-OSC（74x14）、KS-CNT（74x93）、KS-ROW（74x156）、KS-COL（74x153）、KS-DEB（74x221）、LDATA-L / LDATA-H（74x273 ×2）、LBUF-L / LBUF-H（74x245 ×2）、LADDR-L / LADDR-H（74x193 ×2）、LGLUE（74x00） | 16 |
@@ -348,7 +349,7 @@ LED は合計 85 個（フルカラーは 1 個と数える）。
 | `PC0..7` | 8 | 正 | PC-L / PC-H | PM-A | カード間 | T3 の終わりに変わる | 実行中の番地 |
 | `PA0..7` | 8 | 正 | PM-A | PM-M | カード間 | T2 の初め | プログラムメモリの番地（実行中は PC、停止中はローダの番地） |
 | `PD0..15` | 16 | 正・3 ステート | PM-M、LBUF-L / LBUF-H | PM-B、PM-M | カード間 | T2 の初め | プログラムメモリのデータ線。読み出しは PM-M、書き込みは LBUF が駆動 |
-| `IR0..7` | 8 | 正 | PM-B | BSEL-L / BSEL-H、RAM-L / RAM-H（IR0..3 番地）、PC-L / PC-H（IR0..7 飛び先） | カード間 | T2 の初め | 命令語の OPERAND |
+| `IR0..7` | 8 | 正 | PM-B | BSEL-L / BSEL-H、RAM-L / RAM-H（IR0..3 番地）、PC-B（IR0..3 飛び先）、PC-L / PC-H（IR4..7 飛び先） | カード間 | T2 の初め | 命令語の OPERAND |
 | `IR8..11` | 4 | 正 | PM-B | ALU-L / ALU-H（IR8..11 = S0..S3）、COND、PSEL-O / PSEL-I | カード間 | T2 の初め | 命令語の FN。ALU の機能選択、分岐条件、ポート番号 |
 | `IR12..15` | 4 | 正 | PM-B | IDEC、CSEL（IR13..15）、BSEL-L / BSEL-H（IR12） | カード間 | T2 の初め | 命令語の OP |
 | `A0..7` | 8 | 正 | ACC | ALU-L / ALU-H、MUL-H（A0..3）、MUL-L（A0..3）、RAM-L / RAM-H（A0..7 書き込みデータ）、OUTPORT | カード間 | T3 の終わりに変わる | A レジスタ |
@@ -379,9 +380,14 @@ LED は合計 85 個（フルカラーは 1 個と数える）。
 | `OSTB_n` | 1 | 負 | GLUE | PSEL-O / PSEL-I | カード間 | T2 だけ L | 出力ストローブ |
 | `ACK` | 1 | 立ち上がりで取り込み | GLUE | ACC | カード間 | T3 の終わり | A の更新ストローブ |
 | `CCK / ZCK` | 2 | 立ち上がりで取り込み | GLUE | FLAGS | カード内 | T3 の終わり | C・Z の更新ストローブ |
-| `PCK` | 1 | 立ち上がりで取り込み | GLUE | PC-L / PC-H | カード間 | T3 の終わり | PC の更新ストローブ |
-| `PC_EN` | 1 | 正 | GLUE | PC-L / PC-H | カード間 | T3 の終わり | L で計数を止める（HLT）。LED は L で点灯 |
-| `PC_LD_n` | 1 | 負 | COND | PC-L / PC-H | カード間 | T3 の終わり | L で飛び先をロード |
+| `PCK` | 1 | 立ち上がりで取り込み | GLUE | PC-B | カード間 | T3 の終わり | PC の更新ストローブ |
+| `PC_EN` | 1 | 正 | GLUE | PC-B | カード間 | T3 の終わり | L で計数を止める（HLT）。LED は L で点灯 |
+| `PC_LD_n` | 1 | 負 | COND | PC-B | カード間 | T3 の終わり | L で飛び先をロード |
+| `D0..3` | 4 | 正 | PC-B | PC-L / PC-H | カード内 | T3 の終わり | IR0..3 を下位へ |
+| `CK_I` | 1 | 立ち上がりで取り込み | PC-B | PC-L / PC-H | カード内 | T3 の終わり | PCK を両段へ |
+| `CLR_I_n` | 1 | 負 | PC-B | PC-L / PC-H | カード内 | 非同期。解除は CK_I↑ より前 | 非同期クリア |
+| `LD_I_n` | 1 | 負 | PC-B | PC-L / PC-H | カード内 | T3 の終わり | 同期ロード |
+| `EN_I` | 1 | 正 | PC-B | PC-L / PC-H | カード内 | T3 の終わり | 両段の ENP。上位 ENT は下位の RCO |
 | `EXTC5..7` | 3 | 正 | 外部条件（予約。未接続時は偽） | COND | カード間 | T3 の終わり | JP の FN = 5〜7 用の外部条件（予約。D32）。プルダウンは本体（ctrl カードの COND の入力）に置き、io 基板が無いときも L で分岐しない |
 | `CSWIN` | 4 | — | スイッチ（AUTO/MANUAL・STEP・RESET）と速度のボリューム・ジャンパ | DEB | カード間 | — | AUTO/MANUAL・STEP・RESET の接点と速度のボリューム |
 | `OSC_OUT` | 1 | — | OSC | DIV | カード内 | — | 原発振 |
@@ -389,7 +395,7 @@ LED は合計 85 個（フルカラーは 1 個と数える）。
 | `CK4` | 1 | 立ち上がりで位相が進む | DEB | PHASE、RUNSYNC | カード内 | — | 位相カウンタのクロック。AUTO は分周出力、MANUAL は STEP の 1 押しで 1 位相（D29） |
 | `RUN_SW` | 1 | 正 | スイッチ（RUN/STOP・WRITE/READ） | RUNSYNC | カード間 | — | RUN/STOP スイッチの状態 |
 | `RUN` | 1 | 正 | RUNSYNC | PHASE、PM-A、LGLUE、KS-OSC、KS-DEB | カード間 | — | H で実行。命令の切れ目でだけ変わる。L の間は位相が T0 に留まり、番地はローダ側になり、ローダの操作（キーの取り込み・番地の操作・書き込み）を受け付ける |
-| `RST_n` | 1 | 負 | DEB | PC-L / PC-H、FLAGS、PHASE、RUNSYNC | カード間 | — | リセット。PC = 0、C = 0、Z = 0、位相 = T0、RUN = 停止（D34）。解除後の最初の CK4 で RUN/STOP スイッチの状態を取り込む |
+| `RST_n` | 1 | 負 | DEB | PC-B、FLAGS、PHASE、RUNSYNC | カード間 | — | リセット。PC = 0、C = 0、Z = 0、位相 = T0、RUN = 停止（D34）。解除後の最初の CK4 で RUN/STOP スイッチの状態を取り込む |
 | `PH_R_n / PH_G_n` | 2 | 負 | LED-PH | 位相表示 LED（フルカラー） | カード間 | — | 位相 LED のカソード。PH_R_n = NOT Q1、PH_G_n = NOT Q2。T0 消灯、T1 赤、T2 黄（赤 + 緑）、T3 緑 |
 | `KROW0..3_n` | 4 | 負・オープンコレクタ | KS-ROW | 16 進キー（4 × 4 行列） | カード間 | — | 走査中の行だけ L |
 | `KCOL0..3_n` | 4 | 負・プルアップつき | 16 進キー（4 × 4 行列） | KS-COL | カード間 | — | 押されたキーの列が L |

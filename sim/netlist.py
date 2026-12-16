@@ -5,7 +5,7 @@
 ネットは、どの出力もつながらなければ H とする。オープンコレクタ出力の 1 と 3 ステート出力の Hi-Z（None）は
 解放として扱い、そのネットにプルアップがあれば H、無ければ誤りとする。出力のつながるネットは、その IC を
 評価してから値が決まる。記憶は部品ごとに持つ。RAM は WE が L の評価で書き込み、
-74x374 は連続する評価で CLK が 0 → 1 になったときだけ取り込む。
+74x374 は連続する評価で CLK が 0 → 1 になったときだけ取り込む。74x161 同士は更新前の RCO を使う。
 """
 from __future__ import annotations
 
@@ -75,8 +75,39 @@ def _reg374():
     return model
 
 
-MODELS = {"74x181": _m181, "74x182": _m182, "74x284": _m284, "74x285": _m285, "74x240": _m240}
-STATEFUL = {"74x89": lambda: _ram(Ic7489()), "74x189": lambda: _ram(Ic74189()), "74x374": _reg374}
+def _m573(v: dict) -> dict:
+    # ponytail: pc の常時透過に限る。保持にも使うカードを足すときに状態を持たせる。
+    if not v["LE"]:
+        raise ValueError("74x573 の保持動作は未対応")
+    return {f"Q{i}": None if v["OE"] else v[f"D{i}"] for i in range(8)}
+
+
+class _Counter161:
+    """SCLS297D / SDFS056B。RCO は ENP に依存しない。"""
+    def __init__(self):
+        self.clk = None
+        self.q = 0  # 使用前に CLR を L にする（D34）
+
+    def __call__(self, v: dict) -> dict:
+        out = {f"Q{pin}": (self.q >> i) & 1 for i, pin in enumerate("ABCD")}
+        out["RCO"] = v["ENT"] & int(self.q == 15)
+        return out
+
+    def advance(self, v: dict) -> None:
+        if not v["CLR"]:
+            self.q = 0
+        elif self.clk == 0 and v["CLK"]:
+            if not v["LOAD"]:
+                self.q = _word(v, "")
+            elif v["ENP"] and v["ENT"]:
+                self.q = (self.q + 1) & 15
+        self.clk = v["CLK"]
+
+
+MODELS = {"74x181": _m181, "74x182": _m182, "74x284": _m284, "74x285": _m285,
+          "74x240": _m240, "74x573": _m573}
+STATEFUL = {"74x89": lambda: _ram(Ic7489()), "74x189": lambda: _ram(Ic74189()),
+            "74x374": _reg374, "74x161": _Counter161}
 
 
 def _pinspec(part: str) -> dict:
@@ -104,9 +135,18 @@ class Card:
                             if spec[num]["dir"] in ("output", "open_collector", "tri_state")} - {"NC"}
             model = STATEFUL[c["part"]]() if c["part"] in STATEFUL else MODELS[c["part"]]
             self.ics.append((model, pins, oc))
+        self.counters = [(ic, pins) for ic, pins, _ in self.ics if isinstance(ic, _Counter161)]
 
     def eval(self, inputs: dict[str, int]) -> dict[str, int]:
         """inputs（ネット名 → 0/1）を与え、全ネットの値を返す。"""
+        if self.counters:
+            # 同一の CLK↑ で上位が見るのは下位の計数前の RCO。部品の記載順に依存させない。
+            before = self._settle(inputs)
+            for counter, pins in self.counters:
+                counter.advance({p: before[n] for p, n in pins.items() if n != "NC"})
+        return self._settle(inputs)
+
+    def _settle(self, inputs: dict[str, int]) -> dict[str, int]:
         # 出力のつながらないプルアップのネットだけを先に H と置く（出力のつながるネットは駆動元の評価を待つ）
         # ponytail: 1 本のネットを複数のオープンコレクタ出力で共有する（ワイヤード AND）のは未対応
         nets = {"VCC": 1, "GND": 0, **dict.fromkeys(self.pullups - self.driven, 1), **inputs}

@@ -1,11 +1,24 @@
 """カード生成器の参照名・直流駆動経路検査。"""
+import json
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from scripts.gen_card import CardError, check_card, net_purposes, passive_spec
 
 
 class TestCardValidation(unittest.TestCase):
+    def test_pc_fixed_output_enable(self):
+        path = Path(__file__).resolve().parents[2] / "hw/cards/pc/card.json"
+        card = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(check_card(card)[2], [])
+        latch = next(c for c in card["components"] if c["part"] == "74x573")
+        latch["pins"]["1"] = "VCC"
+        self.assertEqual(sum("駆動元が無い" in w for w in check_card(card)[2]), 8)
+        latch["pins"]["1"] = "GND"
+        latch["pins"]["12"] = "PC0"
+        self.assertTrue(any("PC0 にトーテムポール出力が 2" in w for w in check_card(card)[2]))
+
     def test_led_polarity_and_no_dc_path(self):
         pins = passive_spec("LED")["pins"]
         self.assertEqual((pins["1"]["name"], pins["2"]["name"]), ("K", "A"))

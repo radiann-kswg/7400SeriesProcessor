@@ -1,0 +1,109 @@
+{
+  "device": "SN74HC161N",
+  "part": "74x161",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74HC/SN74HC161.PDF",
+    "doc_id": "SCLS297D",
+    "revision": "Revised September 2003",
+    "pages": "1–2, 6–8",
+    "checked": "2026-12-16",
+    "method": "TI の N 外形の端子図と機能表を画像で照合。電気特性と時間条件は SN74HC161 の欄を目視。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc161.pdf",
+    "tables": "Function table / recommended operating conditions / electrical characteristics / timing requirements / switching characteristics"
+  },
+  "vcc_V": {
+    "min": 2,
+    "nom": 5,
+    "max": 6
+  },
+  "ta_C": {
+    "min": -40,
+    "max": 85
+  },
+  "input": {
+    "VIH_min_V": 3.15,
+    "VIL_max_V": 1.35,
+    "note": "VCC = 4.5 V。入力漏れは 6 V、VI = VCC または 0 V。",
+    "Ci_max_pF": 10
+  },
+  "inputs": [
+    {
+      "pins": [
+        "CLR",
+        "CLK",
+        "A",
+        "B",
+        "C",
+        "D",
+        "ENP",
+        "ENT",
+        "LOAD"
+      ],
+      "IIH_uA": 1,
+      "IIL_mA": -0.001
+    }
+  ],
+  "output": {
+    "type": "push_pull",
+    "IOH_mA": -4,
+    "IOL_mA": 4,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -4,
+        "V": 3.84
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 4,
+        "V": 0.33
+      }
+    ],
+    "note": "VCC = 4.5 V"
+  },
+  "icc_mA": {
+    "max": 0.08,
+    "note": "VCC = 6 V、入力は両電源レール、無負荷"
+  },
+  "timing_ns": {
+    "condition": "VCC = 4.5 V",
+    "clock_high_min": 20,
+    "clock_low_min": 20,
+    "clear_low_min": 20,
+    "setup_min": {
+      "data": 38,
+      "load_low": 34,
+      "enable": 43,
+      "clear_inactive": 31
+    },
+    "hold_min": 0,
+    "input_transition_max": 500
+  },
+  "delay_ns": {
+    "condition": "4.5 V, CL = 50 pF",
+    "paths": [
+      {
+        "from": "CLK",
+        "to": "Q",
+        "max": 51
+      },
+      {
+        "from": "CLK",
+        "to": "RCO",
+        "max": 54
+      },
+      {
+        "from": "CLR",
+        "to": "Q",
+        "max": 53
+      },
+      {
+        "from": "CLR",
+        "to": "RCO",
+        "max": 55
+      }
+    ]
+  }
+}

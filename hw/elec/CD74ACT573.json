@@ -1,0 +1,85 @@
+{
+  "device": "CD74ACT573E",
+  "part": "74x573",
+  "package": "PDIP E 20",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/CD74HC/CD74ACT573.PDF",
+    "doc_id": "SCHS291",
+    "revision": "Harris File 1956",
+    "pages": "1–2, 4, 6 (PDF)",
+    "checked": "2026-12-16",
+    "method": "TI の E 外形の端子図と機能表を画像で照合。電気特性と時間条件は CD74ACT573 の欄を目視。",
+    "confidence": 90,
+    "url": "https://www.ti.com/lit/ds/symlink/cd74act573.pdf",
+    "tables": "Function table / recommended operating conditions / electrical characteristics / timing requirements / switching characteristics"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": -40,
+    "max": 85
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "note": "入力漏れは 5.5 V、VI = VCC または 0 V。",
+    "Ci_max_pF": 10,
+    "transition_max_ns_per_V": 10
+  },
+  "inputs": [
+    {
+      "pins": [
+        "OE",
+        "LE",
+        "D0",
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7"
+      ],
+      "IIH_uA": 1,
+      "IIL_mA": -0.001
+    }
+  ],
+  "output": {
+    "type": "tri_state",
+    "IOH_mA": -24,
+    "IOL_mA": 24,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -24,
+        "V": 3.8
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 24,
+        "V": 0.44
+      }
+    ],
+    "note": "VCC = 4.5 V"
+  },
+  "icc_mA": {
+    "max": 0.08,
+    "delta_per_unit_max": 2.8,
+    "data_unit": 0.5,
+    "note": "入力が電源レールのときの静止電流。VI = VCC − 2.1 V のとき入力ごとに増分を加算。"
+  },
+  "delay_ns": {
+    "condition": "ACT, min at 5.5 V / max at 4.5 V (p.6 footnote), CL = 50 pF, tr = tf = 3 ns, LE = H, OE = L",
+    "paths": [
+      {
+        "from": "D",
+        "to": "Q",
+        "min": 2.7,
+        "max": 9.4
+      }
+    ]
+  }
+}

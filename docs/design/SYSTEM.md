@@ -1,4 +1,4 @@
-# 7400sCCP8 システム設計 — v0.6 / 2026-12-15
+# 7400sCCP8 システム設計 — v0.7 / 2026-12-16
 
 > システム設計は承認済み（`docs/REQUIREMENTS.md` の D30〜D46。決定の対応は 9 章）。
 > ブロックと信号の正本は `hw/system.json`。全体図・IC 一覧・基板とカード・LED 一覧・接続口の信号数・信号辞書はそこからの生成物（[`generated/README.md`](generated/README.md)）で、この文書には写さない。
@@ -10,12 +10,14 @@
 
 > v0.6（2026-12-15）: acc の部品と A バスの負荷を照合。LED-A を TTL 入力の 74x240 に変更した。制御・位相・カード間信号の変更はない。
 
+> v0.7（2026-12-16）で pc に PC-B を追加した。外部信号と命令動作は継続。清書図の PC 欄は追加前のため [生成図](generated/README.md) と [pc の配線表](../../hw/cards/pc/WIRING.md) を参照。
+
 ## 1. 全体図
 
 [`generated/README.md`](generated/README.md) の「全体図」。データの流れ、制御の流れ、クロック・位相・停止、ローダ基板、io 基板の 5 枚。
 箱は IC（参照名・型番・載るカード）、太線は 2 本以上のバス。命令語は `IR12..15 = OP`、`IR8..11 = FN`、`IR0..7 = OPERAND`。
 
-清書図（データの流れ・制御の流れ）:
+以下の清書図は PC-B 追加前の版。更新した [データの流れ](generated/fig_data.svg)・[制御の流れ](generated/fig_ctrl.svg)・[クロックと位相](generated/fig_clock.svg) で PC の接続を確認できる。
 
 ![データの流れ](images/arch_datapath.png)
 
@@ -25,6 +27,8 @@
 
 [`generated/README.md`](generated/README.md) の「IC 一覧」と「基板とカード」。74 シリーズの個数と種類の数は、その表の下に出る。
 同じ役割に 2 個要る箇所は、ロジックファミリ違いの実型番を混ぜる（D36）。実型番は、構成（`hw/builds/default.json`）で決まっている役割はそこから引き、それ以外は電気的な要件が型番を決める箇所だけ `hw/system.json` に入れてある。残りはカード設計で振り分ける。
+
+[pc](../../hw/cards/pc/DESIGN.md) は下位 HC、上位 F の 161 を使う。PC-B は常時透過の 74ACT573。IR0..3 と制御信号を TTL レベルで受け、PCK を含む制御 4 本を両段へ分配する。IR4..7 は F の入力へ直接渡す。
 
 ## 3. 信号辞書
 
@@ -88,6 +92,8 @@ T2 の初めは書き込みに使う信号、T3 の終わりは状態の更新�
 - 状態を持つ素子（PC・A・C・Z）はすべて T3 の終わりの 1 点で変わる。RAM と出力ポートは T2 で書く。
 - HLT は PC の計数を止めるだけで、クロックは止めない（同じ HLT 命令を実行し続ける）。
 - リセットは PC = 0、C = 0、Z = 0、位相 = T0、停止にする。A は不定のまま（D34）。
+
+PCK の生成は 4 章の通り。pc 内では PC-B を経由した CK_I↑ で両段が更新される。ACK・CCK・ZCK に対する遅延差は [pc 6 章](../../hw/cards/pc/DESIGN.md) の保持条件に含める。
 
 ### 5.1 速度と手動ステップ（D29・D42）
 
@@ -159,7 +165,8 @@ T2 の初めは書き込みに使う信号、T3 の終わりは状態の更新�
 | `A4..7` の各線 | 74S181 の A + 74LS189A のデータ入力 | 6.4 mA | 170 µA |
 | `B0..3` の各線 | 74S181 の B + 74284 + 74285 | 8 mA | 230 µA |
 | `B4..7` の各線 | 74S181 の B | 6 mA | 150 µA |
-| `IR0..3` の各線 | 7489 + 74LS189A の番地入力（ほかに BSEL・PC） | 2.0 mA + α | 60 µA + α |
+| `IR0..3` の各線 | 7489 + 74LS189A の番地入力と PC-B（残りは BSEL 等） | 2.001 mA + α | 61 µA + α |
+| `IR4..7` の各線 | PC-H のデータ入力（残りは BSEL 等） | 0.6 mA + α | 20 µA + α |
 
 A バスは上表に LED-A と io 基板の出力ポートを足す。下位各線は 9.701 mA / 291 µA、上位各線は 6.501 mA / 191 µA。計算条件と拡張時の余裕は [acc 5.1 節](../../hw/cards/acc/DESIGN.md)。
 
@@ -185,6 +192,8 @@ A バスは上表に LED-A と io 基板の出力ポートを足す。下位各�
 IC の ICC だけの合計で、カードの中のプルアップの電流は入っていない。プルアップを含めたカードごとの最大は alu8 約 555 mA、mul 約 280 mA、ram 約 229 mA（RAMB の SN74LS240 を含む。各カードの `DESIGN.md` 5.4 節）。残りの素子を足すと 5 V 電源は 2 A 級を見込む（確定値は全素子の照合後）。
 
 acc は [5.4 節](../../hw/cards/acc/DESIGN.md) の IC と黄 LED の小計で約 86 mA を見込む。上記 3 枚のカード別の値に加えると 555 + 280 + 229 + 86 = 1,150 mA。ほかのカード、外部負荷、過渡電流を含まない。J1 の定格検討では A バスの供給電流と GND への戻り電流も見込む。6.4 節の全灯分を別に加算するときは acc の 8 灯を重複させない。
+
+pc は [5.4 節](../../hw/cards/pc/DESIGN.md) の条件で 66.36 mA。上記に加えた小計は 1,216.36 mA。CMOS の動的電流と実負荷は別に見込む。
 
 ### 6.4 LED の駆動（D39）
 
@@ -214,6 +223,9 @@ acc は [5.4 節](../../hw/cards/acc/DESIGN.md) の IC と黄 LED の小計で�
 | AS6C6264-55PCN | Alliance Memory AS6C6264 v2.0（2017-07）2〜4 頁・7 頁・11 頁 | 62256 と同じ電圧・タイミング。1 番 NC、26 番 CE2（H で選択）。データ保持は CE# ≥ VCC − 0.2 V または CE2 ≤ 0.2 V、IDR 最大 10 µA |
 | SN74ALS374AN | TI SDAS167C pp.1–3、8（2026-12-15 目視 95%） | [電気特性](../../hw/elec/SN74ALS374A.json)。D のセットアップ 10 ns、ホールド 0 ns、CLK の H・L 各 14 ns 以上 |
 | SN74ALS240AN | TI SDAS214E pp.1–5（2026-12-15 目視 95%） | [電気特性](../../hw/elec/SN74ALS240A.json)。IIL −0.1 mA、IIH 20 µA、12 mA で VOL 最大 0.4 V |
+| SN74HC161N | TI SCLS297D pp.1–2, 6–8（2026-12-16 目視 95%） | [電気特性](../../hw/elec/SN74HC161.json)。下位と桁上がり |
+| SN74F161AN | TI SDFS056B pp.1, 6–7（同日 95%） | [電気特性](../../hw/elec/SN74F161A.json)。上位の D 入力は L 0.6 mA、H 20 µA |
+| CD74ACT573E | TI SCHS291 PDF pp.1–2, 4, 6（同日 90%） | [電気特性](../../hw/elec/CD74ACT573.json)。入力漏れ ±1 µA、D → Q 2.7〜9.4 ns |
 
 ## 7. 基板構成と LED（D38〜D41）
 
@@ -286,6 +298,7 @@ X5Y2DP の側から見た使い方（2×5 進の符号の載せ方など）は [
 | 2026-12-04 | alu8・mul・ram の回路図・配線表・清書図・計算の目視確認（Codex。KiCad 10.0.3 の出力と XML ネットリスト 282 端子を `card.json` と照合。`work-in-progress/2026-12-04_codex_visual_dr.md`） | 配線は一致。説明・計算・清書図に指摘 7 件 |
 | 2026-12-06 | 上の指摘 7 件を反映（カードの文書、この文書の 5.3・6.3・6.5 節、清書図）。配線・ブロック・信号は変えていない。mul-card・ram-card を main に統合したあとの状態で `scripts/gen_system.py`、`scripts/gen_card.py --all --svg --erc`、`sim/tests` を再実行 | ブロック 53・信号 64、警告 0。4 枚とも警告 0・ERC 0。34 件 OK |
 | 2026-12-15 | acc カード（[7 章](../../hw/cards/acc/DESIGN.md)）。KiCad 10.0.3、全 16 OP × 16 FN、取り込み・保持・LED 256 値 | 警告 0、ERC 違反 0、35 ネット・93 端子一致、全体 42 件 OK |
+| 2026-12-16 | [pc の検証](../../hw/cards/pc/DESIGN.md)。J1、全 OP・FN・C・Z、乗算デモ、Digital と Wolfram の論理試験 | PC の比較 1,024 条件一致。54 ブロック・69 信号、全 6 カードで生成警告と ERC 違反 0 |
 
 ## 9. 決定の記録
 
@@ -339,4 +352,6 @@ X5Y2DP の側から見た使い方（2×5 進の符号の載せ方など）は [
 
 18. A VALID の LED（2026-12-12。Issue #6）。リセットで A は不定のまま（D34）なので、A の LED だけでは不定の値と有効な `00` を見分けられない。A の値そのものは A レジスタ（74x374）が保持して A バスへ出し続けるので、保持用のラッチは足さず、「リセットの後に A へ書いたか」を示す LED を 1 個だけ足す案とする。エッジトリガの FF 1 個（CLR = `RST_n`、D = H、CK = `ACK`）の Q を、LED-FLG（74x05）の空き回路で点ける。`ACK` と `RST_n` はどちらも ctrl カードにあり、カード間の信号は増えない。増える負荷は `ACK` と `RST_n` に入力 1 つずつ。FF の型番と入力電流は ctrl カードの設計で照合してから決める。論理の確認は `sim/tests/test_a_valid.py`、比べた案は [`../../work-in-progress/2026-12-12_issue6_a_valid.md`](../../work-in-progress/2026-12-12_issue6_a_valid.md)。
 
-カードを設計する順番は、希少 IC を載せる `alu8` から始める。`alu8` は draft（[`../../hw/cards/alu8/DESIGN.md`](../../hw/cards/alu8/DESIGN.md)）。続く `mul`（74284 + 74285）も draft（[`../../hw/cards/mul/DESIGN.md`](../../hw/cards/mul/DESIGN.md)）。`ram`（7489 + 74LS189A + 74LS240）も draft（[`../../hw/cards/ram/DESIGN.md`](../../hw/cards/ram/DESIGN.md)）。[acc](../../hw/cards/acc/DESIGN.md)（74ALS374A + 74ALS240A）も draft。
+19. pc と pmem・ctrl・clk の接続条件。PM-A は TTL 入力を選ぶ。分岐と同時に STOP へ移るときも、PCK↑ から IR4..7 の変化までに 11.4 ns ＋配線差を確保する。共通クロックの認識時刻差、相手側の駆動電流・電圧、リセット解除も [pc 5〜6 章](../../hw/cards/pc/DESIGN.md) と突き合わせる。
+
+カードを設計する順番は、希少 IC を載せる `alu8` から始める。`alu8` は draft（[`../../hw/cards/alu8/DESIGN.md`](../../hw/cards/alu8/DESIGN.md)）。続く `mul`（74284 + 74285）も draft（[`../../hw/cards/mul/DESIGN.md`](../../hw/cards/mul/DESIGN.md)）。`ram`（7489 + 74LS189A + 74LS240）も draft（[`../../hw/cards/ram/DESIGN.md`](../../hw/cards/ram/DESIGN.md)）。[acc](../../hw/cards/acc/DESIGN.md)（74ALS374A + 74ALS240A）と [pc](../../hw/cards/pc/DESIGN.md)（74HC161 + 74F161A + 74ACT573）も draft。

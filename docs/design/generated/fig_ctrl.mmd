@@ -13,7 +13,7 @@ flowchart LR
   RSEL["RSEL-L / RSEL-H<br/>74x257 x2<br/>(rsel)"]
   RAM["RAM-L / RAM-H<br/>74x89/189 x2<br/>(ram)"]
   ACC["ACC<br/>74x374<br/>(acc)"]
-  PC["PC-L / PC-H<br/>74x161 x2<br/>(pc)"]
+  PC["PC-L / PC-H + PC-B<br/>74x161 x2 + 74x573<br/>(pc)"]
   EXTC["外部条件（予約。未接続時は偽）<br/>(io 基板)"]
 
   PMB == "IR8..11 = S0..S3" ==> ALU

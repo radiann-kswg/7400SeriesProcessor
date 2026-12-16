@@ -1,0 +1,104 @@
+{
+  "part": "74x161",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74HC/SN74HC161.PDF",
+    "doc_id": "SCLS297D",
+    "revision": "Revised September 2003",
+    "checked": "2026-12-16",
+    "method": "TI の N 外形の端子図と機能表を画像で照合。電気特性と時間条件は SN74HC161 の欄を目視。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc161.pdf",
+    "page": "1–2",
+    "table": "PDIP (top view) / function table"
+  },
+  "device_sources": {
+    "SN74F161AN": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74F/SN74F161A.PDF",
+      "doc_id": "SDFS056B",
+      "revision": "Revised August 2001",
+      "checked": "2026-12-16",
+      "method": "TI の N 外形の端子図と機能表を画像で照合。電気特性と時間条件は SN74F161A の欄を目視。",
+      "confidence": 95,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74f161a.pdf",
+      "page": "1",
+      "table": "PDIP (top view) / function table"
+    }
+  },
+  "note": "SN74HC161N と SN74F161AN。非同期 CLR が最優先。CLK↑ で LOAD が L なら A〜D を取り込み、H なら ENP と ENT がともに H のとき計数。QA が最下位。",
+  "pins": {
+    "1": {
+      "name": "CLR",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "CLK",
+      "dir": "input",
+      "attr": [
+        "clock"
+      ]
+    },
+    "3": {
+      "name": "A",
+      "dir": "input"
+    },
+    "4": {
+      "name": "B",
+      "dir": "input"
+    },
+    "5": {
+      "name": "C",
+      "dir": "input"
+    },
+    "6": {
+      "name": "D",
+      "dir": "input"
+    },
+    "7": {
+      "name": "ENP",
+      "dir": "input"
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "LOAD",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "10": {
+      "name": "ENT",
+      "dir": "input"
+    },
+    "11": {
+      "name": "QD",
+      "dir": "output"
+    },
+    "12": {
+      "name": "QC",
+      "dir": "output"
+    },
+    "13": {
+      "name": "QB",
+      "dir": "output"
+    },
+    "14": {
+      "name": "QA",
+      "dir": "output"
+    },
+    "15": {
+      "name": "RCO",
+      "dir": "output"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}
