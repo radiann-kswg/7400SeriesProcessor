@@ -1,6 +1,6 @@
 # 7400sCCP8 アーキテクチャ（v0.5 / 2026-12-06）
 
-[設計資料の索引](README.md) · [8 bit の要件](REQUIREMENTS.md) · [システム設計](design/SYSTEM.md) · [16 bit の仕様案](design/7400sCCP16_PROPOSAL.md)
+[設計資料の索引](README.md) · [8 bit の要件](REQUIREMENTS.md) · [システム設計](design/SYSTEM.md) · [16 bit の初版要件](design/7400sCCP16.md)
 
 > 7400sCCP8 の命令セットと全体の考え方は承認済み（D46）。端子は [pinspec](../hw/pinspec/)、電気特性は [elec](../hw/elec/)、接続は[各カードの配線表](README.md#カード別の資料)を参照。
 > 希少 5 型番（74x89 / 181 / 182 / 284 / 285）の機能は一次資料と照合済み。ほかの型番の記述は一般的な機能表の知識に基づき、照合はカード設計の段階で行う。

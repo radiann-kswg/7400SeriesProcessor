@@ -2,42 +2,48 @@
 
 **7400 シリーズの汎用ロジック IC で組む自作 CPU、7400sCCP（7400-series Complete Collection Processor）の設計リポジトリ。**
 
-[7400sCCP8](docs/ARCHITECTURE.md) のカード設計と、[7400sCCP16](docs/design/7400sCCP16_PROPOSAL.md) の仕様検討を並行して進めている。74x181 で演算し、74x284 と 74x285 で乗算した結果をニキシー管用の表示ポートに送る。両機を同じ命令語で動かして、演算幅の違いを試せる。
+**[7400sCCP16](docs/design/7400sCCP16.md) は、[7400sCCP8](docs/ARCHITECTURE.md) で使うロジック番号を引き継ぎ、さらに種類を増やす「動く標本」。** 8 bit 版の設計には 41 種の番号が登場する。16 bit 版では交換カードも含めてこれらに役割を与え、例えばスタックポインタに 74x169、左右シフトに 74x299 を使う案を検討している。[番号ごとの役割と観察例](docs/design/7400sCCP16.md#1-ロジック番号をどう増やすか)を参照。
+
+![7400sCCP8 から 7400sCCP16 へ番号を受け継ぐ](docs/design/images/ccp_family.png)
 
 ![7400sCCP8 このリポジトリでできること](docs/design/images/repo_overview.png)
 
 | やりたいこと | 入口 |
 | --- | --- |
 | **資料全体を見渡す** | **[設計資料の索引](docs/README.md)** から仕様・カード・検証・未決事項をたどる |
-| デモを動かす | [まず試す](#まず試す)・[同じプログラムで分岐を比べる](sim/README.md#同じプログラムで分岐を比べる) |
-| 両機の仕様を比べる | [早見表](#早見表)・[8 bit の命令表](docs/ARCHITECTURE.md#3-命令セット-v01)・[16 bit の仕様案](docs/design/7400sCCP16_PROPOSAL.md) |
+| デモを動かす | [8 bit 版と 16 bit 比較モデル v0.1 の乗算](#まず試す)・[同じプログラムで分岐を比べる](sim/README.md#同じプログラムで分岐を比べる) |
+| 両機の仕様を比べる | [早見表](#早見表)・[8 bit の命令表](docs/ARCHITECTURE.md#3-命令セット-v01)・[16 bit の要件と拡張カードの見積もり](docs/design/7400sCCP16.md) |
 | 回路を調べる | [カード別の解説・配線表・回路図](docs/README.md#カード別の資料)・[全体図と信号辞書](docs/design/generated/README.md) |
-| 検証を再現する | [試験の選び方](sim/README.md#検証する範囲を選ぶ)・[Digital と Wolfram の記録](work-in-progress/2026-12-16_parallel.md) |
+| 検証を再現する | [試験の選び方](sim/README.md#検証する範囲を選ぶ)・[比較モデルの Digital 試験](work-in-progress/2026-12-16_parallel.md)・[16 初版の算術条件の検算](work-in-progress/2026-12-16_ccp16_requirements.md) |
 | 図や冊子を探す | [清書図の一覧](docs/design/images/README.md)・[設計資料 PDF の構成](docs/handouts/README.md) |
 
 ## 開発状況
 
 - **7400sCCP8 は詳細設計中（Phase 2）。** core 10 枚のうち alu8・mul・ram・acc・pc の 5 枚が draft。[PC カード](hw/cards/pc/DESIGN.md)の計数・分岐に続き、[プログラムメモリの論理モデル](sim/pmem.py)で分岐直後の停止、ローダ書き込み、再開を検証した。
-- **7400sCCP16 は仕様案。** A・ALU・データ RAM を 16 bit に広げた。[両機の試験](sim/tests/test_pc.py)では、各命令の番地と命令語を PC カードの配線モデルとプログラムメモリで照合した。両機とも基板製作・実機試験は未実施。
-- 7400sCCP8 は挿入部品を使い、論理を 74 シリーズだけで組む。マイコンは使わない。役割（スロット）と実装（カード）を分け、新しい型番が手に入ったらカード単位で差し替えられる。
+- **7400sCCP16 は初版の要件を定め、8 と並行して設計中。** 最初のアプリは[対話式電卓](docs/design/7400sCCP16.md#受入例)。`2＋3×4` は `14`、`√2` は `1.4142136`、`10^8` は `1.0000000e+08` と表示する計画。将来は同じキーと表示器でオセロの一局を完了し、最初の合法手かパスを最長 5 秒で返すことを目指す。
+- 両機ともカード単位で差し替え、手動で動作を追えるようにする。基板製作・実機試験は未実施。
 
 ![7400sCCP8 開発の段階](docs/design/images/dev_phases.png)
 
 ## 早見表
 
-| 項目 | 7400sCCP8 | 7400sCCP16（案） |
+| 項目 | 7400sCCP8 | 7400sCCP16 初版の目標 |
 | --- | --- | --- |
-| アキュムレータ A | 8 bit | 16 bit |
-| ALU | 74x181 × 2 ＋ 74x182 | 74x181 × 4 ＋ 74x182 |
-| データ RAM | 16 語 × 8 bit | 16 語 × 16 bit |
-| PC とプログラムメモリ | 8 bit、256 語 × 16 bit | 同左 |
-| 命令 | 1 語、4 位相、即値 8 bit | 同左。即値はゼロ拡張 |
-| 乗算器 | 74x284 ＋ 74x285（4 bit × 4 bit） | 同左。部分積 4 個で 8 bit × 8 bit を計算 |
-| 入出力 | 8 bit、ニキシー管 8 桁 | IN はゼロ拡張、OUT は下位 8 bit |
+| レジスタ | アキュムレータ A、8 bit | 16 bit 汎用レジスタ（8 本案） |
+| 演算 | 74x181 × 2 ＋ 74x182 | 桁上げ付き加減算、左右シフト、多倍長演算 |
+| 制御 | 74 系のロジック、マイコンなし | 74 系と 4000 系を使用可。制御用 ROM は使わない |
+| データ RAM | 16 語 × 8 bit | 外部 SRAM を許容 |
+| プログラムメモリ | 256 語 × 16 bit | データと共用の 32,768 語 × 16 bit 案 |
+| 命令 | 1 語、4 位相、即値 8 bit | 基本 1 語、必要時 2 語。CALL・RET と間接 LD・ST |
+| 乗算 | 74x284 ＋ 74x285（4 bit × 4 bit） | 標準 MUL、符号なし 16 bit × 16 bit → 32 bit |
+| 除算・累乗 | 専用命令なし | 拡張 DIV・POW を主記憶のルーチンで実行 |
+| 表示 | ニキシー管 8 桁 | ニキシー管 8 桁＋e＋指数符号＋ニキシー管 2 桁 |
+
+16 のレジスタ本数や記憶構成は[比較中の案](docs/design/7400sCCP16.md#実装を比較する案)。[UR・LU の専用演算カード](docs/design/7400sCCP16.md#5-第-2-版以降の拡張カードと希少-ic-の概算)は第 2 版以降の候補で、初版の DIV・POW はカードなしで実行できるようにする。
 
 ![7400sCCP8 データの流れ](docs/design/images/arch_datapath.png)
 
-上図は 7400sCCP8 の清書図。PC 入力バッファ PC-B は反映待ち。最新の経路は[生成図](docs/design/generated/fig_data.svg)と[PC の配線表](hw/cards/pc/WIRING.md)を参照。
+上図は 7400sCCP8 の清書図で、PC 入力バッファ PC-B を反映している（IR0..3 は PC-B 経由、IR4..7 は直結）。配線の正本は[生成図](docs/design/generated/fig_data.svg)と[PC の配線表](hw/cards/pc/WIRING.md)。
 
 ## まず試す
 
@@ -58,7 +64,9 @@ OUT: 43 01 00 00 ...
 NIXIE: 00000143
 ```
 
-### 7400sCCP16 案で 255 × 255 を表示する
+### 7400sCCP16 の比較モデル v0.1 で 255 × 255 を表示する
+
+ここで動くのは [比較モデル v0.1](docs/design/7400sCCP16_PROPOSAL.md)。8 bit 版と同じ命令語で演算幅の効果を試す。上表の初版で計画する命令と指数表示は未実装。
 
 ```sh
 python -m sim.explore16 sim/programs/mul_nixie.asm
@@ -73,9 +81,11 @@ OUT: 25 50 06 00
 NIXIE: 00065025
 ```
 
-[検証記録](work-in-progress/2026-12-16_parallel.md)では、16 bit 案で 0〜255 の全 65,536 組を実行し、積と表示を照合した。Digital v0.31 では、両機で 13 × 11、16 bit 案で 255 × 255 も確認した。
+![7400sCCP16 比較モデル v0.1 の 255 × 255](docs/design/images/ccp16_mul.png)
 
-命令の符号化は共通でも、`FF` に 1 を足すと 8 bit 版では `00`、16 bit 案では `0100` になる。桁上げやゼロ判定に続く分岐は機種ごとに確認する。
+[検証記録](work-in-progress/2026-12-16_parallel.md)の全 65,536 組は、比較モデル v0.1 上で 0〜255 の 2 数を掛け、積と表示を照合したもの。Digital v0.31 では 8 bit 版と v0.1 で 13 × 11、v0.1 で 255 × 255 を確認した。
+
+`FF` に 1 を足すと 8 bit 版では `00`、比較モデル v0.1 では `0100` になる。両者では同じ命令語でも桁上げやゼロ判定に続く分岐先が変わる。
 
 ## 詳しく
 
@@ -86,7 +96,7 @@ NIXIE: 00065025
 
 | パス | 内容 |
 |---|---|
-| [docs/](docs/README.md) | [要件と決定事項](docs/REQUIREMENTS.md)、[設計審査の規格](docs/DESIGN_DOCS.md)、[システム設計](docs/design/SYSTEM.md)、16 bit 案 |
+| [docs/](docs/README.md) | [要件と決定事項](docs/REQUIREMENTS.md)、[設計審査の規格](docs/DESIGN_DOCS.md)、[システム設計](docs/design/SYSTEM.md)、[16 bit の詳細設計案](docs/design/7400sCCP16.md) |
 | [hw/](hw/README.md) | [カード間の信号](hw/system.json)、[役割](hw/slots.json)、[既定構成](hw/builds/default.json)、[カード別の設計](hw/cards/) |
 | [sim/](sim/README.md) | 命令と IC の動作モデル、アセンブラ、デモ、試験 |
 | [scripts/](scripts/) | 全体図・回路図の生成、資料の組版、役割の集計 |

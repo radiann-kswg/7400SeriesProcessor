@@ -18,8 +18,8 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 
 ## どの版を読むか
 
-- 8 bit 版の全体資料はルートの [README](../../README.md) から始まる。比較対象の [16 bit 仕様案](../design/7400sCCP16_PROPOSAL.md)は独立した文書で、8 bit 版の承認範囲に含めない。
-- 2026-12-16 時点で `7400sCCP8_design` と `alu8` は清書図の PC-B 反映待ち。[PC の解説](../../hw/cards/pc/DESIGN.md)と[更新済みの生成図](../design/generated/fig_data.svg)で最新の接続を確認できる。清書図を書き出し直してから両冊を再生成する。
+- `7400sCCP8_design` は [README](../../README.md) と [要件](../REQUIREMENTS.md) を章ごと取り込む。両章には 16 bit 版の説明も含まれるが、D46 の承認対象は 8 bit 版に限る。16 bit 版にはまだ単独の冊子がない。[初版の詳細設計案](../design/7400sCCP16.md) と [比較モデル v0.1](../design/7400sCCP16_PROPOSAL.md) はそれぞれ独立した資料。
+- 2026-12-16 に清書図へ PC-B を反映し、`7400sCCP8_design`・`alu8`・`pc` を `--archive` 付きで組み直した。
 - 各冊の PDF はローカルで作る。カードごとの確認状況は [DR 資料の規格](../DESIGN_DOCS.md#6-完了条件)と各カードの `status` に従う。
 
 ## 組み方
