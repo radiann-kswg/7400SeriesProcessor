@@ -2,6 +2,8 @@
 
 **draft　2026-12-16**　[回路図](svg/pc.svg) ・ [配線表](WIRING.md) ・ [信号辞書](../../../docs/design/generated/README.md)
 
+> 清書図（Claude Design で作図。正本と食い違ったら正本を正とする）: [つながるカードと中の構成](../../../docs/design/images/pc_context.png)・[接続口 J1](../../../docs/design/images/pc_j1.png)・[飛んだ先で止めて再開する](../../../docs/design/images/pc_pmem_stop.png)。
+
 ## 1. 役割
 
 スロット PC が次に読む命令の番地を 8 bit で保持する。外すと順次実行、飛び先の選択、停止中の命令番地の保持ができない。

@@ -27,6 +27,9 @@
 | `ram_j1.png` | ram の接続口 J1（暫定）の並び | `hw/cards/ram/card.json` の connector、`DESIGN.md` 3 章 |
 | `acc_context.png` | acc カードとつながるカード、中の構成（R → U1（ACK の立ち上がり）→ A、U2 → 黄 LED 8 灯と RN1） | `hw/cards/acc/card.json`、`DESIGN.md` 1〜3 章・5 章 |
 | `acc_j1.png` | acc の接続口 J1（暫定 22 極）の並び | `hw/cards/acc/card.json` の connector、`DESIGN.md` 3 章・5.4 節 |
+| `pc_context.png` | pc カードとつながるカード、中の構成（U3 PC-B が IR0..3 と制御 4 本を受けて両段へ配る、U1 の RCO → U2 の ENT、IR4..7 は U2 へ直結） | `hw/cards/pc/card.json`、`DESIGN.md` 1〜3 章 |
+| `pc_j1.png` | pc の接続口 J1（暫定 26 極）の並び | `hw/cards/pc/card.json` の connector、`WIRING.md` |
+| `pc_pmem_stop.png` | 飛んだ先で止めて再開するときの PC・PM の動き（JP A5 → 停止中のローダ書き込み → 再開 → HLT） | `sim/tests/test_pc.py` の `test_branch_then_stop_and_resume`、`sim/pmem.py` |
 
 書き出し: 2026-11-23。`hw/system.json` v0.3（ブロック 53・信号 64・LED 85）に対応。`arch_phase.png`・`arch_leds.png`・`arch_boards.png` は D29 の改訂（位相 LED を Q1 = 赤・Q2 = 緑で点け、T2 黄・T3 緑。駆動は LED-PH）に合わせて同日に書き出し直した。`alu8_*.png` の 3 枚は同日、`hw/cards/alu8/card.json`（a6a88ae 時点）から作図した。
 
@@ -55,6 +58,12 @@
 `arch_leds.png` は 2026-12-15 に、acc カードの設計で LED-A を 74x240（SN74ALS240AN）にした変更（`hw/system.json` 0.5-draft）に合わせ、acc の駆動欄だけを直して書き出し直した（キャンバスの Leds）。
 
 `acc_*.png` の 2 枚は 2026-12-15 に `hw/cards/acc/card.json` と `DESIGN.md` から作図し、書き出した（キャンバスの頁「acc カード」の AccContext・AccJ1）。J1 は回路図の記号（22 極の 1 列）に合わせて番号順に並べた。
+
+`arch_datapath.png`・`arch_control.png`・`arch_boards.png` は 2026-12-16 に、pc に PC-B（74x573、常時透過）を足した変更（`hw/system.json` 0.6-draft、`SYSTEM.md` v0.7）に合わせて書き出し直した。データの流れでは IR0..3 が PC-B を通って PC-L へ、IR4..7 が PC-H へ直結する。制御の流れでは PCK・PC_EN・PC_LD_n・RST_n が PC-B を通って両段へ配られる。
+
+`pc_*.png` の 3 枚は 2026-12-16 に作図し、書き出した（キャンバスの頁「pc カード」の PcContext・PcJ1・PcPmemStop）。`pc_context.png`・`pc_j1.png` は `hw/cards/pc/card.json` と `DESIGN.md` から、`pc_pmem_stop.png` は `sim/tests/test_pc.py` の分岐・停止・再開の試験と `sim/pmem.py` から描いた。J1 は回路図の記号（26 極の 1 列）に合わせて番号順に並べた。
+
+2026-12-16 から、書き出した PNG は 64 色に減色して保存している（見た目の差は出ない範囲で、大きさは約 4 分の 1）。
 
 ## 図の約束（2026-12-11 から）
 

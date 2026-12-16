@@ -12,14 +12,12 @@
 
 > v0.6（2026-12-15）: acc の部品と A バスの負荷を照合。LED-A を TTL 入力の 74x240 に変更した。制御・位相・カード間信号の変更はない。
 
-> v0.7（2026-12-16）で pc に PC-B を追加した。外部信号と命令動作は継続。清書図の PC 欄は追加前のため [生成図](generated/README.md) と [pc の配線表](../../hw/cards/pc/WIRING.md) を参照。
+> v0.7（2026-12-16）で pc に PC-B を追加した。外部信号と命令動作は継続。清書図も PC-B を反映した（2026-12-16）。
 
 ## 1. 全体図
 
 [`generated/README.md`](generated/README.md) の「全体図」。データの流れ、制御の流れ、クロック・位相・停止、ローダ基板、io 基板の 5 枚。
 箱は IC（参照名・型番・載るカード）、太線は 2 本以上のバス。命令語は `IR12..15 = OP`、`IR8..11 = FN`、`IR0..7 = OPERAND`。
-
-以下の清書図は PC-B 追加前の版。更新した [データの流れ](generated/fig_data.svg)・[制御の流れ](generated/fig_ctrl.svg)・[クロックと位相](generated/fig_clock.svg) で PC の接続を確認できる。
 
 ![データの流れ](images/arch_datapath.png)
 
