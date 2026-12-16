@@ -1,6 +1,6 @@
 # 清書図
 
-見やすさを優先して配置を人が決めた図。Claude Design のキャンバス「7400sCCP8 アーキテクチャ図」で作図し、PNG に書き出したもの。
+見やすさを優先して配置を人が決めた図。7400sCCP8 の図と共通の図は Claude Design のキャンバス「7400sCCP8 アーキテクチャ図」、7400sCCP16 の図（`ccp_family.png`・`ccp16_*.png`）はキャンバス「7400sCCP16 図解」で作図し、PNG に書き出したもの。
 
 - 正本ではない。内容の正本は `hw/system.json`（ブロック・信号・LED）と `docs/design/SYSTEM.md`（制御・位相・電気規格）。食い違ったら正本を正とし、図を直す。
 - 自動生成の全体図（網羅的だが配置は自動）は [`../generated/README.md`](../generated/README.md)。
@@ -30,6 +30,11 @@
 | `pc_context.png` | pc カードとつながるカード、中の構成（U3 PC-B が IR0..3 と制御 4 本を受けて両段へ配る、U1 の RCO → U2 の ENT、IR4..7 は U2 へ直結） | `hw/cards/pc/card.json`、`DESIGN.md` 1〜3 章 |
 | `pc_j1.png` | pc の接続口 J1（暫定 26 極）の並び | `hw/cards/pc/card.json` の connector、`WIRING.md` |
 | `pc_pmem_stop.png` | 飛んだ先で止めて再開するときの PC・PM の動き（JP A5 → 停止中のローダ書き込み → 再開 → HLT） | `sim/tests/test_pc.py` の `test_branch_then_stop_and_resume`、`sim/pmem.py` |
+| `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 11 種＋システム定義 30 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
+| `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
+| `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
+| `ccp16_datapath.png` | 比較モデル v0.1 専用。SN74S181 × 4 と SN74S182 × 1 の 16 bit 演算部（C4・C8・C12 の並列生成、C16 から C） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章 |
+| `ccp16_mul.png` | 比較モデル v0.1 専用。FFh × FFh を 4 bit の部分積 4 個で合成し、`00065025` を表示する（初版の MUL でも実測でもない） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章、`sim/programs/ccp16_mul.asm` |
 
 書き出し: 2026-11-23。`hw/system.json` v0.3（ブロック 53・信号 64・LED 85）に対応。`arch_phase.png`・`arch_leds.png`・`arch_boards.png` は D29 の改訂（位相 LED を Q1 = 赤・Q2 = 緑で点け、T2 黄・T3 緑。駆動は LED-PH）に合わせて同日に書き出し直した。`alu8_*.png` の 3 枚は同日、`hw/cards/alu8/card.json`（a6a88ae 時点）から作図した。
 
@@ -62,6 +67,10 @@
 `arch_datapath.png`・`arch_control.png`・`arch_boards.png` は 2026-12-16 に、pc に PC-B（74x573、常時透過）を足した変更（`hw/system.json` 0.6-draft、`SYSTEM.md` v0.7）に合わせて書き出し直した。データの流れでは IR0..3 が PC-B を通って PC-L へ、IR4..7 が PC-H へ直結する。制御の流れでは PCK・PC_EN・PC_LD_n・RST_n が PC-B を通って両段へ配られる。
 
 `pc_*.png` の 3 枚は 2026-12-16 に作図し、書き出した（キャンバスの頁「pc カード」の PcContext・PcJ1・PcPmemStop）。`pc_context.png`・`pc_j1.png` は `hw/cards/pc/card.json` と `DESIGN.md` から、`pc_pmem_stop.png` は `sim/tests/test_pc.py` の分岐・停止・再開の試験と `sim/pmem.py` から描いた。J1 は回路図の記号（26 極の 1 列）に合わせて番号順に並べた。
+
+`repo_overview.png`・`dev_phases.png` は 2026-12-16 に、右上へ「7400sCCP8 用の図」の札を足して書き出し直した（中身は変えていない）。
+
+`ccp_family.png`・`ccp16_extensions.png`・`ccp16_calculator.png`・`ccp16_datapath.png`・`ccp16_mul.png` は 2026-12-16 に、`docs/REQUIREMENTS.md` v0.6（16-D01〜10）と `docs/design/7400sCCP16.md`・`7400sCCP16_PROPOSAL.md` から作図し、書き出した（キャンバス「7400sCCP16 図解」の頁「両機の入口」の Main、頁「16 初版」の Extensions・Calculator、頁「比較モデル v0.1」の Datapath16・Mul16）。比較モデルの 2 枚は図の中に「比較モデル v0.1 専用」の札を付けている。初版の記号の素子・走査方法、√4 の空いた桁の表示は未決なので、決まったら `ccp16_calculator.png` を直す。
 
 2026-12-16 から、書き出した PNG は 64 色に減色して保存している（見た目の差は出ない範囲で、大きさは約 4 分の 1）。
 
