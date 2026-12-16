@@ -1,4 +1,6 @@
-# 公開用の資料（handout）
+# 設計資料 PDF と公開用の資料（handout）
+
+[設計資料の索引](../README.md) · [カード別の資料](../README.md#カード別の資料) · [図面の一覧](../design/images/README.md)
 
 DR や紹介のために、リポジトリの Markdown・清書図・回路図を 1 冊の PDF に組んだものを **handout** と呼ぶ。
 ここに置くのは組み方（構成ファイル）と、その資料のための書き下ろしの章だけ。本文の正本は各 Markdown のままで、ここには写さない。
@@ -11,14 +13,21 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | mul カード設計資料 | [`mul.json`](mul.json) | mul カードの `DESIGN.md`、回路図、配線表 |
 | ram カード設計資料 | [`ram.json`](ram.json) | ram カードの `DESIGN.md`、回路図、配線表 |
 | acc カード設計資料 | [`acc.json`](acc.json) | A レジスタと黄 LED の `DESIGN.md`、回路図、配線表 |
+| pc カード設計資料 | [`pc.json`](pc.json) | 番地の計数・分岐・停止、回路図、配線表、桁上がりの検証式 |
 | reg8_574 カード設計資料 | [`reg8_574.json`](reg8_574.json) | reg8_574 カードの回路図、配線表（`DESIGN.md` は未作成） |
+
+## どの版を読むか
+
+- 8 bit 版の全体資料はルートの [README](../../README.md) から始まる。比較対象の [16 bit 仕様案](../design/7400sCCP16_PROPOSAL.md)は独立した文書で、8 bit 版の承認範囲に含めない。
+- 2026-12-16 時点で `7400sCCP8_design` と `alu8` は清書図の PC-B 反映待ち。[PC の解説](../../hw/cards/pc/DESIGN.md)と[更新済みの生成図](../design/generated/fig_data.svg)で最新の接続を確認できる。清書図を書き出し直してから両冊を再生成する。
+- 各冊の PDF はローカルで作る。カードごとの確認状況は [DR 資料の規格](../DESIGN_DOCS.md#6-完了条件)と各カードの `status` に従う。
 
 ## 組み方
 
 ```
-python scripts/build_handout.py alu8              # .temp/handouts/alu8_<日付>.pdf を作る
-python scripts/build_handout.py alu8 --keep-html  # 組版前の HTML も残す（見た目の確認用）
-python scripts/build_handout.py alu8 --out .private/docs-PDF --archive  # 設計資料 PDF: alu8.pdf を上書きし、前の版を .archive/ へ移す
+python scripts/build_handout.py pc              # .temp/handouts/pc_<日付>.pdf を作る
+python scripts/build_handout.py pc --keep-html  # 組版前の HTML も残す
+python scripts/build_handout.py pc --out .private/docs-PDF --archive  # pc.pdf を更新し、前の版を .archive/ へ移す
 ```
 
 - 要るもの: [pandoc](https://pandoc.org/)、Chrome か Edge（ヘッドレスで PDF を書き出す）。Python は標準ライブラリだけ。

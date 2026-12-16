@@ -1,0 +1,52 @@
+# 7400sCCP 設計資料の索引
+
+[リポジトリの概要](../README.md) · [デモを動かす](../README.md#まず試す) · [回路図の生成](../hw/README.md) · [試験の再現](../sim/README.md) · [PDF の構成](handouts/README.md)
+
+**2026-12-16 時点。** 7400sCCP8 はカードの詳細設計中。7400sCCP16 は命令モデルで比較している仕様案。両機とも基板製作と実機試験は未実施。以下では、部品選定・回路図・設計審査の対象を 8 bit 版に限定する。
+
+## 両機の現在地
+
+| 調べたいこと | 7400sCCP8 | 7400sCCP16 |
+|---|---|---|
+| 仕様と根拠 | [決定事項 D1〜D47](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [命令形式 3 案と採用候補](design/7400sCCP16_PROPOSAL.md) |
+| 命令を追う | [13 × 11 のプログラム](../sim/programs/mul_nixie.asm)・[命令モデル](../sim/machine.py) | [255 × 255 のプログラム](../sim/programs/ccp16_mul.asm)・[比較モデル](../sim/explore16.py) |
+| 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../sim/pmem.py)の切り替え | [FN の負荷、ゼロ検出と上位バス](design/7400sCCP16_PROPOSAL.md#4-16-bit-版で専用設計が要る箇所) |
+| 決定の境界 | [未決事項](REQUIREMENTS.md#4-未決事項)・[リスク](REQUIREMENTS.md#5-リスク)・[段階計画](REQUIREMENTS.md#6-段階計画) | PC と命令形式の共用を評価中。カードの物理互換性・電源・予算は未決 |
+
+両機の差を最短で確かめるには、[同じプログラムで分岐を比べる](../sim/README.md#同じプログラムで分岐を比べる)を試す。命令語が同じでも、演算幅で C と Z が変わり、異なる番地へ進む。
+
+## 8 bit 版の設計を追う
+
+1. [アーキテクチャ](ARCHITECTURE.md)で命令が読み書きするレジスタとメモリを確認する。符号化は [isa.py](../sim/isa.py)、受け付ける書式は [asm.py](../sim/asm.py) にある。
+2. [システム設計](design/SYSTEM.md)の 4〜5 章で制御と位相、6 章で電気条件、7 章で基板境界、8〜10 章で検証結果と残る設計項目を確認する。
+3. [全体図](design/generated/README.md#全体図)で送受信元を探し、[信号辞書](design/generated/README.md#信号辞書)で極性と確定期限を確認する。カード間の正本は [system.json](../hw/system.json)。[スロット](../hw/slots.json)は役割、[既定構成](../hw/builds/default.json)は採用カードと実型番を示す。
+4. 下表からカードの解説、コネクタ J1 の配線表、回路図の順に読む。IC ごとの根拠は [端子定義](../hw/pinspec/)・[電気特性](../hw/elec/)・[74 系以外の部品](../hw/parts_non74.json)にある。
+
+### カード別の資料
+
+[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚のうち、次の 5 枚が `draft`。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
+
+| カード | 役割と設計理由 | ピンと回路図 | 検証記録 |
+|---|---|---|---|
+| [alu8](../hw/cards/alu8/card.json) | [演算と桁上げ先見](../hw/cards/alu8/DESIGN.md) | [配線表](../hw/cards/alu8/WIRING.md)・[SVG](../hw/cards/alu8/svg/alu8.svg)・[KiCad](../hw/cards/alu8/alu8.kicad_sch) | [先見回路の検証式](../hw/cards/alu8/verify.wl) |
+| [mul](../hw/cards/mul/card.json) | [4 bit × 4 bit の乗算](../hw/cards/mul/DESIGN.md) | [配線表](../hw/cards/mul/WIRING.md)・[SVG](../hw/cards/mul/svg/mul.svg)・[KiCad](../hw/cards/mul/mul.kicad_sch) | [乗算の照合](../work-in-progress/2026-11-25_mul_card.md) |
+| [ram](../hw/cards/ram/card.json) | [16 語の記憶と反転出力](../hw/cards/ram/DESIGN.md) | [配線表](../hw/cards/ram/WIRING.md)・[SVG](../hw/cards/ram/svg/ram.svg)・[KiCad](../hw/cards/ram/ram.kicad_sch) | [書込みと読出し](../work-in-progress/2026-12-04_ram_card.md) |
+| [acc](../hw/cards/acc/card.json) | [A の取り込みと LED](../hw/cards/acc/DESIGN.md) | [配線表](../hw/cards/acc/WIRING.md)・[SVG](../hw/cards/acc/svg/acc.svg)・[KiCad](../hw/cards/acc/acc.kicad_sch) | [端子と回路の照合](../work-in-progress/2026-12-15_acc_review.md) |
+| [pc](../hw/cards/pc/card.json) | [計数・分岐・保持](../hw/cards/pc/DESIGN.md) | [配線表](../hw/cards/pc/WIRING.md)・[SVG](../hw/cards/pc/svg/pc.svg)・[KiCad](../hw/cards/pc/pc.kicad_sch) | [PC 単体と CPU 接続](../work-in-progress/2026-12-16_pc_card.md) |
+
+残る 5 枚は `bsel`（B 入力選択）、`rsel`（結果選択・ゼロ検出）、`ctrl`（制御・フラグ）、`clk`（クロック・位相）、`pmem`（プログラムメモリ）。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。論理モデルで動く部分もカードごとの配線は未作成。
+
+[reg8_574](../hw/cards/reg8_574/card.json) は io 基板の出力ポートに使う実証カード（D30、`draft`）。core とは別に数える。[配線表](../hw/cards/reg8_574/WIRING.md)・[SVG](../hw/cards/reg8_574/svg/reg8_574.svg)・[KiCad](../hw/cards/reg8_574/reg8_574.kicad_sch) があり、設計解説は未作成。
+
+### 検証と設計審査
+
+- **論理**　[試験の再現手順](../sim/README.md)から、[制御と位相](../work-in-progress/2026-12-15_control_wolfram.md)、[両機の比較と Digital の結果](../work-in-progress/2026-12-16_parallel.md)をたどれる。全 65,536 組の乗算は Python で実行した。Digital では代表プログラムを照合した。
+- **配線と電気条件**　[生成器の検査](../hw/README.md)と KiCad の電気ルール検査（ERC）を行う。電流・電圧・タイミングは各カードの解説 5〜6 章と接続相手の両方を確認する。
+- **目視**　[DR 資料の規格](DESIGN_DOCS.md#6-完了条件)に沿い、全条件を満たすと `checked`、所有者が解説 8 章のチェックリストを確認すると `reviewed`。基板化済みは `frozen`。試験に通った段階でも目視前のカードは基板化しない。
+
+## 図面、資料の版、関連設計
+
+- [生成図](design/generated/README.md)は正本から作る。[清書図の一覧](design/images/README.md)には対応する章と書き出し日がある。PC-B の経路は更新済みの [データ](design/generated/fig_data.svg)・[制御](design/generated/fig_ctrl.svg)・[クロック](design/generated/fig_clock.svg) を参照。清書図の PC 欄は更新待ち。
+- [PDF の構成と組み方](handouts/README.md)では 8 bit 版の全体資料とカード別の冊子を分けている。16 bit 版は現時点では[仕様案](design/7400sCCP16_PROPOSAL.md)を参照する。
+- [ND712Mk00](../hw/reference/nd712mk00/README.md) は既存の 7 桁ニキシー駆動基板の実績。8 桁の CPU 接続は未検証。[X5Y2DP との連携案](design/BIQUINARY_CPU_PROPOSAL.md)は、8 bit 版の拡張ポートを接点とする独立設計（D47）。
+- [作業記録](../work-in-progress/)は日付ごとの判断と当時の未了項目を残す。現在の仕様は各正本を優先する。[ライセンスと適用範囲](../README.md#ライセンス)も参照。

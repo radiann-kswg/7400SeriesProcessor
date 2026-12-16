@@ -6,8 +6,10 @@ from pathlib import Path
 
 from sim import isa
 from sim.asm import assemble
+from sim.explore16 import Machine16
 from sim.machine import Machine
 from sim.netlist import Card
+from sim.pmem import ProgramMemory
 from sim.structural import Structural
 from scripts.gen_card import net_purposes
 
@@ -90,3 +92,55 @@ class TestPc(unittest.TestCase):
         self.assertTrue(m.halted)
         self.assertEqual(m.nixie_text(), "00000143")
         self.assertEqual(self.pulse(s.pc_en, s.pc_ld_n), m.pc)
+
+    def test_branch_then_stop_and_resume(self):
+        for run, write, wi in product(range(2), repeat=3):
+            probe = ProgramMemory([0xFF00, 0xAAAA])
+            state = probe.bus(0, 1, run=run, write=write, wi=wi, data=0x5555)
+            driving = not run and write
+            self.assertEqual(state, (1 - run, 0xFF00 if run else 0x5555 if write else 0xAAAA,
+                                     int(not driving), int(not (driving and wi))))
+            self.assertEqual(probe.words[:2], [0xFF00, 0x5555 if driving and wi else 0xAAAA])
+
+        # T3 の直前まで RUN=1。停止中のローダには飛び先とは異なる命令を置く。
+        rom = [isa.encode(isa.JP, 0, 0xA5)] + [0] * 255
+        rom[0xA5] = isa.encode(isa.JP, 15, 0)
+        pm = ProgramMemory(rom)
+        s = Structural(rom)
+        pa, ir, loe, pwe = pm.bus(0, 7, run=1, write=1, wi=1, data=0xFFFF)
+        self.assertEqual((pa, ir, loe, pwe), (0, 0xF0A5, 1, 1))
+        self.assertEqual(pm.bus(0, 7, run=1).ir, 0xF0A5)
+        s.cycle()
+        pc = self.pulse(s.pc_en, s.pc_ld_n, ir & 255)
+        self.assertEqual(pc, 0xA5)
+        for write, wi, value, expected in [(1, 0, 0x1111, 0x1111), (0, 0, 0, 0),
+                                           (1, 1, 0xF03C, 0xF03C), (0, 0, 0, 0xF03C)]:
+            pa, ir, loe, pwe = pm.bus(pc, 7, run=0, write=write, wi=wi, data=value)
+            self.assertEqual((pa, ir, loe, pwe), (7, expected, 1 - write, 1 - write * wi))
+            self.assertEqual(self.drive(1, ld=0, ir=ir & 255), pc)
+        self.assertEqual(pm.bus(pc, 7, run=1), (0xA5, 0xFF00, 1, 1))
+        s.cycle()
+        self.assertEqual(self.pulse(s.pc_en, s.pc_ld_n), pc)
+
+    def test_program_bus_both_widths(self):
+        for model, name, steps, text in [
+            (Machine, "mul_nixie", 67, "00000143"),
+            (Machine16, "mul_nixie", 67, "00000143"),
+            (Machine16, "ccp16_mul", 204, "00065025"),
+        ]:
+            source = Path(__file__).resolve().parents[1] / "programs" / (name + ".asm")
+            rom = assemble(source.read_text(encoding="utf-8"))
+            cpu, s, pm = model(rom), Structural(rom), ProgramMemory([])
+            for addr, word in enumerate(rom):
+                pm.bus(0, addr, run=0, write=1, wi=1, data=word)
+            pc = self.drive(1, rst=0)
+            for i in range(steps):
+                bus = pm.bus(pc, 255, run=1)
+                self.assertEqual((bus.pa, bus.ir), (cpu.pc, rom[cpu.pc]), i)
+                # 8 bit 版の制御回路だけを借り、演算結果の C・Z は各機の命令モデルから与える。
+                s.cq, s.zq = 1 - cpu.c, 1 - cpu.z
+                s.cycle()
+                cpu.step()
+                pc = self.pulse(s.pc_en, s.pc_ld_n, bus.ir & 255)
+                self.assertEqual((pc, s.pc), (cpu.pc, cpu.pc), i)
+            self.assertEqual((cpu.halted, cpu.cycles, cpu.nixie_text()), (True, steps, text))

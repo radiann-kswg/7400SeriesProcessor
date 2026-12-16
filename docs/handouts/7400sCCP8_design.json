@@ -17,11 +17,11 @@
     {
       "num": "3",
       "md": "docs/ARCHITECTURE.md",
+      "figure_before": {
+        "src": "docs/design/images/arch_datapath.png",
+        "caption": "図 3-1　データの流れ（IC 単位の清書図）"
+      },
       "mermaid": [
-        {
-          "src": "docs/design/images/arch_datapath.png",
-          "caption": "図 3-1　データの流れ（IC 単位の清書図。Mermaid の概念図に代えて掲載）"
-        },
         {
           "src": "docs/design/images/arch_nixie.png",
           "caption": "図 3-2　ニキシー表示（概念図。清書図）"

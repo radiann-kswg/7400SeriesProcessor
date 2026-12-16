@@ -1,56 +1,81 @@
 # 7400SeriesProcessor
 
-**7400 シリーズ汎用ロジック IC のコレクションを「動作するコレクション」として組み上げる、自作 8bit CPU 7400sCCP8（7400-series Complete Collection Processor）の設計リポジトリ。**
+**7400 シリーズの汎用ロジック IC で組む自作 CPU、7400sCCP（7400-series Complete Collection Processor）の設計リポジトリ。**
 
-74x181（ALU）・74x182（桁上げ先見）・74x89（RAM）・74x284/74x285（乗算器）・74x141（ニキシー管ドライバ）などの希少な DIP IC に、CPU の中で実際の役割を与えて動かす。設計の文書、エミュレータ、回路図の生成器、資料の組版までが、この 1 つのリポジトリに入っている。
+[7400sCCP8](docs/ARCHITECTURE.md) のカード設計と、[7400sCCP16](docs/design/7400sCCP16_PROPOSAL.md) の仕様検討を並行して進めている。74x181 で演算し、74x284 と 74x285 で乗算した結果をニキシー管用の表示ポートに送る。両機を同じ命令語で動かして、演算幅の違いを試せる。
 
 ![7400sCCP8 このリポジトリでできること](docs/design/images/repo_overview.png)
 
 | やりたいこと | 入口 |
 | --- | --- |
-| CPU をエミュレータで動かす | 下の「[まず試す](#まず試す)」。プログラムは [`sim/programs/`](sim/programs/) |
-| どんな CPU かを知る | 下の「[早見表](#早見表)」、命令セットは [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| 設計の決定と理由を読む | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)（決定事項 D1〜D47）→ [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md) |
-| カードの回路を見る | [`alu8`](hw/cards/alu8/DESIGN.md)・[`mul`](hw/cards/mul/DESIGN.md)・[`ram`](hw/cards/ram/DESIGN.md)・[`acc`](hw/cards/acc/DESIGN.md)（解説・配線表・回路図） |
-| 図だけをまとめて見る | [`docs/design/images/`](docs/design/images/README.md) |
+| **資料全体を見渡す** | **[設計資料の索引](docs/README.md)** から仕様・カード・検証・未決事項をたどる |
+| デモを動かす | [まず試す](#まず試す)・[同じプログラムで分岐を比べる](sim/README.md#同じプログラムで分岐を比べる) |
+| 両機の仕様を比べる | [早見表](#早見表)・[8 bit の命令表](docs/ARCHITECTURE.md#3-命令セット-v01)・[16 bit の仕様案](docs/design/7400sCCP16_PROPOSAL.md) |
+| 回路を調べる | [カード別の解説・配線表・回路図](docs/README.md#カード別の資料)・[全体図と信号辞書](docs/design/generated/README.md) |
+| 検証を再現する | [試験の選び方](sim/README.md#検証する範囲を選ぶ)・[Digital と Wolfram の記録](work-in-progress/2026-12-16_parallel.md) |
+| 図や冊子を探す | [清書図の一覧](docs/design/images/README.md)・[設計資料 PDF の構成](docs/handouts/README.md) |
 
-- **いまの段階は Phase 2（詳細設計）。** 命令セットとシステム設計（IC の構成・制御信号・クロック位相・電気規格・基板構成）は決定済み。core の 10 枚中、alu8・mul・ram・acc の 4 枚が draft。各カードの検証範囲と目視確認項目は上の解説にある。**実機と基板はまだ無く、動くのはエミュレータの上。**
-- 役割（スロット）と実装（カード）を分けてあり、手持ちの IC を多種類使い、新しい型番が手に入ったらカード単位で構成を差し替えられる。
+## 開発状況
+
+- **7400sCCP8 は詳細設計中（Phase 2）。** core 10 枚のうち alu8・mul・ram・acc・pc の 5 枚が draft。[PC カード](hw/cards/pc/DESIGN.md)の計数・分岐に続き、[プログラムメモリの論理モデル](sim/pmem.py)で分岐直後の停止、ローダ書き込み、再開を検証した。
+- **7400sCCP16 は仕様案。** A・ALU・データ RAM を 16 bit に広げた。[両機の試験](sim/tests/test_pc.py)では、各命令の番地と命令語を PC カードの配線モデルとプログラムメモリで照合した。両機とも基板製作・実機試験は未実施。
+- 7400sCCP8 は挿入部品を使い、論理を 74 シリーズだけで組む。マイコンは使わない。役割（スロット）と実装（カード）を分け、新しい型番が手に入ったらカード単位で差し替えられる。
 
 ![7400sCCP8 開発の段階](docs/design/images/dev_phases.png)
 
 ## 早見表
 
-| 項目 | 内容 |
-| --- | --- |
-| 方式 | 8bit のアキュムレータ機。命令語は 16bit で、1 命令を 4 位相で実行する |
-| ALU | 74x181 × 2 + 74x182（桁上げ先見） |
-| データ RAM | 74x89 + 74x189（16 語） |
-| 乗算 | 74x284 + 74x285（4bit × 4bit） |
-| 表示 | ニキシー管（ドライバは 74x141）と、内部の信号を見せる LED |
-| 部品 | すべて挿入部品。論理は 74 シリーズだけで組み、マイコンは使わない |
-| 構成の考え方 | 役割（スロット）と実装（カード）を分け、カード単位で差し替える |
+| 項目 | 7400sCCP8 | 7400sCCP16（案） |
+| --- | --- | --- |
+| アキュムレータ A | 8 bit | 16 bit |
+| ALU | 74x181 × 2 ＋ 74x182 | 74x181 × 4 ＋ 74x182 |
+| データ RAM | 16 語 × 8 bit | 16 語 × 16 bit |
+| PC とプログラムメモリ | 8 bit、256 語 × 16 bit | 同左 |
+| 命令 | 1 語、4 位相、即値 8 bit | 同左。即値はゼロ拡張 |
+| 乗算器 | 74x284 ＋ 74x285（4 bit × 4 bit） | 同左。部分積 4 個で 8 bit × 8 bit を計算 |
+| 入出力 | 8 bit、ニキシー管 8 桁 | IN はゼロ拡張、OUT は下位 8 bit |
 
 ![7400sCCP8 データの流れ](docs/design/images/arch_datapath.png)
 
-TTM8 キットにならって、内部の信号を LED で見せる。設計の詳細は [`docs/design/SYSTEM.md`](docs/design/SYSTEM.md)。
+上図は 7400sCCP8 の清書図。PC 入力バッファ PC-B は反映待ち。最新の経路は[生成図](docs/design/generated/fig_data.svg)と[PC の配線表](hw/cards/pc/WIRING.md)を参照。
 
 ## まず試す
 
-Python（3.10 以降）の標準ライブラリだけで、テストとデモプログラムが動く。
+リポジトリ直下で実行する。Python 3.10 以降の標準ライブラリだけで動き、サブモジュールは不要。
+
+### 7400sCCP8 で 13 × 11 を表示する
 
 ```sh
 python -m unittest discover -s sim/tests -t .
 python -m sim.run sim/programs/mul_nixie.asm
 ```
 
-デモは 13 × 11 を乗算器で計算し、BCD に直してニキシー表示ポートへ出力する。最後の行が、ニキシー管 8 桁に出る数字。
+[乗算デモ](sim/programs/mul_nixie.asm)は積を BCD に直し、1 ポートに 2 桁ずつ出力する。最後の行はポートの値から再現した 8 桁の表示。
 
 ```text
 words=35 cycles=67 A=01 C=0 Z=0
 OUT: 43 01 00 00 ...
 NIXIE: 00000143
 ```
+
+### 7400sCCP16 案で 255 × 255 を表示する
+
+```sh
+python -m sim.explore16 sim/programs/mul_nixie.asm
+python -m sim.explore16 sim/programs/ccp16_mul.asm
+```
+
+1 本目は 8 bit 版と同じ `00000143`。[2 本目](sim/programs/ccp16_mul.asm)は 4 個の部分積を合成し、16 bit の積を RAM に保存してから表示する。`--trace` を付けると 1 命令ずつ PC・命令語・A・C・Z を追える。
+
+```text
+7400sCCP16 draft  words=111 cycles=204 A=FE01 C=0 Z=0
+OUT: 25 50 06 00
+NIXIE: 00065025
+```
+
+[検証記録](work-in-progress/2026-12-16_parallel.md)では、16 bit 案で 0〜255 の全 65,536 組を実行し、積と表示を照合した。Digital v0.31 では、両機で 13 × 11、16 bit 案で 255 × 255 も確認した。
+
+命令の符号化は共通でも、`FF` に 1 を足すと 8 bit 版では `00`、16 bit 案では `0100` になる。桁上げやゼロ判定に続く分岐は機種ごとに確認する。
 
 ## 詳しく
 
@@ -61,43 +86,36 @@ NIXIE: 00000143
 
 | パス | 内容 |
 |---|---|
-| `docs/REQUIREMENTS.md` | 目的・決定事項（D 番号）・未決事項・リスク・段階計画 |
-| `docs/ARCHITECTURE.md` | データパス、スロット構成、命令セット |
-| `docs/DESIGN_DOCS.md` | 回路図と解説（DR 資料）の規格 |
-| `docs/design/` | システム設計（`SYSTEM.md`）、生成された全体図と一覧（`generated/`）、清書図（`images/`） |
-| `docs/handouts/` | 公開用の資料（PDF）の構成と書き下ろしの章。PDF は `scripts/build_handout.py` で組み、DR が済んだ版を Releases に置く |
-| `hw/` | システムの正本（`system.json`）、スロット定義（`slots.json`）、カード定義（`cards/*/card.json`）、構成（`builds/*.json`）、74 シリーズ以外の部品（`parts_non74.json`）、生成された配線表・回路図 |
-| `sim/` | IC 単位の動作モデル、命令レベルエミュレータ、アセンブラ、テスト（Python 標準ライブラリのみ） |
-| `scripts/` | 全体図と一覧の生成（`gen_system.py`）、回路図生成（`gen_card.py`）、公開用の資料の組版（`build_handout.py`）、役割カバレッジ確認（`role_coverage.py`） |
+| [docs/](docs/README.md) | [要件と決定事項](docs/REQUIREMENTS.md)、[設計審査の規格](docs/DESIGN_DOCS.md)、[システム設計](docs/design/SYSTEM.md)、16 bit 案 |
+| [hw/](hw/README.md) | [カード間の信号](hw/system.json)、[役割](hw/slots.json)、[既定構成](hw/builds/default.json)、[カード別の設計](hw/cards/) |
+| [sim/](sim/README.md) | 命令と IC の動作モデル、アセンブラ、デモ、試験 |
+| [scripts/](scripts/) | 全体図・回路図の生成、資料の組版、役割の集計 |
+| [work-in-progress/](work-in-progress/) | 日付ごとの判断、検証結果、未了事項 |
 | `collection/` | サブモジュール: [7400SeriesCollection](https://github.com/radiann-kswg/7400SeriesCollection)（チートシート・pinspec・データシート出典。入手と購入の記録 `getstarting/` は Git 管理外で、含まれない） |
 | `structures/` | サブモジュール: [7400SeriesStructures](https://github.com/radiann-kswg/7400SeriesStructures)（回路構造資料） |
 
-サブモジュールを取得していない環境でも、`sim/` と `docs/` は単独で読める・動く。
+全カードの再生成には `collection/` の pinspec が必要。参照権限がある場合は `git submodule update --init collection structures` で取得する。
 `collection/` 内の入れ子サブモジュール（`collection/structures`）は初期化しない（直下の `structures/` を使う）。
 
 </details>
 
 <details>
-<summary><b>使い方</b>　テスト、デモ、図と回路図の生成、資料の組版</summary>
+<summary><b>生成と組版</b>　全体図、KiCad 回路図、設計資料 PDF</summary>
+
+生成コマンドは対象ファイルを更新する。閲覧だけなら[カード別の資料](docs/README.md#カード別の資料)から開ける。
 
 ```sh
-# テスト（リポジトリ直下で）
-python -m unittest discover -s sim/tests -t .
+# 全体図・IC 一覧・信号辞書。SVG の更新には mermaid-cli の mmdc が必要
+python scripts/gen_system.py --svg
 
-# デモプログラム（13 × 11 を乗算器で計算し、BCD に直してニキシー表示ポートへ出力）
-python -m sim.run sim/programs/mul_nixie.asm
+# カード単体の配線表・回路図と検査。SVG と ERC には kicad-cli が必要
+python scripts/gen_card.py pc --svg --erc
 
-# hw/system.json から全体図・IC 一覧・信号辞書を生成（--svg は mermaid-cli の mmdc が必要）
-python scripts/gen_system.py
-
-# カード定義から配線表と KiCad 回路図を生成（--svg / --erc は kicad-cli が必要）
-python scripts/gen_card.py --all --svg --erc
-
-# 公開用の資料を PDF に組む（pandoc と Chrome か Edge が必要。出力は .temp/handouts/）
-python scripts/build_handout.py alu8
+# PC の設計資料を一時出力。pandoc と Chrome または Edge が必要
+python scripts/build_handout.py pc
 ```
 
-Windows では `python3` ではなく `python` を使う。
+[回路図生成の条件](hw/README.md)と[冊子ごとの収録内容](docs/handouts/README.md)を参照。
 
 </details>
 
@@ -144,6 +162,6 @@ Windows では `python3` ではなく `python` を使う。
 
 ## ライセンス
 
-MIT License（`LICENSE`）。サブモジュールはそれぞれのライセンスに従う。データシートの本文・図表は含まない。
+[MIT License](LICENSE)。サブモジュールはそれぞれのライセンスに従う。データシートの本文・図表は含まない。
 
 **創作ロールプレイプロンプトは、このリポジトリの MIT ライセンスの対象に含みません。** 外部またはプロジェクト設定から参照するキャラクター設定とプロンプトは、出典で示された権利者の利用条件に従います。百花繚乱研究所のキャラクターについては、[百花繚乱研究所ガイドライン](https://github.com/radiann-kswg/100BeautiesLab_CreationsDB/blob/develop/guideline.md)を参照してください。このリポジトリに置く [`SOUL.md`](SOUL.md)（「六花雙葉」のロールプレイプロンプトの写し）は CC BY-NC 4.0 で、条件は [ROLEPLAY-LICENSE.md](ROLEPLAY-LICENSE.md) にあります。

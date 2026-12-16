@@ -1,5 +1,9 @@
 # hw — スロット・カード・構成と回路図生成
 
+[設計資料の索引](../docs/README.md) · [カード別の配線表と回路図](../docs/README.md#カード別の資料) · [検証手順](../sim/README.md)
+
+ここで扱う配線と既定構成は 7400sCCP8 用。7400sCCP16 は[仕様の比較段階](../docs/design/7400sCCP16_PROPOSAL.md)にある。
+
 ## データモデル
 
 | ファイル | 内容 |
@@ -21,6 +25,18 @@
 4. `python scripts/gen_card.py <新カード> --svg --erc` で配線表と回路図を生成し、目視確認する。
 5. `sim/` にその IC の動作モデルを追加し、テストを通す。
 6. `builds/` の構成でスロットの採用カードを差し替える。
+
+## 全体図と回路図の更新
+
+リポジトリ直下で、変更した正本に対応するコマンドを実行する。生成先の既存ファイルは更新される。
+
+| 変更した内容 | コマンド | 確認する出力 |
+|---|---|---|
+| カード間の信号や構成 | `python scripts/gen_system.py --svg` | [全体図・信号辞書・検査結果](../docs/design/generated/README.md) |
+| 例として PC カードの配線 | `python scripts/gen_card.py pc --svg --erc` | [ピン単位の配線表](cards/pc/WIRING.md)・[回路図](cards/pc/svg/pc.svg)・ERC |
+| 全カードの再検査 | `python scripts/gen_card.py --all --svg --erc` | 各カードの警告、ERC、想定外の差分 |
+
+全体図の SVG には mermaid-cli の `mmdc` を使う。PATH にない場合は `MMDC` で実行ファイルを指定できる。`--svg` を省くと既存の SVG が残るので、生成された Markdown と図の版を確認する。カード側の SVG と ERC には KiCad の `kicad-cli` を使う。
 
 ## 回路図生成（`scripts/gen_card.py`）
 
@@ -48,12 +64,9 @@ KiCad プロジェクトと `sym-lib-table` を置き、ライブラリ `card` �
 
 ## 状態
 
-- `reg8_574` は生成工程の実証用カード。コネクタの信号並びは暫定。
-- pinspec は `hw/pinspec/` を先に探し、ない型番（74x574 など）は `collection/pcb-demo/_carrier/pinspec/` を使う。システム設計は承認済み（2026-11-23）で、カードは希少 IC を載せるものから順に作っている。
-- `alu8`（74S181 × 2 + 74S182）は draft。解説は `cards/alu8/DESIGN.md`。
-- `mul`（74284 + 74285、出力のプルアップは集合抵抗）は draft。解説は `cards/mul/DESIGN.md`。
-- `ram`（7489 + 74LS189A + 74LS240、出力のプルアップは集合抵抗）は draft。解説は `cards/ram/DESIGN.md`。
-- `acc`（74ALS374A + 74ALS240A、A と黄 LED 8 灯）は draft。[解説と目視チェックリスト](cards/acc/DESIGN.md) を参照。
+- [カード一覧](../docs/README.md#カード別の資料)で core と io 基板を区別する。状態の正本は各 `card.json` の `status`。[設計審査の完了条件](../docs/DESIGN_DOCS.md#6-完了条件)に沿って確認する。
+- 生成器は [hw/pinspec](pinspec/) を先に探し、無い型番は `collection/pcb-demo/_carrier/pinspec/` を参照する。出力カード `reg8_574` の 74x574 には Collection の取得が必要。PC 単体の端子定義は本リポジトリにある。
+- [pc](cards/pc/DESIGN.md) では共通の pinspec にある `device_sources` を使って実型番別の出典を配線表に載せる。74x573 の OE を GND に直結した場合は通常出力として駆動元と競合を検査する。
 - 生成器は IC・受動部品・集合抵抗・LED・コネクタ・ネットの用途を扱う。`hw/system.json` の信号とカードのコネクタ信号の突き合わせ、電気特性（`hw/elec/`）による電流・レベルの計算は未対応。
-- `sim/netlist.py` は `card.json` の配線どおりに IC モデルをつないで評価する（74x181 / 74x182 / 74x284 / 74x285 / 74x240、記憶を持つ 74x89 / 74x189 / 74x374、3 ステートの Hi-Z とプルアップに対応。`sim/tests/test_cards.py`）。
+- `sim/netlist.py` は `card.json` の配線どおりに IC モデルをつないで評価する（74x181 / 74x182 / 74x284 / 74x285 / 74x240、透過時の 74x573、記憶を持つ 74x89 / 74x189 / 74x374 / 74x161、3 ステートの Hi-Z とプルアップに対応）。`sim/tests/test_pc.py` は J1 の信号とシステム側の送受信元も照合する。
 - 74x141（K155ID1）は一次資料が未入手のため pinspec 未作成（`docs/REQUIREMENTS.md` の R9）。
