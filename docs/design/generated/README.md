@@ -71,7 +71,7 @@ flowchart LR
   IDEC["IDEC<br/>74x154<br/>(ctrl)"]
   CSEL["CSEL<br/>74x151<br/>(ctrl)"]
   BSEL["BSEL-L / BSEL-H<br/>74x157 x2<br/>(bsel)"]
-  GLUE["GLUE<br/>74x00/10/11/30/32 x5<br/>(ctrl)"]
+  GLUE["GLUE<br/>74x00/11/30/32 x6<br/>(ctrl)"]
   PHDEC["PHDEC<br/>74x139<br/>(clk)"]
   FLAGS["FLAGS<br/>74x74<br/>(ctrl)"]
   ZDET["ZDET<br/>74x521<br/>(rsel)"]
@@ -123,7 +123,7 @@ flowchart LR
   DIV["DIV<br/>74x393<br/>(clk)"]
   LSW["スイッチ（RUN/STOP・WRITE/READ）<br/>(ローダ基板)"]
   PMA["PM-A<br/>74x157 x2<br/>(pmem)"]
-  LGLUE["LGLUE<br/>74x00<br/>(loader)"]
+  LGLUE["LGLUE<br/>74x00/10 x2<br/>(loader)"]
   KSOSC["KS-OSC<br/>74x14<br/>(loader)"]
   KSDEB["KS-DEB<br/>74x221<br/>(loader)"]
   PC["PC-L / PC-H + PC-B<br/>74x161 x2 + 74x573<br/>(pc)"]
@@ -168,7 +168,7 @@ flowchart LR
   LDATA["LDATA-L / LDATA-H<br/>74x273 x2<br/>(loader)"]
   FKEYS["機能キー（AS・WI・RI・RD）<br/>(ローダ基板)"]
   LADDR["LADDR-L / LADDR-H<br/>74x193 x2<br/>(loader)"]
-  LGLUE["LGLUE<br/>74x00<br/>(loader)"]
+  LGLUE["LGLUE<br/>74x00/10 x2<br/>(loader)"]
   PMA["PM-A<br/>74x157 x2<br/>(pmem)"]
   LSW["スイッチ（RUN/STOP・WRITE/READ）<br/>(ローダ基板)"]
 
@@ -208,7 +208,7 @@ flowchart LR
   OUTPORT["OUTPORT<br/>74x574<br/>(io)"]
   RSEL["RSEL-L / RSEL-H<br/>74x257 x2<br/>(rsel)"]
   INPORT["INPORT<br/>74x244<br/>(io)"]
-  GLUE["GLUE<br/>74x00/10/11/30/32 x5<br/>(ctrl)"]
+  GLUE["GLUE<br/>74x00/11/30/32 x6<br/>(ctrl)"]
   INSW["入力スイッチ 8 個<br/>(io 基板)"]
   OUTDEV["出力ポートの LED と端子<br/>(io 基板)"]
 
@@ -241,7 +241,7 @@ flowchart LR
 | CSEL | 74x151 | 1 |  | 命令群ごとに ALU の桁上げ入力（なし／あり／C フラグ）を選ぶ | `ctrl` | 本体 | SUB・INC・ADC・SBC・CMP | 有 |
 | FLAGS | 74x74 | 1 |  | C フラグと Z フラグ | `ctrl` | 本体 | 条件分岐、多倍長演算 | 有 |
 | COND | 74x151 | 1 |  | FN で指定した分岐条件を選び、PC のロードを決める（D32） | `ctrl` | 本体 | JMP と条件分岐 | 有 |
-| GLUE | 74x00 / 74x10 / 74x11 / 74x30 / 74x32 | 約 5 |  | 制御信号の合成と、書き込み・更新ストローブ（ゲートの割り付けと個数はカード設計で確定する） | `ctrl` | 本体 | 各制御信号 | 有 |
+| GLUE | 74x00 / 74x11 / 74x30 / 74x32 | 6 |  | 制御信号の合成と、書き込み・更新ストローブ（内訳は74x00×2、74x11×1、74x30×1、74x32×2。更新ストローブ4本（ACK・CCK・ZCK・PCK）は同じ74x32に入れて遅延を揃える（2026-12-17承認）） | `ctrl` | 本体 | 各制御信号 | 有 |
 | PC-L / PC-H | 74x161 | 2 | SN74HC161N / SN74F161AN | プログラムカウンタ 8bit（計数・ロード・クリア） | `pc` | 本体 | 命令の順次実行と分岐 | 有 |
 | PC-B | 74x573 | 1 | CD74ACT573E | 常時透過。下位データの TTL → HC 変換と制御・クロックの分配 | `pc` | 本体 | 下位の HC 入力の H レベル保証と両段の共通クロック | 有 |
 | OSC | 74x124 | 1 | SN74S124 | 原発振。制御電圧で周波数を変えられる（D42。仕様は照合待ち） | `clk` | 本体 | 自動実行 | 無 |
@@ -269,12 +269,12 @@ flowchart LR
 | LDATA-L / LDATA-H | 74x273 | 2 |  | キーを押すたびに 4bit ずつ桁送りする 16bit の入力レジスタ。LED も直接点ける | `loader` | ローダ基板 | 書き込むデータと番地の入力 | 有 |
 | LBUF-L / LBUF-H | 74x245 | 2 |  | 書き込みのときだけ入力レジスタをプログラムメモリのデータ線へつなぐ | `loader` | ローダ基板 | プログラムの書き込み | 無 |
 | LADDR-L / LADDR-H | 74x193 | 2 |  | ローダの番地カウンタ（設定・加算・減算） | `loader` | ローダ基板 | 書き込み・読み出し番地の指定 | 無 |
-| LGLUE | 74x00 | 約 1 |  | ローダの許可条件（停止中かつ書き込みモード）の合成 | `loader` | ローダ基板 | 実行中の誤書き込み防止 | 有 |
+| LGLUE | 74x00 / 74x10 | 2 |  | ローダの許可条件（停止中かつ書き込みモード）の合成。LOE_nとPWE_nの生成に反転2つ＋NAND 2種が要る（2026-12-17承認） | `loader` | ローダ基板 | 実行中の誤書き込み防止 | 有 |
 | PSEL-O / PSEL-I | 74x138 | 2 |  | ポート番号（IR8..11）とストローブから、ポート 0 の書き込み・読み出し信号を作る（2 個目はファミリ違いにする（D36）） | `io` | io 基板 | ポートの選択 | 有 |
 | OUTPORT | 74x574 | 1 | SN74ABT574A | 出力ポート 0。OUT 命令の A を保持し、LED を直接点ける（io 基板の出力ポートの位置。実装は hw/cards/reg8_574（D30）） | `io` | io 基板 | OUT 命令 | 有 |
 | INPORT | 74x244 | 1 |  | 入力ポート 0。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31） | `io` | io 基板 | IN 命令 | 有 |
 
-74 シリーズは 61 個（本体 45 個、ローダ基板 12 個、io 基板 4 個）、汎用型番で 41 種。pinspec の無い型番: 74x05、74x124、74x154、74x193、74x221、74x245、74x521、74x760。
+74 シリーズは 63 個（本体 46 個、ローダ基板 13 個、io 基板 4 個）、汎用型番で 41 種。pinspec の無い型番: 74x05、74x124、74x154、74x193、74x221、74x245、74x521、74x760。
 
 ## 基板とカード
 
@@ -292,11 +292,11 @@ flowchart LR
 | 本体 | `acc` A レジスタ | core | ACC（74x374）、LED-A（74x240） | 8 |
 | 本体 | `bsel` B 入力選択 | core | BSEL-L / BSEL-H（74x157 ×2）、LED-B（74x244） | 8 |
 | 本体 | `rsel` 結果選択と 0 検出 | core | RSEL-L / RSEL-H（74x257 ×2）、ZDET（74x521）、LED-R（74x760） | 8 |
-| 本体 | `ctrl` 制御 | core | IDEC（74x154）、CSEL（74x151）、FLAGS（74x74）、COND（74x151）、GLUE（74x00/74x10/74x11/74x30/74x32 ×5）、LED-CTL（74x241）、LED-FLG（74x05） | 12 |
+| 本体 | `ctrl` 制御 | core | IDEC（74x154）、CSEL（74x151）、FLAGS（74x74）、COND（74x151）、GLUE（74x00/74x11/74x30/74x32 ×6）、LED-CTL（74x241）、LED-FLG（74x05） | 12 |
 | 本体 | `pc` プログラムカウンタ | core | PC-L / PC-H（74x161 ×2）、PC-B（74x573） | 0 |
 | 本体 | `clk` クロックと位相 | core | OSC（74x124）、DIV（74x393）、DEB（74x132）、RUNSYNC（74x109）、PHASE（74x74）、PHDEC（74x139）、LED-PH（74x05） | 1 |
 | 本体 | `pmem` プログラムメモリ | core | PM-A（74x157 ×2）、PM-M（SRAM ×2）、PM-B（74x244 ×2）、LED-PA（74x541）、LED-IR（74x240 ×2） | 24 |
-| ローダ基板 | `loader` ローダ | panel | KS-OSC（74x14）、KS-CNT（74x93）、KS-ROW（74x156）、KS-COL（74x153）、KS-DEB（74x221）、LDATA-L / LDATA-H（74x273 ×2）、LBUF-L / LBUF-H（74x245 ×2）、LADDR-L / LADDR-H（74x193 ×2）、LGLUE（74x00） | 16 |
+| ローダ基板 | `loader` ローダ | panel | KS-OSC（74x14）、KS-CNT（74x93）、KS-ROW（74x156）、KS-COL（74x153）、KS-DEB（74x221）、LDATA-L / LDATA-H（74x273 ×2）、LBUF-L / LBUF-H（74x245 ×2）、LADDR-L / LADDR-H（74x193 ×2）、LGLUE（74x00/74x10 ×2） | 16 |
 | io 基板 | `io` 入出力 | peripheral | PSEL-O / PSEL-I（74x138 ×2）、OUTPORT（74x574）、INPORT（74x244） | 8 |
 
 ## LED 一覧
