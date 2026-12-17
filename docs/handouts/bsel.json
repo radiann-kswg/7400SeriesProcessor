@@ -1,0 +1,28 @@
+{
+  "title": "bsel カード設計資料",
+  "subtitle": "7400sCCP8　即値と RAM の選択、B バスと黄 LED 8 灯",
+  "status": "draft　配線と論理を照合。PM-B の駆動条件、実機と目視確認は未了",
+  "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 選択回路の検証",
+  "note": "正本は hw/cards/bsel/card.json と hw/system.json。J1 と受動部品は暫定。",
+  "chapters": [
+    {
+      "num": "1",
+      "md": "hw/cards/bsel/DESIGN.md"
+    },
+    {
+      "num": "2",
+      "title": "回路図",
+      "schematic": "hw/cards/bsel/svg/bsel.svg",
+      "note": "U1 は下位、U2 は上位。両方が IR12 で切り替わる。U3 は非反転型。D1〜8 の陰極を RN1 経由で GND へ返す。"
+    },
+    {
+      "num": "3",
+      "md": "hw/cards/bsel/WIRING.md"
+    },
+    {
+      "num": "付録 A",
+      "title": "選択と上下スライスの結合",
+      "code": "hw/cards/bsel/verify.wl"
+    }
+  ]
+}
