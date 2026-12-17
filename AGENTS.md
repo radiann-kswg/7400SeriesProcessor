@@ -83,6 +83,7 @@
 | 要件・アーキテクチャの推敲 | mattpocock-skills の grilling・grill-with-docs。Claude では engineering の architecture・system-design も | 未決事項は推奨つきの質問で詰め、決まったら `docs/REQUIREMENTS.md` の D 番号にする |
 | 一次資料照合 | kicad-happy の datasheets、PartsPlan、`collection/AGENTS.md` の「対話型ファクトチェック手順」 | 抜き出した数値は該当頁を目視してから採用する。信頼度 85% 未満はユーザーに確認する |
 | カード設計 | kicad-happy の kicad・spice（RC の時定数など）、KiCad MCP（ERC・回路図の確認） | 回路図は `card.json` から生成する。MCP で回路図を直接描かない |
+| 保存済みの基板の検査 | `$kicad-engineering` | **一時コピーで ERC・DRC を確認し、元ファイルは変更しない。** 報告先は実行ごとにプロジェクト外に新設する。回路図だけなら ERC を行い、DRC は未実施と記録する。 |
 | 検証 | mattpocock-skills の tdd、Wolfram 系スキル・Wolfram Language 評価器 | テストを先に書く。命令・制御・位相は下の制御シミュレーション、カードのグルー論理は真理値表の総当たりと簡単化・等価性の証明を行う |
 | レビュー | ponytail-review（過剰設計）、mattpocock-skills の code-review（規約と仕様）、kicad-happy の kicad（回路の誤り） | 過剰設計と正しさは別々に見る |
 | DR 資料・PDF | emil-design-eng・pdf | 表示の見やすさを点検する。組版後の頁で見出し、表、信号名、図の読みやすさを確認する |
