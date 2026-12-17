@@ -6,7 +6,7 @@
 
 ![7400sCCP8 から 7400sCCP16 へ番号を受け継ぐ](docs/design/images/ccp_family.png)
 
-[8 bit 版のカード草案](docs/README.md#カード別の資料)は出力用を含む 9 枚で 23 種。システム定義だけの 18 種を合わせた計 41 種は変わらない。上図の内訳は rsel・clk 追加前の値。
+[8 bit 版のカード草案](docs/README.md#カード別の資料)は出力用を含む 9 枚で 23 種。システム定義だけの 18 種を合わせた計 41 種は変わらない。
 
 ![7400sCCP8 このリポジトリでできること](docs/design/images/repo_overview.png)
 

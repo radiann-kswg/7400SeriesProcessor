@@ -10,7 +10,7 @@
 |---|---|---|
 | `arch_datapath.png` | データの流れ（バスと IC） | `SYSTEM.md` 1 章、`hw/system.json` の data の信号 |
 | `arch_control.png` | 制御の流れ（命令語のビット、制御信号、ストローブ） | `SYSTEM.md` 4 章 |
-| `arch_phase.png` | クロック位相と位相表示 LED、74x89 の書き込みタイミング、停止中の位相保持（PH-HOLD） | `SYSTEM.md` 5 章 |
+| `arch_phase.png` | クロック位相と位相表示 LED、74x89 の書き込みタイミング、CK4 の作り方（clk カードの発振・分周・手動と自動の選択）、停止中の位相保持（PH-HOLD） | `SYSTEM.md` 5 章 |
 | `arch_boards.png` | 基板の構成（本体・ローダ基板・io 基板と接続口） | `SYSTEM.md` 7.1 節 |
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
@@ -32,9 +32,13 @@
 | `pc_pmem_stop.png` | 飛んだ先で止めて再開するときの PC・PM の動き（JP A5 → 停止中のローダ書き込み → 再開 → HLT） | `sim/tests/test_pc.py` の `test_branch_then_stop_and_resume`、`sim/pmem.py` |
 | `bsel_context.png` | bsel カード（ALU・乗算器の B 入力選択）とつながるカード。IR0..7 と RAM の DO0..7 を IR12 で選ぶ 74x157 の 2 段（下位 SN74AS157N・上位 SN74F157AN）、ALU・乗算器への B0..7、B を表示する LED-B（SN74ALS244CN、非反転）と RN1 | `hw/cards/bsel/card.json`、`hw/cards/bsel/DESIGN.md` |
 | `bsel_j1.png` | bsel カードの接続口 J1（暫定 36 極。信号 25・GND 9・VCC 2）の番号順の並び | `hw/cards/bsel/card.json`、`hw/cards/bsel/DESIGN.md` |
+| `rsel_context.png` | rsel カード（演算結果の選択とゼロ検出）とつながるカード。ALU の F0..7 と乗算器の P0..7 を SEL_MUL で選ぶ 74x257 の 2 段（下位 SN74ALS257AN・上位 SN74F257N）、IN で両方を解放して入力ポートが R を駆動する流れ、RN1 の FFh、ZDET（SN74ALS521N）の ZERO_n、R を 0 で点灯する黄 LED の LED-R（SN74ALS760N）と RN2・RN3 | `hw/cards/rsel/card.json`、`hw/cards/rsel/DESIGN.md` |
+| `rsel_j1.png` | rsel カードの接続口 J1（暫定 40 極。信号 27・GND 11・VCC 2）の番号順の並び | `hw/cards/rsel/card.json`、`hw/cards/rsel/DESIGN.md` |
+| `clk_context.png` | clk カード（手動・自動クロック、4 位相と停止保持）とつながる操作と中の構成。発振 SN74S124N → 分周 SN74LS393N → JP1、U8（SN74ALS05AN）の反転、DEB（SN74HC132N）の NAND 選択で CK4・RST_n、PHASE（SN74ALS74AN）・PH-HOLD（SN74F157AN）・RUNSYNC（SN74F109N）・PHDEC（SN74LS139AN）と EN、赤・緑の位相 LED | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
+| `clk_j1.png` | clk カードの接続口 J1（暫定 22 極。信号 10・GND 10・VCC 2）の番号順の並び | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
 | `reg8_574_context.png` | reg8_574 カード（74x574 の 8bit レジスタ）とつながるカード。既定の構成では io 基板の出力ポート 0 で、A0..7 を OSTB0_n の H に戻る縁で取り込み、OUT0..7 で LED と端子へ出す | `hw/cards/reg8_574/card.json`、`hw/system.json` の OUTPORT・OSTB0_n・OUT0..7、`SYSTEM.md` 10 章 9・14 項 |
 | `reg8_574_j1.png` | reg8_574 カードの接続口 J1（暫定 20 極。GND 1 本）の番号順の並び | `hw/cards/reg8_574/card.json` の connector、`WIRING.md` |
-| `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 13 種＋システム定義 28 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
+| `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 23 種＋システム定義 18 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
 | `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
 | `ccp16_datapath.png` | 比較モデル v0.1 専用。SN74S181 × 4 と SN74S182 × 1 の 16 bit 演算部（C4・C8・C12 の並列生成、C16 から C） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章 |
@@ -81,6 +85,8 @@
 `arch_control.png`・`arch_io.png`・`arch_loader.png`・`arch_boards.png`・`arch_phase.png` は 2026-12-17 に、`SYSTEM.md` v0.9（`hw/system.json` 0.8-draft）の変更に合わせて書き出し直した。本体の GLUE は 74x00 ×2・74x11・74x30・74x32 ×2 の 6 個、ローダ板の LGLUE は 74x00・74x10 の 2 個にした。RUN/STOP は PH-HOLD（74x157）を通して命令の切れ目で取り込み、停止中は位相を T0 に留める（`arch_phase.png` の下段、`arch_loader.png` の RUNSYNC・PH-HOLD）。`arch_boards.png` には、金茶の箱が希少 IC の載るカードを表す旨の凡例を足した。
 
 `reg8_574_*.png` の 2 枚は 2026-12-17 に `hw/cards/reg8_574/card.json` と `hw/system.json` から作図し、書き出した（キャンバスの頁「reg8_574 カード」の Reg8Context・Reg8J1）。`DESIGN.md` はまだ無いので、`card.json` の notes と `SYSTEM.md` 10 章の決めることを図に添えた。
+
+`rsel_*.png`・`clk_*.png` の 4 枚は 2026-12-17 に `hw/cards/rsel`・`hw/cards/clk` の `card.json` と `DESIGN.md`（draft）から作図し、書き出した（キャンバスの頁「rsel カード」の RselContext・RselJ1、頁「clk カード」の ClkContext・ClkJ1）。J1 は回路図の記号に合わせて番号順に並べた。同日、`SYSTEM.md` v0.10（`hw/system.json` 0.9-draft）に合わせて次の 3 枚を書き出し直した。`arch_phase.png` は CK4 の作り方（分周出力と MAN の反転、手動と自動の NAND 選択、速さの目安）の節を足し、PH-HOLD を SN74F157AN、EN を PHDEC（SN74LS139AN）の第 2 群とし、停止解除後の最初の CK4↑ は RUN の取り込みだけで T0 に留まることを書いた。`arch_leds.png` は R の表示を 0 で点灯（SN74ALS760N、00h で全点灯）とし、草案のあるカード（rsel・clk）の駆動 IC を実型番にした。`ccp_family.png` は rsel・clk の草案化に合わせ、8 bit 欄の内訳を草案 23 種＋システム定義 18 種に直した（41 種は変わらない）。
 
 2026-12-16 から、書き出した PNG は 64 色に減色して保存している（見た目の差は出ない範囲で、大きさは約 4 分の 1）。
 

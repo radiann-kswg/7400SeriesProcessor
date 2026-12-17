@@ -1,13 +1,18 @@
 {
   "title": "rsel カード設計資料",
   "subtitle": "7400sCCP8　演算結果の選択、外部入力とゼロ検出",
+  "cover_image": "docs/design/images/rsel_context.png",
   "status": "draft　配線と論理を照合。バスの切替時間、実測と目視確認は未了",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 検証式",
-  "note": "正本は hw/cards/rsel/card.json と hw/system.json。J1 と受動部品は暫定。",
+  "note": "正本は hw/cards/rsel/card.json と hw/system.json。J1 と受動部品は暫定。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
     {
       "num": "1",
-      "md": "hw/cards/rsel/DESIGN.md"
+      "md": "hw/cards/rsel/DESIGN.md",
+      "figure_before": {
+        "src": "docs/design/images/rsel_context.png",
+        "caption": "図 1-1　rsel とつながるカードと中の構成（清書図）"
+      }
     },
     {
       "num": "2",
@@ -17,7 +22,11 @@
     },
     {
       "num": "3",
-      "md": "hw/cards/rsel/WIRING.md"
+      "md": "hw/cards/rsel/WIRING.md",
+      "figure_before": {
+        "src": "docs/design/images/rsel_j1.png",
+        "caption": "図 3-1　接続口 J1 の並び（暫定。清書図）"
+      }
     },
     {
       "num": "付録 A",

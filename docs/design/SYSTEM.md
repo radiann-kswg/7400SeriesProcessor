@@ -18,7 +18,7 @@
 
 > v0.9（2026-12-17）で制御とローダのゲート構成、停止時の位相保持案を反映した。命令と位相の遷移は不変。
 
-> v0.10（2026-12-17）で [rsel](../../hw/cards/rsel/DESIGN.md) と [clk](../../hw/cards/clk/DESIGN.md) の草案を反映。命令・位相は不変。清書図の更新まで、分周出力の反転と R の表示極性は両カードの配線表を参照。
+> v0.10（2026-12-17）で [rsel](../../hw/cards/rsel/DESIGN.md) と [clk](../../hw/cards/clk/DESIGN.md) の草案を反映。命令・位相は不変。清書図も同日に更新した（`arch_phase.png`・`arch_leds.png`・`ccp_family.png` と、両カードの内部構成・J1）。
 
 ## 1. 全体図
 
