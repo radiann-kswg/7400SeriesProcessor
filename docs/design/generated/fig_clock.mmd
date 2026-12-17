@@ -3,7 +3,7 @@ flowchart LR
   PHDEC["PHDEC<br/>74x139<br/>(clk)"]
   PHHOLD["PH-HOLD<br/>74x157<br/>(clk)"]
   LEDPH["LED-PH<br/>74x05<br/>(clk)"]
-  CSW["スイッチ（AUTO/MANUAL・STEP・RESET）と速度のボリューム・ジャンパ<br/>(本体)"]
+  CSW["AUTO/MANUAL・STEP・RESET と速度のボリューム<br/>(本体)"]
   DEB["DEB<br/>74x132<br/>(clk)"]
   OSC["OSC<br/>74x124<br/>(clk)"]
   DIV["DIV<br/>74x393<br/>(clk)"]
@@ -15,15 +15,18 @@ flowchart LR
   KSDEB["KS-DEB<br/>74x221<br/>(loader)"]
   PC["PC-L / PC-H + PC-B<br/>74x161 x2 + 74x573<br/>(pc)"]
   FLAGS["FLAGS<br/>74x74<br/>(ctrl)"]
-  PHLED["位相表示 LED（フルカラー）<br/>(本体)"]
+  PHLED["clk 上の位相表示 LED（共通陽極）<br/>(本体)"]
 
   PHASE == "Q1 / Q2" ==> PHDEC
   PHASE == "Q1" ==> PHHOLD
   PHASE == "Q1 / Q2" ==> LEDPH
   PHASE -- "Q2_n" --> PHHOLD
-  CSW == "CSWIN" ==> DEB
+  CSW == "MAN / STEP_SW / RESET_SW" ==> DEB
+  CSW == "FREQ" ==> OSC
+  CSW == "MAN" ==> LEDPH
   OSC -- "OSC_OUT" --> DIV
-  DIV -- "DIV_OUT" --> DEB
+  DIV -- "DIV_OUT" --> LEDPH
+  LEDPH == "DIV_I / AUTO" ==> DEB
   DEB -- "CK4 / RST_n" --> PHASE
   DEB -- "CK4 / RST_n" --> RUNSYNC
   LSW -- "RUN_SW" --> PHHOLD

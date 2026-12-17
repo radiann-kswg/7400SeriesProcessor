@@ -1,5 +1,5 @@
 {
-  "version": "0.8-draft",
+  "version": "0.9-draft",
   "note": "システム階層の正本。基板・カード・ブロック（IC のまとまり）とブロック間の信号を書く。scripts/gen_system.py が docs/design/generated/ に全体図・IC 一覧・基板とカード・LED 一覧・接続口の信号数・信号辞書を生成する。解説は docs/design/SYSTEM.md。blocks の card は「どの役割カードの位置に載るか」で、そこに挿す実装（hw/cards/ のカード定義）と実型番は hw/builds/default.json が決める。slot を持つブロックの実型番は builds から引き、ここには書かない。fig_extra は、別の図に属する信号のうち、その図にも描く受け先を指定する。kind が led_driver のブロックは LED を点けるためのバッファで、図には描かず cards の leds から参照する。",
   "power": {
     "input": "DC ジャック + 5 V の AC アダプタ（D43）",
@@ -89,7 +89,8 @@
           ],
           "count": 8,
           "color": "黄",
-          "driver": "LEDR"
+          "driver": "LEDR",
+          "note": "各ビットが L で点灯（非反転 OC）"
         }
       ]
     },
@@ -358,17 +359,18 @@
       "count": 2,
       "role": "結果を ALU（F）と乗算器（P）から選んで R バスへ出す。IN のときは出力を切る（D31）",
       "card": "rsel",
-      "lacks": "MUL の結果、IN"
+      "lacks": "MUL の結果、IN",
+      "slot": "RSEL"
     },
     {
       "id": "ZDET",
       "refs": "ZDET",
       "part": "74x521",
       "count": 1,
-      "device": "SN74ALS521",
       "role": "R バスが 0 かを検出する",
       "card": "rsel",
-      "lacks": "Z フラグ、JZ / JNZ"
+      "lacks": "Z フラグ、JZ / JNZ",
+      "slot": "ZDET"
     },
     {
       "id": "IDEC",
@@ -449,10 +451,10 @@
       "refs": "OSC",
       "part": "74x124",
       "count": 1,
-      "device": "SN74S124",
-      "role": "原発振。制御電圧で周波数を変えられる（D42。仕様は照合待ち）",
+      "role": "原発振。制御電圧と SW1 の容量で周波数を変える（D42）",
       "card": "clk",
-      "lacks": "自動実行"
+      "lacks": "自動実行",
+      "slot": "CLK"
     },
     {
       "id": "DIV",
@@ -461,7 +463,8 @@
       "count": 1,
       "role": "分周。タップをジャンパで選ぶ（D42）",
       "card": "clk",
-      "lacks": "速度の選択"
+      "lacks": "速度の選択",
+      "slot": "CLKDIV"
     },
     {
       "id": "DEB",
@@ -471,7 +474,7 @@
       "role": "STEP・RESET のチャタリング除去（RC + シュミット入力）と、AUTO / MANUAL のクロック切り替え",
       "card": "clk",
       "lacks": "手動ステップ、リセット",
-      "note": "ゲートの割り付けはカード設計で確定する"
+      "slot": "STEP"
     },
     {
       "id": "RUNSYNC",
@@ -480,7 +483,8 @@
       "count": 1,
       "role": "RUN / STOP を命令の切れ目（T3 の終わり）でだけ切り替える（D40）",
       "card": "clk",
-      "lacks": "命令の途中で止めない停止"
+      "lacks": "命令の途中で止めない停止",
+      "slot": "RUNSYNC"
     },
     {
       "id": "PHASE",
@@ -489,27 +493,28 @@
       "count": 1,
       "role": "2bit ジョンソンカウンタで 1 命令を 4 位相に分ける（D30）",
       "card": "clk",
-      "lacks": "書き込みと更新のタイミング"
+      "lacks": "書き込みと更新のタイミング",
+      "slot": "PHASE"
     },
     {
       "id": "PHHOLD",
       "refs": "PH-HOLD",
       "part": "74x157",
       "count": 1,
-      "role": "停止中の T0 保持と命令境界での RUN 切替（2026-12-17 承認）。PHASE の D 入力と RUNSYNC の J・K_n を共通の EN で選ぶ案",
+      "role": "EN で位相 D1・D2 と RUN の J・K_n を選択。停止中は T0 に固定",
       "card": "clk",
       "lacks": "停止中の位相保持",
-      "note": "ピン番号は一次資料で未照合。推測で埋めない"
+      "slot": "PHHOLD"
     },
     {
       "id": "PHDEC",
       "refs": "PHDEC",
       "part": "74x139",
       "count": 1,
-      "role": "位相 Q1・Q2 を T0〜T3 に展開する（制御用）",
+      "role": "Q1・Q2 を位相に展開し、もう片側で EN = NAND(T3_n, RUN) を作る",
       "card": "clk",
       "lacks": "書き込み・更新ストローブ",
-      "note": "もう片側を EN = NAND(T3_n, RUN) の生成に使う案。実装と遅延は clk の設計で確認する"
+      "slot": "PHDEC"
     },
     {
       "id": "PMA",
@@ -588,11 +593,11 @@
       "refs": "LED-R",
       "part": "74x760",
       "count": 1,
-      "role": "LED の駆動。信号の負荷を増やさないよう、LED はバッファを介して点ける",
+      "role": "黄 LED 8 灯を非反転 OC で駆動。R の各ビットが L で点灯",
       "card": "rsel",
       "lacks": "そのカードの LED 表示",
       "kind": "led_driver",
-      "note": "型番の振り分けはカード設計で決める（D36）"
+      "device": "SN74ALS760N"
     },
     {
       "id": "LEDCTL",
@@ -621,11 +626,11 @@
       "refs": "LED-PH",
       "part": "74x05",
       "count": 1,
-      "role": "位相 LED（アノード共通）の駆動。Q1 が H で赤、Q2 が H で緑のカソードを引く（D29）",
+      "role": "赤と緑を反転 OC で駆動。分周信号とモードも反転し HC 入力へ渡す",
       "card": "clk",
-      "lacks": "位相表示",
+      "lacks": "位相表示と自動クロック",
       "kind": "led_driver",
-      "note": "型番の振り分けはカード設計で決める（D36）。オープンコレクタの反転なら他の型番でもよい"
+      "device": "SN74ALS05AN"
     },
     {
       "id": "KSOSC",
@@ -763,13 +768,13 @@
     {
       "id": "CSW",
       "external": true,
-      "label": "スイッチ（AUTO/MANUAL・STEP・RESET）と速度のボリューム・ジャンパ",
+      "label": "AUTO/MANUAL・STEP・RESET と速度のボリューム",
       "board": "main"
     },
     {
       "id": "PHLED",
       "external": true,
-      "label": "位相表示 LED（フルカラー）",
+      "label": "clk 上の位相表示 LED（共通陽極）",
       "board": "main"
     },
     {
@@ -1038,7 +1043,7 @@
       "fig": "data",
       "scope": "カード間",
       "deadline": "T3 終端。ACC 書込時は U1 の ACK↑ 10 ns 前までに確定、ACK↑ まで保持",
-      "desc": "A へ書き戻す値。IN のときは入力ポートが駆動。どこも駆動しないときはプルアップで FF。ACC の条件は acc 設計資料 6 章。ZDET 経由の期限は別途評価",
+      "desc": "A へ書き戻す値。IN のときは入力ポートが駆動。どこも駆動しないときはrsel の 2.2 kΩ プルアップで FF。ACC の条件は acc 設計資料 6 章。ZDET 経由の期限は別途評価",
       "shared": "3state"
     },
     {
@@ -1134,7 +1139,7 @@
       "fig": "ctrl",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "位相の展開（PHDEC の制御用の片側）。T0_n は入力ポートの読み出し許可、T2_n は書き込み、T3_n は更新に使う"
+      "desc": "位相の展開（PHDEC の制御用の片側）。T0_n は入力ポートの読み出し許可、T2_n は書き込み、T3_n は更新に使う。T3_n は PHDEC の 2A にも戻す"
     },
     {
       "name": "M",
@@ -1521,12 +1526,23 @@
         "CSW"
       ],
       "to": [
-        "DEB"
+        {
+          "block": "DEB",
+          "label": "MAN / STEP_SW / RESET_SW"
+        },
+        {
+          "block": "OSC",
+          "label": "FREQ"
+        },
+        {
+          "block": "LEDPH",
+          "label": "MAN"
+        }
       ],
       "fig": "clock",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "AUTO/MANUAL・STEP・RESET の接点と速度のボリューム"
+      "desc": "MAN は開放で手動、GND で自動。STEP_SW・RESET_SW は押下で VCC。FREQ は速度電圧"
     },
     {
       "name": "OSC_OUT",
@@ -1551,12 +1567,27 @@
         "DIV"
       ],
       "to": [
-        "DEB"
+        "LEDPH"
       ],
       "fig": "clock",
       "scope": "カード内",
       "deadline": "—",
       "desc": "ジャンパで選んだ分周出力"
+    },
+    {
+      "name": "DIV_I / AUTO",
+      "width": 2,
+      "polarity": "反転",
+      "from": [
+        "LEDPH"
+      ],
+      "to": [
+        "DEB"
+      ],
+      "fig": "clock",
+      "scope": "カード内",
+      "deadline": "—",
+      "desc": "DIV_OUT と MAN を反転。OC のプルアップで HC 入力の H を確保"
     },
     {
       "name": "CK4",
@@ -1572,7 +1603,7 @@
       "fig": "clock",
       "scope": "カード内",
       "deadline": "—",
-      "desc": "位相カウンタのクロック。AUTO は分周出力、MANUAL は STEP の 1 押しで 1 位相（D29）"
+      "desc": "AUTO は DIV_OUT の下降、MANUAL は STEP 押下で 1 位相。停止中の最初の縁は RUN の取込のみ"
     },
     {
       "name": "RUN_SW",
@@ -1621,7 +1652,7 @@
       "fig": "clock",
       "scope": "カード内",
       "deadline": "CK4 の立ち上がり前",
-      "desc": "停止中または T3 で H。PHDEC 内で T3_n と RUN の NAND を取る案"
+      "desc": "停止中または T3 で H。PHDEC の 2Y3 が T3_n と RUN の NAND"
     },
     {
       "name": "D1 / D2",
@@ -1682,9 +1713,9 @@
         "PHLED"
       ],
       "fig": "clock",
-      "scope": "カード間",
+      "scope": "カード内",
       "deadline": "—",
-      "desc": "位相 LED のカソード。PH_R_n = NOT Q1、PH_G_n = NOT Q2。T0 消灯、T1 赤、T2 黄（赤 + 緑）、T3 緑"
+      "desc": "位相 LED の抵抗を介した吸込み。PH_R_n = NOT Q1、PH_G_n = NOT Q2。T0 消灯、T1 赤、T2 黄（赤 + 緑）、T3 緑"
     },
     {
       "name": "KROW0..3_n",

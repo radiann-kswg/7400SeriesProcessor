@@ -1,6 +1,6 @@
 {
   "build": "default",
-  "version": "0.2-draft",
+  "version": "0.3-draft",
   "note": "既定構成。slot → 採用カードと実型番（実型番の正本。hw/system.json の slot つきブロックはここから引く）。card が null の役割はカード未作成。device は採用予定の実型番（設計事実として公開する。入手経路などは載せない）。card があるときは、そのカード定義の device と一致させる（scripts/gen_system.py が検査する）。",
   "assignments": [
     {
@@ -63,6 +63,79 @@
         "74x161"
       ],
       "device": "SN74HC161N / SN74F161AN"
+    },
+    {
+      "slot": "RSEL",
+      "card": "rsel",
+      "parts": [
+        "74x257",
+        "74x257"
+      ],
+      "device": "SN74ALS257AN / SN74F257N"
+    },
+    {
+      "slot": "ZDET",
+      "card": "rsel",
+      "parts": [
+        "74x521"
+      ],
+      "device": "SN74ALS521N"
+    },
+    {
+      "slot": "CLK",
+      "card": "clk",
+      "parts": [
+        "74x124"
+      ],
+      "device": "SN74S124N"
+    },
+    {
+      "slot": "CLKDIV",
+      "card": "clk",
+      "parts": [
+        "74x393"
+      ],
+      "device": "SN74LS393N"
+    },
+    {
+      "slot": "STEP",
+      "card": "clk",
+      "parts": [
+        "74x132"
+      ],
+      "device": "SN74HC132N"
+    },
+    {
+      "slot": "RUNSYNC",
+      "card": "clk",
+      "parts": [
+        "74x109"
+      ],
+      "device": "SN74F109N"
+    },
+    {
+      "slot": "PHASE",
+      "card": "clk",
+      "parts": [
+        "74x74"
+      ],
+      "device": "SN74ALS74AN"
+    },
+    {
+      "slot": "PHHOLD",
+      "card": "clk",
+      "parts": [
+        "74x157"
+      ],
+      "device": "SN74F157AN"
+    },
+    {
+      "slot": "PHDEC",
+      "card": "clk",
+      "parts": [
+        "74x139"
+      ],
+      "device": "SN74LS139AN"
     },
     {
       "slot": "NIXIE",

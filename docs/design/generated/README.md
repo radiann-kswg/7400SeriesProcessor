@@ -2,7 +2,7 @@
 
 > `scripts/gen_system.py` による生成物。手で編集せず `hw/system.json` を直して再生成する。
 
-- 正本: `hw/system.json`（版 0.8-draft）。実型番は `hw/builds/default.json` から引く
+- 正本: `hw/system.json`（版 0.9-draft）。実型番は `hw/builds/default.json` から引く
 - 解説: [`../SYSTEM.md`](../SYSTEM.md)
 - 電源: DC ジャック + 5 V の AC アダプタ（D43）。アダプタの容量は全素子の消費電流を照合してから決める。見積もりは docs/design/SYSTEM.md の 6.3〜6.5 節
 
@@ -117,7 +117,7 @@ flowchart LR
   PHDEC["PHDEC<br/>74x139<br/>(clk)"]
   PHHOLD["PH-HOLD<br/>74x157<br/>(clk)"]
   LEDPH["LED-PH<br/>74x05<br/>(clk)"]
-  CSW["スイッチ（AUTO/MANUAL・STEP・RESET）と速度のボリューム・ジャンパ<br/>(本体)"]
+  CSW["AUTO/MANUAL・STEP・RESET と速度のボリューム<br/>(本体)"]
   DEB["DEB<br/>74x132<br/>(clk)"]
   OSC["OSC<br/>74x124<br/>(clk)"]
   DIV["DIV<br/>74x393<br/>(clk)"]
@@ -129,15 +129,18 @@ flowchart LR
   KSDEB["KS-DEB<br/>74x221<br/>(loader)"]
   PC["PC-L / PC-H + PC-B<br/>74x161 x2 + 74x573<br/>(pc)"]
   FLAGS["FLAGS<br/>74x74<br/>(ctrl)"]
-  PHLED["位相表示 LED（フルカラー）<br/>(本体)"]
+  PHLED["clk 上の位相表示 LED（共通陽極）<br/>(本体)"]
 
   PHASE == "Q1 / Q2" ==> PHDEC
   PHASE == "Q1" ==> PHHOLD
   PHASE == "Q1 / Q2" ==> LEDPH
   PHASE -- "Q2_n" --> PHHOLD
-  CSW == "CSWIN" ==> DEB
+  CSW == "MAN / STEP_SW / RESET_SW" ==> DEB
+  CSW == "FREQ" ==> OSC
+  CSW == "MAN" ==> LEDPH
   OSC -- "OSC_OUT" --> DIV
-  DIV -- "DIV_OUT" --> DEB
+  DIV -- "DIV_OUT" --> LEDPH
+  LEDPH == "DIV_I / AUTO" ==> DEB
   DEB -- "CK4 / RST_n" --> PHASE
   DEB -- "CK4 / RST_n" --> RUNSYNC
   LSW -- "RUN_SW" --> PHHOLD
@@ -240,8 +243,8 @@ flowchart LR
 | RAM-B | 74x240 | 1 | SN74LS240N | RAM の反転出力を正論理に戻し、DO バスを駆動する（D33） | `ram` | 本体 | RAM の読み出し | 有 |
 | ACC | 74x374 | 1 | SN74ALS374AN | A レジスタ。A バスを駆動する（D30） | `acc` | 本体 | 演算の左辺と結果の保持 | 有 |
 | BSEL-L / BSEL-H | 74x157 | 2 | SN74AS157N / SN74F157AN | B 入力を即値（IR0..7）と RAM（DO）から選ぶ | `bsel` | 本体 | 即値とメモリの使い分け | 有 |
-| RSEL-L / RSEL-H | 74x257 | 2 |  | 結果を ALU（F）と乗算器（P）から選んで R バスへ出す。IN のときは出力を切る（D31） | `rsel` | 本体 | MUL の結果、IN | 有 |
-| ZDET | 74x521 | 1 | SN74ALS521 | R バスが 0 かを検出する | `rsel` | 本体 | Z フラグ、JZ / JNZ | 無 |
+| RSEL-L / RSEL-H | 74x257 | 2 | SN74ALS257AN / SN74F257N | 結果を ALU（F）と乗算器（P）から選んで R バスへ出す。IN のときは出力を切る（D31） | `rsel` | 本体 | MUL の結果、IN | 有 |
+| ZDET | 74x521 | 1 | SN74ALS521N | R バスが 0 かを検出する | `rsel` | 本体 | Z フラグ、JZ / JNZ | 有 |
 | IDEC | 74x154 | 1 | CD74HC154 | OP を 16 本の L アクティブ信号に展開する | `ctrl` | 本体 | 全命令の制御 | 無 |
 | CSEL | 74x151 | 1 |  | 命令群ごとに ALU の桁上げ入力（なし／あり／C フラグ）を選ぶ | `ctrl` | 本体 | SUB・INC・ADC・SBC・CMP | 有 |
 | FLAGS | 74x74 | 1 |  | C フラグと Z フラグ | `ctrl` | 本体 | 条件分岐、多倍長演算 | 有 |
@@ -249,13 +252,13 @@ flowchart LR
 | GLUE | 74x00 / 74x11 / 74x30 / 74x32 | 6 |  | 制御信号の合成と、書き込み・更新ストローブ（内訳は74x00×2、74x11×1、74x30×1、74x32×2。更新ストローブ4本（ACK・CCK・ZCK・PCK）は同じ74x32に入れて遅延を揃える（2026-12-17承認）） | `ctrl` | 本体 | 各制御信号 | 有 |
 | PC-L / PC-H | 74x161 | 2 | SN74HC161N / SN74F161AN | プログラムカウンタ 8bit（計数・ロード・クリア） | `pc` | 本体 | 命令の順次実行と分岐 | 有 |
 | PC-B | 74x573 | 1 | CD74ACT573E | 常時透過。下位データの TTL → HC 変換と制御・クロックの分配 | `pc` | 本体 | 下位の HC 入力の H レベル保証と両段の共通クロック | 有 |
-| OSC | 74x124 | 1 | SN74S124 | 原発振。制御電圧で周波数を変えられる（D42。仕様は照合待ち） | `clk` | 本体 | 自動実行 | 無 |
-| DIV | 74x393 | 1 |  | 分周。タップをジャンパで選ぶ（D42） | `clk` | 本体 | 速度の選択 | 有 |
-| DEB | 74x132 | 1 |  | STEP・RESET のチャタリング除去（RC + シュミット入力）と、AUTO / MANUAL のクロック切り替え（ゲートの割り付けはカード設計で確定する） | `clk` | 本体 | 手動ステップ、リセット | 有 |
-| RUNSYNC | 74x109 | 1 |  | RUN / STOP を命令の切れ目（T3 の終わり）でだけ切り替える（D40） | `clk` | 本体 | 命令の途中で止めない停止 | 有 |
-| PHASE | 74x74 | 1 |  | 2bit ジョンソンカウンタで 1 命令を 4 位相に分ける（D30） | `clk` | 本体 | 書き込みと更新のタイミング | 有 |
-| PH-HOLD | 74x157 | 1 |  | 停止中の T0 保持と命令境界での RUN 切替（2026-12-17 承認）。PHASE の D 入力と RUNSYNC の J・K_n を共通の EN で選ぶ案（ピン番号は一次資料で未照合。推測で埋めない） | `clk` | 本体 | 停止中の位相保持 | 有 |
-| PHDEC | 74x139 | 1 |  | 位相 Q1・Q2 を T0〜T3 に展開する（制御用）（もう片側を EN = NAND(T3_n, RUN) の生成に使う案。実装と遅延は clk の設計で確認する） | `clk` | 本体 | 書き込み・更新ストローブ | 有 |
+| OSC | 74x124 | 1 | SN74S124N | 原発振。制御電圧と SW1 の容量で周波数を変える（D42） | `clk` | 本体 | 自動実行 | 有 |
+| DIV | 74x393 | 1 | SN74LS393N | 分周。タップをジャンパで選ぶ（D42） | `clk` | 本体 | 速度の選択 | 有 |
+| DEB | 74x132 | 1 | SN74HC132N | STEP・RESET のチャタリング除去（RC + シュミット入力）と、AUTO / MANUAL のクロック切り替え | `clk` | 本体 | 手動ステップ、リセット | 有 |
+| RUNSYNC | 74x109 | 1 | SN74F109N | RUN / STOP を命令の切れ目（T3 の終わり）でだけ切り替える（D40） | `clk` | 本体 | 命令の途中で止めない停止 | 有 |
+| PHASE | 74x74 | 1 | SN74ALS74AN | 2bit ジョンソンカウンタで 1 命令を 4 位相に分ける（D30） | `clk` | 本体 | 書き込みと更新のタイミング | 有 |
+| PH-HOLD | 74x157 | 1 | SN74F157AN | EN で位相 D1・D2 と RUN の J・K_n を選択。停止中は T0 に固定 | `clk` | 本体 | 停止中の位相保持 | 有 |
+| PHDEC | 74x139 | 1 | SN74LS139AN | Q1・Q2 を位相に展開し、もう片側で EN = NAND(T3_n, RUN) を作る | `clk` | 本体 | 書き込み・更新ストローブ | 有 |
 | PM-A | 74x157 | 2 |  | プログラムメモリの番地を PC（実行中）とローダ（停止中）で切り替える | `pmem` | 本体 | プログラムの書き込み | 有 |
 | PM-M | SRAM | 2 |  | 16bit × 256 語のプログラム記憶。電池バックアップ（D24・D37）（74 以外（D8）。候補は hw/parts_non74.json） | `pmem` | 本体 | プログラムの保持 | — |
 | PM-B | 74x244 | 2 |  | 命令語を IR バスへ駆動する（FN 線は 74S181 2 個分の負荷） | `pmem` | 本体 | 命令の供給 | 有 |
@@ -263,10 +266,10 @@ flowchart LR
 | LED-IR | 74x240 | 2 |  | LED の駆動。信号の負荷を増やさないよう、LED はバッファを介して点ける（型番の振り分けはカード設計で決める（D36）） | `pmem` | 本体 | そのカードの LED 表示 | 有 |
 | LED-A | 74x240 | 1 | SN74ALS240AN | LED の駆動。信号の負荷を増やさないよう、LED はバッファを介して点ける | `acc` | 本体 | そのカードの LED 表示 | 有 |
 | LED-B | 74x244 | 1 | SN74ALS244CN | LED の駆動。信号の負荷を増やさないよう、LED はバッファを介して点ける | `bsel` | 本体 | そのカードの LED 表示 | 有 |
-| LED-R | 74x760 | 1 |  | LED の駆動。信号の負荷を増やさないよう、LED はバッファを介して点ける（型番の振り分けはカード設計で決める（D36）） | `rsel` | 本体 | そのカードの LED 表示 | 無 |
+| LED-R | 74x760 | 1 | SN74ALS760N | 黄 LED 8 灯を非反転 OC で駆動。R の各ビットが L で点灯 | `rsel` | 本体 | そのカードの LED 表示 | 有 |
 | LED-CTL | 74x241 | 1 |  | LED の駆動。信号の負荷を増やさないよう、LED はバッファを介して点ける（型番の振り分けはカード設計で決める（D36）） | `ctrl` | 本体 | そのカードの LED 表示 | 有 |
-| LED-FLG | 74x05 | 1 |  | LED の駆動。信号の負荷を増やさないよう、LED はバッファを介して点ける（型番の振り分けはカード設計で決める（D36）） | `ctrl` | 本体 | そのカードの LED 表示 | 無 |
-| LED-PH | 74x05 | 1 |  | 位相 LED（アノード共通）の駆動。Q1 が H で赤、Q2 が H で緑のカソードを引く（D29）（型番の振り分けはカード設計で決める（D36）。オープンコレクタの反転なら他の型番でもよい） | `clk` | 本体 | 位相表示 | 無 |
+| LED-FLG | 74x05 | 1 |  | LED の駆動。信号の負荷を増やさないよう、LED はバッファを介して点ける（型番の振り分けはカード設計で決める（D36）） | `ctrl` | 本体 | そのカードの LED 表示 | 有 |
+| LED-PH | 74x05 | 1 | SN74ALS05AN | 赤と緑を反転 OC で駆動。分周信号とモードも反転し HC 入力へ渡す | `clk` | 本体 | 位相表示と自動クロック | 有 |
 | KS-OSC | 74x14 | 1 |  | キー走査の発振と、機能キー 4 個のチャタリング除去（RC + シュミット入力） | `loader` | ローダ基板 | キー入力 | 有 |
 | KS-CNT | 74x93 | 1 |  | キー走査の計数器。キーが見つかると止まり、値がキーの番号になる | `loader` | ローダ基板 | キー入力 | 有 |
 | KS-ROW | 74x156 | 1 |  | 走査する行を選ぶ（オープンコレクタ出力なので、2 つ同時に押しても出力どうしがぶつからない） | `loader` | ローダ基板 | キー入力 | 有 |
@@ -280,7 +283,7 @@ flowchart LR
 | OUTPORT | 74x574 | 1 | SN74ABT574A | 出力ポート 0。OUT 命令の A を保持し、LED を直接点ける（io 基板の出力ポートの位置。実装は hw/cards/reg8_574（D30）） | `io` | io 基板 | OUT 命令 | 有 |
 | INPORT | 74x244 | 1 |  | 入力ポート 0。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31） | `io` | io 基板 | IN 命令 | 有 |
 
-74 シリーズは 64 個（本体 47 個、ローダ基板 13 個、io 基板 4 個）、汎用型番で 41 種。pinspec の無い型番: 74x05、74x124、74x154、74x193、74x221、74x245、74x521、74x760。
+74 シリーズは 64 個（本体 47 個、ローダ基板 13 個、io 基板 4 個）、汎用型番で 41 種。pinspec の無い型番: 74x154、74x193、74x221、74x245。
 
 ## 基板とカード
 
@@ -311,7 +314,7 @@ flowchart LR
 |---|---|---:|---|---|---|
 | `acc` | `A0..7` | 8 | 黄 | LED-A（74x240） |  |
 | `bsel` | `B0..7` | 8 | 黄 | LED-B（74x244） |  |
-| `rsel` | `R0..7` | 8 | 黄 | LED-R（74x760） |  |
+| `rsel` | `R0..7` | 8 | 黄 | LED-R（74x760） | 各ビットが L で点灯（非反転 OC） |
 | `ctrl` | `M`、`CN_n`、`SEL_MUL`、`IN`、`WR_n`、`A_LD / C_LD / Z_LD` | 8 | 赤 | LED-CTL（74x241） |  |
 | `ctrl` | `C`、`Z`、`RUN`、`PC_EN` | 4 | 緑 | LED-FLG（74x05） | C・Z・実行中（RUN）・停止（HLT。PC_EN が L のとき点灯） |
 | `clk` | `Q1 / Q2` | 1 | フルカラー | LED-PH（74x05） | 赤 = Q1、緑 = Q2、青は使わない。T0 消灯・T1 赤・T2 黄（赤 + 緑）・T3 緑（D29） |
@@ -364,13 +367,13 @@ LED は合計 85 個（フルカラーは 1 個と数える）。
 | `B0..7` | 8 | 正 | BSEL-L / BSEL-H | ALU-L / ALU-H、MUL-H（B0..3）、MUL-L（B0..3） | カード間 | T3 の終わり | 演算の右辺 |
 | `F0..7` | 8 | 正 | ALU-L / ALU-H | RSEL-L / RSEL-H | カード間 | T3 の終わり | ALU の結果 |
 | `P0..7` | 8 | 正・プルアップつき | MUL-H、MUL-L | RSEL-L / RSEL-H | カード間 | T3 の終わり | A0..3 × B0..3（上位 4bit は MUL-H、下位 4bit は MUL-L） |
-| `R0..7` | 8 | 正・3 ステート | RSEL-L / RSEL-H、INPORT | ACC、ZDET | カード間 | T3 終端。ACC 書込時は U1 の ACK↑ 10 ns 前までに確定、ACK↑ まで保持 | A へ書き戻す値。IN のときは入力ポートが駆動。どこも駆動しないときはプルアップで FF。ACC の条件は acc 設計資料 6 章。ZDET 経由の期限は別途評価 |
+| `R0..7` | 8 | 正・3 ステート | RSEL-L / RSEL-H、INPORT | ACC、ZDET | カード間 | T3 終端。ACC 書込時は U1 の ACK↑ 10 ns 前までに確定、ACK↑ まで保持 | A へ書き戻す値。IN のときは入力ポートが駆動。どこも駆動しないときはrsel の 2.2 kΩ プルアップで FF。ACC の条件は acc 設計資料 6 章。ZDET 経由の期限は別途評価 |
 | `P_n / G_n` | 2 | 負 | ALU-L / ALU-H | CLA | カード内 | T3 の終わり | 下位スライスの桁上げ伝搬・生成 |
 | `CNH_n` | 1 | 負 | CLA | ALU-L / ALU-H | カード内 | T3 の終わり | 上位スライスへの桁上げ（CLA の Cn+x） |
 | `Y0_n..Y15_n` | 16 | 負 | IDEC | GLUE | カード内 | T2 の初め | OP = k のとき Yk_n だけ L |
 | `Q1 / Q2` | 2 | 正 | PHASE | PHDEC、PH-HOLD（Q1）、LED-PH | カード内 | — | 位相カウンタ。T0 = 00、T1 = 10、T2 = 11、T3 = 01。PH-HOLD は反転出力 Q2_n と Q1 から次の位相を作る。LED-PH が位相 LED の赤（Q1）と緑（Q2）を点ける |
 | `Q2_n` | 1 | 負 | PHASE | PH-HOLD | カード内 | CK4 の立ち上がり前 | Q2 の反転出力。次の Q1 の候補 |
-| `T0_n / T2_n / T3_n` | 3 | 負 | PHDEC | GLUE | カード間 | — | 位相の展開（PHDEC の制御用の片側）。T0_n は入力ポートの読み出し許可、T2_n は書き込み、T3_n は更新に使う |
+| `T0_n / T2_n / T3_n` | 3 | 負 | PHDEC | GLUE | カード間 | — | 位相の展開（PHDEC の制御用の片側）。T0_n は入力ポートの読み出し許可、T2_n は書き込み、T3_n は更新に使う。T3_n は PHDEC の 2A にも戻す |
 | `M` | 1 | 正（H で論理演算） | GLUE | ALU-L / ALU-H | カード間 | T3 の終わり | 74x181 のモード |
 | `CN_n` | 1 | 負（L で桁上げあり） | CSEL | ALU-L / ALU-H、CLA | カード間 | T3 の終わり | ALU の桁上げ入力 |
 | `COUT_n` | 1 | 負 | ALU-L / ALU-H | FLAGS | カード間 | T3 の終わり | 桁上げ出力（上位スライスの Cn+4） |
@@ -396,17 +399,18 @@ LED は合計 85 個（フルカラーは 1 個と数える）。
 | `LD_I_n` | 1 | 負 | PC-B | PC-L / PC-H | カード内 | T3 の終わり | 同期ロード |
 | `EN_I` | 1 | 正 | PC-B | PC-L / PC-H | カード内 | T3 の終わり | 両段の ENP。上位 ENT は下位の RCO |
 | `EXTC5..7` | 3 | 正 | 外部条件（予約。未接続時は偽） | COND | カード間 | T3 の終わり | JP の FN = 5〜7 用の外部条件（予約。D32）。プルダウンは本体（ctrl カードの COND の入力）に置き、io 基板が無いときも L で分岐しない |
-| `CSWIN` | 4 | — | スイッチ（AUTO/MANUAL・STEP・RESET）と速度のボリューム・ジャンパ | DEB | カード間 | — | AUTO/MANUAL・STEP・RESET の接点と速度のボリューム |
+| `CSWIN` | 4 | — | AUTO/MANUAL・STEP・RESET と速度のボリューム | DEB（MAN / STEP_SW / RESET_SW）、OSC（FREQ）、LED-PH（MAN） | カード間 | — | MAN は開放で手動、GND で自動。STEP_SW・RESET_SW は押下で VCC。FREQ は速度電圧 |
 | `OSC_OUT` | 1 | — | OSC | DIV | カード内 | — | 原発振 |
-| `DIV_OUT` | 1 | — | DIV | DEB | カード内 | — | ジャンパで選んだ分周出力 |
-| `CK4` | 1 | 立ち上がりで位相が進む | DEB | PHASE、RUNSYNC | カード内 | — | 位相カウンタのクロック。AUTO は分周出力、MANUAL は STEP の 1 押しで 1 位相（D29） |
+| `DIV_OUT` | 1 | — | DIV | LED-PH | カード内 | — | ジャンパで選んだ分周出力 |
+| `DIV_I / AUTO` | 2 | 反転 | LED-PH | DEB | カード内 | — | DIV_OUT と MAN を反転。OC のプルアップで HC 入力の H を確保 |
+| `CK4` | 1 | 立ち上がりで位相が進む | DEB | PHASE、RUNSYNC | カード内 | — | AUTO は DIV_OUT の下降、MANUAL は STEP 押下で 1 位相。停止中の最初の縁は RUN の取込のみ |
 | `RUN_SW` | 1 | 正 | スイッチ（RUN/STOP・WRITE/READ） | PH-HOLD | カード間 | — | RUN/STOP スイッチの状態 |
 | `RUN` | 1 | 正 | RUNSYNC | PHDEC、PM-A、LGLUE、KS-OSC、KS-DEB | カード間 | — | H で実行。命令の切れ目でだけ変わる。L の間は位相が T0 に留まり、番地はローダ側になり、ローダの操作（キーの取り込み・番地の操作・書き込み）を受け付ける |
-| `EN` | 1 | 正 | PHDEC | PH-HOLD | カード内 | CK4 の立ち上がり前 | 停止中または T3 で H。PHDEC 内で T3_n と RUN の NAND を取る案 |
+| `EN` | 1 | 正 | PHDEC | PH-HOLD | カード内 | CK4 の立ち上がり前 | 停止中または T3 で H。PHDEC の 2Y3 が T3_n と RUN の NAND |
 | `D1 / D2` | 2 | 各線は説明参照 | PH-HOLD | PHASE | カード内 | CK4 の立ち上がり前 | EN=L で Q2_n と Q1、H で 00。T3 の次も停止中も T0 |
 | `J / K_n` | 2 | 各線は説明参照 | PH-HOLD | RUNSYNC | カード内 | CK4 の立ち上がり前 | EN=L で 0 と 1（保持）、H で両方に RUN_SW を渡す |
 | `RST_n` | 1 | 負 | DEB | PC-B、FLAGS、PHASE、RUNSYNC | カード間 | — | リセット。PC = 0、C = 0、Z = 0、位相 = T0、RUN = 停止（D34）。解除後の最初の CK4 で RUN/STOP スイッチの状態を取り込む |
-| `PH_R_n / PH_G_n` | 2 | 負 | LED-PH | 位相表示 LED（フルカラー） | カード間 | — | 位相 LED のカソード。PH_R_n = NOT Q1、PH_G_n = NOT Q2。T0 消灯、T1 赤、T2 黄（赤 + 緑）、T3 緑 |
+| `PH_R_n / PH_G_n` | 2 | 負 | LED-PH | clk 上の位相表示 LED（共通陽極） | カード内 | — | 位相 LED の抵抗を介した吸込み。PH_R_n = NOT Q1、PH_G_n = NOT Q2。T0 消灯、T1 赤、T2 黄（赤 + 緑）、T3 緑 |
 | `KROW0..3_n` | 4 | 負・オープンコレクタ | KS-ROW | 16 進キー（4 × 4 行列） | カード間 | — | 走査中の行だけ L |
 | `KCOL0..3_n` | 4 | 負・プルアップつき | 16 進キー（4 × 4 行列） | KS-COL | カード間 | — | 押されたキーの列が L |
 | `KSCLK` | 1 | — | KS-OSC | KS-CNT、KS-DEB | カード内 | — | 走査のクロック |

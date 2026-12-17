@@ -13,6 +13,8 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | mul カード設計資料 | [`mul.json`](mul.json) | mul カードの `DESIGN.md`、回路図、配線表 |
 | ram カード設計資料 | [`ram.json`](ram.json) | ram カードの `DESIGN.md`、回路図、配線表 |
 | acc カード設計資料 | [`acc.json`](acc.json) | A レジスタと黄 LED の `DESIGN.md`、回路図、配線表 |
+| rsel カード設計資料 | [`rsel.json`](rsel.json) | F・P 選択と外部入力、ゼロ検出、黄 LED、回路図、配線表、検証式 |
+| clk カード設計資料 | [`clk.json`](clk.json) | 発振と分周、位相保持、命令境界の停止、回路図、配線表、検証式 |
 | bsel カード設計資料 | [`bsel.json`](bsel.json) | 即値と RAM の選択、黄 LED、回路図、配線表、選択の検証式 |
 | pc カード設計資料 | [`pc.json`](pc.json) | 番地の計数・分岐・停止、回路図、配線表、桁上がりの検証式 |
 | reg8_574 カード設計資料 | [`reg8_574.json`](reg8_574.json) | reg8_574 カードの清書図、回路図、配線表（`DESIGN.md` は未作成） |

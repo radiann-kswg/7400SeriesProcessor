@@ -2,7 +2,7 @@
 
 [リポジトリの概要](../README.md) · [デモを動かす](../README.md#まず試す) · [回路図の生成](../hw/README.md) · [試験の再現](../sim/README.md) · [PDF の構成](handouts/README.md)
 
-**2026-12-16 時点。** 7400sCCP8 はカードの詳細設計中。7400sCCP16 は 8 のロジック番号を受け継いで種類を増やす。初版の要件と、現在動く比較モデル v0.1 を分けて読む。両機とも基板製作と実機試験は未実施。
+**2026-12-17 時点。** 7400sCCP8 はカードの詳細設計中。7400sCCP16 は 8 のロジック番号を受け継いで種類を増やす。初版の要件と、現在動く比較モデル v0.1 を分けて読む。両機とも基板製作と実機試験は未実施。
 
 ## 両機の現在地
 
@@ -25,7 +25,7 @@
 
 ### カード別の資料
 
-[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚のうち、次の 6 枚が `draft`。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
+[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚のうち、次の 8 枚が `draft`。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
 
 | カード | 役割と設計理由 | ピンと回路図 | 検証記録 |
 |---|---|---|---|
@@ -35,8 +35,10 @@
 | [acc](../hw/cards/acc/card.json) | [A の取り込みと LED](../hw/cards/acc/DESIGN.md) | [配線表](../hw/cards/acc/WIRING.md)・[SVG](../hw/cards/acc/svg/acc.svg)・[KiCad](../hw/cards/acc/acc.kicad_sch) | [端子と回路の照合](../work-in-progress/2026-12-15_acc_review.md) |
 | [bsel](../hw/cards/bsel/card.json) | [B 入力の選択と黄 LED](../hw/cards/bsel/DESIGN.md) | [配線表](../hw/cards/bsel/WIRING.md)・[SVG](../hw/cards/bsel/svg/bsel.svg)・[KiCad](../hw/cards/bsel/bsel.kicad_sch) | [全入力と演算器への接続](../work-in-progress/2026-12-17_bsel_card.md) |
 | [pc](../hw/cards/pc/card.json) | [計数・分岐・保持](../hw/cards/pc/DESIGN.md) | [配線表](../hw/cards/pc/WIRING.md)・[SVG](../hw/cards/pc/svg/pc.svg)・[KiCad](../hw/cards/pc/pc.kicad_sch) | [PC 単体と CPU 接続](../work-in-progress/2026-12-16_pc_card.md) |
+| [rsel](../hw/cards/rsel/card.json) | [結果選択・ゼロ検出・黄 LED](../hw/cards/rsel/DESIGN.md) | [配線表](../hw/cards/rsel/WIRING.md)・[SVG](../hw/cards/rsel/svg/rsel.svg)・[KiCad](../hw/cards/rsel/rsel.kicad_sch) | [外部入力と書き戻し](../work-in-progress/2026-12-17_rsel_clk.md) |
+| [clk](../hw/cards/clk/card.json) | [速度・位相・停止と再開](../hw/cards/clk/DESIGN.md) | [配線表](../hw/cards/clk/WIRING.md)・[SVG](../hw/cards/clk/svg/clk.svg)・[KiCad](../hw/cards/clk/clk.kicad_sch) | [分周と命令境界](../work-in-progress/2026-12-17_rsel_clk.md) |
 
-残る 4 枚は `rsel`（結果選択・ゼロ検出）、`ctrl`（制御・フラグ）、`clk`（クロック・位相）、`pmem`（プログラムメモリ）。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。論理モデルで動く部分もカードごとの配線は未作成。
+残る 2 枚は `ctrl`（制御・フラグ）と `pmem`（プログラムメモリ）。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。両カードとも論理モデルはあるが、カードごとの配線は未作成。
 
 [reg8_574](../hw/cards/reg8_574/card.json) は io 基板の出力ポートに使う実証カード（D30、`draft`）。core とは別に数える。[配線表](../hw/cards/reg8_574/WIRING.md)・[SVG](../hw/cards/reg8_574/svg/reg8_574.svg)・[KiCad](../hw/cards/reg8_574/reg8_574.kicad_sch) があり、設計解説は未作成。
 
