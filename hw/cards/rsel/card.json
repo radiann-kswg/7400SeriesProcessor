@@ -1,0 +1,360 @@
+{
+  "card": "rsel",
+  "title": "結果選択、R バスの解放とゼロ検出",
+  "roles": [
+    "RSEL",
+    "ZDET"
+  ],
+  "status": "draft",
+  "notes": [
+    "DIP ソケット。IN=H で両 257 が解放。黄 LED は 0 で点灯。",
+    "RN1 は R バス用。RN2 は LED の電流制限、RN3 は消灯時の漏れ対策。"
+  ],
+  "nets": {
+    "F0..7": "ALU の出力",
+    "P0..7": "乗算器の積",
+    "R0..7": "ACC と比較器へ。IN では外部が駆動",
+    "SEL_MUL": "H で P、L で F",
+    "IN": "H で上下を解放",
+    "ZERO_n": "全 8 bit が 0 なら L",
+    "RA0..7": "黄 LED の陽極",
+    "RK0..7": "黄 LED の陰極。L 点灯"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "暫定 40 極。VCC 2 本、GND 11 本",
+    "signals": [
+      "VCC",
+      "GND",
+      "F0",
+      "F1",
+      "F2",
+      "F3",
+      "GND",
+      "F4",
+      "F5",
+      "F6",
+      "F7",
+      "GND",
+      "SEL_MUL",
+      "GND",
+      "P0",
+      "P1",
+      "P2",
+      "P3",
+      "GND",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "GND",
+      "IN",
+      "GND",
+      "R0",
+      "R1",
+      "R2",
+      "R3",
+      "GND",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "GND",
+      "ZERO_n",
+      "GND",
+      "GND",
+      "VCC"
+    ]
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x257",
+      "device": "SN74ALS257AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als257a.pdf",
+      "role": "RSEL-L　下位 4 bit",
+      "pins": {
+        "1": "SEL_MUL",
+        "2": "F0",
+        "3": "P0",
+        "4": "R0",
+        "5": "F1",
+        "6": "P1",
+        "7": "R1",
+        "8": "GND",
+        "9": "R2",
+        "10": "P2",
+        "11": "F2",
+        "12": "R3",
+        "13": "P3",
+        "14": "F3",
+        "15": "IN",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U2",
+      "part": "74x257",
+      "device": "SN74F257N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74f257.pdf",
+      "role": "RSEL-H　上位 4 bit",
+      "pins": {
+        "1": "SEL_MUL",
+        "2": "F4",
+        "3": "P4",
+        "4": "R4",
+        "5": "F5",
+        "6": "P5",
+        "7": "R5",
+        "8": "GND",
+        "9": "R6",
+        "10": "P6",
+        "11": "F6",
+        "12": "R7",
+        "13": "P7",
+        "14": "F7",
+        "15": "IN",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U3",
+      "part": "74x521",
+      "device": "SN74ALS521N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als521.pdf",
+      "role": "ZDET　R と 00h を比較",
+      "pins": {
+        "1": "GND",
+        "2": "R0",
+        "3": "GND",
+        "4": "R1",
+        "5": "GND",
+        "6": "R2",
+        "7": "GND",
+        "8": "R3",
+        "9": "GND",
+        "10": "GND",
+        "11": "R4",
+        "12": "GND",
+        "13": "R5",
+        "14": "GND",
+        "15": "R6",
+        "16": "GND",
+        "17": "R7",
+        "18": "GND",
+        "19": "ZERO_n",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "U4",
+      "part": "74x760",
+      "device": "SN74ALS760N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als760.pdf",
+      "role": "LED-R　非反転、L で吸込み",
+      "pins": {
+        "1": "GND",
+        "2": "R0",
+        "3": "RK7",
+        "4": "R1",
+        "5": "RK6",
+        "6": "R2",
+        "7": "RK5",
+        "8": "R3",
+        "9": "RK4",
+        "10": "GND",
+        "11": "R4",
+        "12": "RK3",
+        "13": "R5",
+        "14": "RK2",
+        "15": "R6",
+        "16": "RK1",
+        "17": "R7",
+        "18": "RK0",
+        "19": "GND",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C3",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U4 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C5",
+      "kind": "CP",
+      "value": "47u/16V",
+      "role": "電源入口",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "RN1",
+      "kind": "RN",
+      "value": "2.2kx8",
+      "role": "無駆動時は FFh",
+      "pins": {
+        "1": "VCC",
+        "2": "R0",
+        "3": "R1",
+        "4": "R2",
+        "5": "R3",
+        "6": "R4",
+        "7": "R5",
+        "8": "R6",
+        "9": "R7"
+      }
+    },
+    {
+      "ref": "RN2",
+      "kind": "RN",
+      "value": "1.3kx8",
+      "role": "黄 LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "RA0",
+        "3": "RA1",
+        "4": "RA2",
+        "5": "RA3",
+        "6": "RA4",
+        "7": "RA5",
+        "8": "RA6",
+        "9": "RA7"
+      }
+    },
+    {
+      "ref": "RN3",
+      "kind": "RN",
+      "value": "10kx8",
+      "role": "消灯時の漏れ対策",
+      "pins": {
+        "1": "VCC",
+        "2": "RK0",
+        "3": "RK1",
+        "4": "RK2",
+        "5": "RK3",
+        "6": "RK4",
+        "7": "RK5",
+        "8": "RK6",
+        "9": "RK7"
+      }
+    },
+    {
+      "ref": "D1",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "R0 が L で点灯",
+      "pins": {
+        "1": "RK0",
+        "2": "RA0"
+      }
+    },
+    {
+      "ref": "D2",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "R1 が L で点灯",
+      "pins": {
+        "1": "RK1",
+        "2": "RA1"
+      }
+    },
+    {
+      "ref": "D3",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "R2 が L で点灯",
+      "pins": {
+        "1": "RK2",
+        "2": "RA2"
+      }
+    },
+    {
+      "ref": "D4",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "R3 が L で点灯",
+      "pins": {
+        "1": "RK3",
+        "2": "RA3"
+      }
+    },
+    {
+      "ref": "D5",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "R4 が L で点灯",
+      "pins": {
+        "1": "RK4",
+        "2": "RA4"
+      }
+    },
+    {
+      "ref": "D6",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "R5 が L で点灯",
+      "pins": {
+        "1": "RK5",
+        "2": "RA5"
+      }
+    },
+    {
+      "ref": "D7",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "R6 が L で点灯",
+      "pins": {
+        "1": "RK6",
+        "2": "RA6"
+      }
+    },
+    {
+      "ref": "D8",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "R7 が L で点灯",
+      "pins": {
+        "1": "RK7",
+        "2": "RA7"
+      }
+    }
+  ]
+}
