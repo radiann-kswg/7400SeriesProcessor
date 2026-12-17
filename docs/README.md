@@ -25,7 +25,7 @@
 
 ### カード別の資料
 
-[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚のうち、次の 5 枚が `draft`。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
+[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚のうち、次の 6 枚が `draft`。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
 
 | カード | 役割と設計理由 | ピンと回路図 | 検証記録 |
 |---|---|---|---|
@@ -33,9 +33,10 @@
 | [mul](../hw/cards/mul/card.json) | [4 bit × 4 bit の乗算](../hw/cards/mul/DESIGN.md) | [配線表](../hw/cards/mul/WIRING.md)・[SVG](../hw/cards/mul/svg/mul.svg)・[KiCad](../hw/cards/mul/mul.kicad_sch) | [乗算の照合](../work-in-progress/2026-11-25_mul_card.md) |
 | [ram](../hw/cards/ram/card.json) | [16 語の記憶と反転出力](../hw/cards/ram/DESIGN.md) | [配線表](../hw/cards/ram/WIRING.md)・[SVG](../hw/cards/ram/svg/ram.svg)・[KiCad](../hw/cards/ram/ram.kicad_sch) | [書込みと読出し](../work-in-progress/2026-12-04_ram_card.md) |
 | [acc](../hw/cards/acc/card.json) | [A の取り込みと LED](../hw/cards/acc/DESIGN.md) | [配線表](../hw/cards/acc/WIRING.md)・[SVG](../hw/cards/acc/svg/acc.svg)・[KiCad](../hw/cards/acc/acc.kicad_sch) | [端子と回路の照合](../work-in-progress/2026-12-15_acc_review.md) |
+| [bsel](../hw/cards/bsel/card.json) | [B 入力の選択と黄 LED](../hw/cards/bsel/DESIGN.md) | [配線表](../hw/cards/bsel/WIRING.md)・[SVG](../hw/cards/bsel/svg/bsel.svg)・[KiCad](../hw/cards/bsel/bsel.kicad_sch) | [全入力と演算器への接続](../work-in-progress/2026-12-17_bsel_card.md) |
 | [pc](../hw/cards/pc/card.json) | [計数・分岐・保持](../hw/cards/pc/DESIGN.md) | [配線表](../hw/cards/pc/WIRING.md)・[SVG](../hw/cards/pc/svg/pc.svg)・[KiCad](../hw/cards/pc/pc.kicad_sch) | [PC 単体と CPU 接続](../work-in-progress/2026-12-16_pc_card.md) |
 
-残る 5 枚は `bsel`（B 入力選択）、`rsel`（結果選択・ゼロ検出）、`ctrl`（制御・フラグ）、`clk`（クロック・位相）、`pmem`（プログラムメモリ）。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。論理モデルで動く部分もカードごとの配線は未作成。
+残る 4 枚は `rsel`（結果選択・ゼロ検出）、`ctrl`（制御・フラグ）、`clk`（クロック・位相）、`pmem`（プログラムメモリ）。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。論理モデルで動く部分もカードごとの配線は未作成。
 
 [reg8_574](../hw/cards/reg8_574/card.json) は io 基板の出力ポートに使う実証カード（D30、`draft`）。core とは別に数える。[配線表](../hw/cards/reg8_574/WIRING.md)・[SVG](../hw/cards/reg8_574/svg/reg8_574.svg)・[KiCad](../hw/cards/reg8_574/reg8_574.kicad_sch) があり、設計解説は未作成。
 

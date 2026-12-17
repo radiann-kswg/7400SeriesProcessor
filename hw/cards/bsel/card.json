@@ -1,0 +1,279 @@
+{
+  "card": "bsel",
+  "title": "即値と RAM の選択、B バスと黄 LED 8 灯",
+  "roles": [
+    "BSEL"
+  ],
+  "status": "draft",
+  "notes": [
+    "U1・U2 は 16 ピン、U3 は 20 ピンの DIP ソケット。D1〜D8 は 1 番 K、2 番 A。RN1 の共通端子は GND。"
+  ],
+  "nets": {
+    "IR0..7": "命令語の即値。PM-B から受ける",
+    "IR12": "PM-B からの選択。L で即値、H で RAM",
+    "DO0..7": "RAMB が正論理に戻した読出し値",
+    "B0..7": "ALU の右辺。下位 4 本を乗算器にも渡す",
+    "BA0..7": "LED-B が駆動する黄 LED の陽極",
+    "BK0..7": "黄 LED の陰極から RN1 の各素子へ"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "暫定 36 極。IR12 の前後と各 4 ビットの間に GND",
+    "signals": [
+      "VCC",
+      "GND",
+      "IR0",
+      "IR1",
+      "IR2",
+      "IR3",
+      "GND",
+      "IR4",
+      "IR5",
+      "IR6",
+      "IR7",
+      "GND",
+      "IR12",
+      "GND",
+      "DO0",
+      "DO1",
+      "DO2",
+      "DO3",
+      "GND",
+      "DO4",
+      "DO5",
+      "DO6",
+      "DO7",
+      "GND",
+      "GND",
+      "B0",
+      "B1",
+      "B2",
+      "B3",
+      "GND",
+      "B4",
+      "B5",
+      "B6",
+      "B7",
+      "GND",
+      "VCC"
+    ]
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x157",
+      "device": "SN74AS157N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74as157.pdf",
+      "role": "BSEL-L　B0〜3 の選択",
+      "pins": {
+        "1": "IR12",
+        "2": "IR0",
+        "3": "DO0",
+        "4": "B0",
+        "5": "IR1",
+        "6": "DO1",
+        "7": "B1",
+        "8": "GND",
+        "9": "B2",
+        "10": "DO2",
+        "11": "IR2",
+        "12": "B3",
+        "13": "DO3",
+        "14": "IR3",
+        "15": "GND",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U2",
+      "part": "74x157",
+      "device": "SN74F157AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74f157a.pdf",
+      "role": "BSEL-H　B4〜7 の選択",
+      "pins": {
+        "1": "IR12",
+        "2": "IR4",
+        "3": "DO4",
+        "4": "B4",
+        "5": "IR5",
+        "6": "DO5",
+        "7": "B5",
+        "8": "GND",
+        "9": "B6",
+        "10": "DO6",
+        "11": "IR6",
+        "12": "B7",
+        "13": "DO7",
+        "14": "IR7",
+        "15": "GND",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U3",
+      "part": "74x244",
+      "device": "SN74ALS244CN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als244c.pdf",
+      "role": "LED-B　黄 LED 専用の非反転バッファ",
+      "pins": {
+        "1": "GND",
+        "2": "B0",
+        "3": "BA7",
+        "4": "B1",
+        "5": "BA6",
+        "6": "B2",
+        "7": "BA5",
+        "8": "B3",
+        "9": "BA4",
+        "10": "GND",
+        "11": "B4",
+        "12": "BA3",
+        "13": "B5",
+        "14": "BA2",
+        "15": "B6",
+        "16": "BA1",
+        "17": "B7",
+        "18": "BA0",
+        "19": "GND",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "RN1",
+      "kind": "RN",
+      "value": "8x1.3k 5%",
+      "role": "黄 LED 各灯の電流制限",
+      "pins": {
+        "1": "GND",
+        "2": "BK0",
+        "3": "BK1",
+        "4": "BK2",
+        "5": "BK3",
+        "6": "BK4",
+        "7": "BK5",
+        "8": "BK6",
+        "9": "BK7"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 の電源端子近くのパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 の電源端子近くのパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C3",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3 の電源端子近くのパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "kind": "CP",
+      "value": "47u/16V",
+      "role": "J1 近くの電源平滑",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "D1",
+      "kind": "LED",
+      "value": "B0 Yellow",
+      "role": "B0 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "BK0",
+        "2": "BA0"
+      }
+    },
+    {
+      "ref": "D2",
+      "kind": "LED",
+      "value": "B1 Yellow",
+      "role": "B1 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "BK1",
+        "2": "BA1"
+      }
+    },
+    {
+      "ref": "D3",
+      "kind": "LED",
+      "value": "B2 Yellow",
+      "role": "B2 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "BK2",
+        "2": "BA2"
+      }
+    },
+    {
+      "ref": "D4",
+      "kind": "LED",
+      "value": "B3 Yellow",
+      "role": "B3 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "BK3",
+        "2": "BA3"
+      }
+    },
+    {
+      "ref": "D5",
+      "kind": "LED",
+      "value": "B4 Yellow",
+      "role": "B4 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "BK4",
+        "2": "BA4"
+      }
+    },
+    {
+      "ref": "D6",
+      "kind": "LED",
+      "value": "B5 Yellow",
+      "role": "B5 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "BK5",
+        "2": "BA5"
+      }
+    },
+    {
+      "ref": "D7",
+      "kind": "LED",
+      "value": "B6 Yellow",
+      "role": "B6 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "BK6",
+        "2": "BA6"
+      }
+    },
+    {
+      "ref": "D8",
+      "kind": "LED",
+      "value": "B7 Yellow",
+      "role": "B7 が H で点灯（1=K、2=A）",
+      "pins": {
+        "1": "BK7",
+        "2": "BA7"
+      }
+    }
+  ]
+}

@@ -46,6 +46,15 @@ def _m285(v: dict) -> dict:
     return {f"Y{i}": (y >> i) & 1 for i in range(4)}
 
 
+def _m157(v: dict) -> dict:
+    src = "B" if v["SEL"] else "A"
+    return {f"{i}Y": 0 if v["G"] else v[f"{i}{src}"] for i in range(1, 5)}
+
+
+def _m244(v: dict) -> dict:
+    return {f"{g}Y{i}": None if v[f"{g}OE"] else v[f"{g}A{i}"] for g in "12" for i in range(1, 5)}
+
+
 def _m240(v: dict) -> dict:
     return {f"~{{{g}Y{i}}}": None if v[f"~{{{g}G}}"] else 1 - v[f"{g}A{i}"] for g in "12" for i in range(1, 5)}
 
@@ -105,7 +114,7 @@ class _Counter161:
 
 
 MODELS = {"74x181": _m181, "74x182": _m182, "74x284": _m284, "74x285": _m285,
-          "74x240": _m240, "74x573": _m573}
+          "74x157": _m157, "74x240": _m240, "74x244": _m244, "74x573": _m573}
 STATEFUL = {"74x89": lambda: _ram(Ic7489()), "74x189": lambda: _ram(Ic74189()),
             "74x374": _reg374, "74x161": _Counter161}
 

@@ -1,0 +1,98 @@
+{
+  "part": "74x157",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+    "doc_id": "D2661 / SDAS081C",
+    "revision": "1986-05 / 1994-12",
+    "page": "2-141 (PDF 180) / 1",
+    "table": "N package (top view), function table",
+    "checked": "2026-12-17",
+    "method": "TI のデータブックの端子図と機能表を画像で照合。改訂後の個別資料とも突合。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74as157.pdf"
+  },
+  "device_sources": {
+    "SN74F157AN": {
+      "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1987_TI_F_Logic_Data_Book.pdf",
+      "doc_id": "D2932 / SDFS053A",
+      "revision": "1987-03 (advance) / 1993-10",
+      "page": "2-59 (PDF 81) / 1",
+      "table": "N package (top view), function table",
+      "checked": "2026-12-17",
+      "method": "TI のデータブックの端子図と機能表を画像で照合。改訂後の個別資料とも突合。",
+      "confidence": 90,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74f157a.pdf"
+    }
+  },
+  "note": "SEL は A/B 選択。L で A、H で B。G が H なら Y は全て L。",
+  "pins": {
+    "1": {
+      "name": "SEL",
+      "dir": "input"
+    },
+    "2": {
+      "name": "1A",
+      "dir": "input"
+    },
+    "3": {
+      "name": "1B",
+      "dir": "input"
+    },
+    "4": {
+      "name": "1Y",
+      "dir": "output"
+    },
+    "5": {
+      "name": "2A",
+      "dir": "input"
+    },
+    "6": {
+      "name": "2B",
+      "dir": "input"
+    },
+    "7": {
+      "name": "2Y",
+      "dir": "output"
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "3Y",
+      "dir": "output"
+    },
+    "10": {
+      "name": "3B",
+      "dir": "input"
+    },
+    "11": {
+      "name": "3A",
+      "dir": "input"
+    },
+    "12": {
+      "name": "4Y",
+      "dir": "output"
+    },
+    "13": {
+      "name": "4B",
+      "dir": "input"
+    },
+    "14": {
+      "name": "4A",
+      "dir": "input"
+    },
+    "15": {
+      "name": "G",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

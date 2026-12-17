@@ -1,0 +1,106 @@
+{
+  "device": "SN74AS157N",
+  "part": "74x157",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+    "doc_id": "D2661 / SDAS081C",
+    "revision": "1986-05 / 1994-12",
+    "checked": "2026-12-17",
+    "method": "TI のデータブックの端子図と機能表を画像で照合。改訂後の個別資料とも突合。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74as157.pdf",
+    "pages": "2-141, 2-146–147 (PDF 180, 185–186) / 1, 6–7",
+    "tables": "Recommended operating conditions / electrical characteristics / switching characteristics"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VCC = 5.5 V, VI = 2.7 V",
+    "IIL_at": "VCC = 5.5 V, VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "SEL"
+      ],
+      "IIH_uA": 40,
+      "IIL_mA": -1
+    },
+    {
+      "pins": [
+        "1A",
+        "1B",
+        "2A",
+        "2B",
+        "3B",
+        "3A",
+        "4B",
+        "4A",
+        "G"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.5
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOH_mA": -2,
+    "IOL_mA": 20,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -2,
+        "V": 2.5
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 20,
+        "V": 0.5
+      }
+    ],
+    "note": "VCC = 4.5 V。VOH は VCC − 2 V。"
+  },
+  "icc_mA": {
+    "max": 28,
+    "note": "VCC = 5.5 V"
+  },
+  "delay_ns": {
+    "condition": "VCC = 4.5–5.5 V, CL = 50 pF, RL = 500 Ω, TA = 0–70 °C。固定した制御入力の遅延は含めない。",
+    "paths": [
+      {
+        "from": "A or B",
+        "to": "Y（L → H）",
+        "min": 1,
+        "max": 6
+      },
+      {
+        "from": "A or B",
+        "to": "Y（H → L）",
+        "min": 1,
+        "max": 5.5
+      },
+      {
+        "from": "SEL",
+        "to": "Y（L → H）",
+        "min": 2,
+        "max": 11
+      },
+      {
+        "from": "SEL",
+        "to": "Y（H → L）",
+        "min": 2,
+        "max": 10
+      }
+    ]
+  }
+}

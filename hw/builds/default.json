@@ -47,6 +47,15 @@
       "device": "SN74ALS374AN"
     },
     {
+      "slot": "BSEL",
+      "card": "bsel",
+      "parts": [
+        "74x157",
+        "74x157"
+      ],
+      "device": "SN74AS157N / SN74F157AN"
+    },
+    {
       "slot": "PC",
       "card": "pc",
       "parts": [

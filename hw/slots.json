@@ -131,8 +131,8 @@
     {
       "id": "BSEL",
       "layer": "core",
-      "count": 1,
-      "role": "ALU の B 入力選択（即値 / RAM / 入力ポート）",
+      "count": 2,
+      "role": "ALU と乗算器の B 入力選択（即値 / RAM）",
       "candidates": [
         "74x157",
         "74x158",

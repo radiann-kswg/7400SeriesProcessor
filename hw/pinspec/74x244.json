@@ -1,0 +1,103 @@
+{
+  "part": "74x244",
+  "package_pins": 20,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74AS/SN74AS244A.PDF",
+    "doc_id": "SDAS142C",
+    "revision": "1995-08",
+    "page": "1",
+    "table": "N package (top view), function table",
+    "checked": "2026-12-17",
+    "method": "TI の N 外形と動作表を画像で照合。SN74ALS244C 標準品の列。N 品は PDF p.8。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als244c.pdf"
+  },
+  "pins": {
+    "1": {
+      "name": "1OE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "1A1",
+      "dir": "input"
+    },
+    "3": {
+      "name": "2Y4",
+      "dir": "tri_state"
+    },
+    "4": {
+      "name": "1A2",
+      "dir": "input"
+    },
+    "5": {
+      "name": "2Y3",
+      "dir": "tri_state"
+    },
+    "6": {
+      "name": "1A3",
+      "dir": "input"
+    },
+    "7": {
+      "name": "2Y2",
+      "dir": "tri_state"
+    },
+    "8": {
+      "name": "1A4",
+      "dir": "input"
+    },
+    "9": {
+      "name": "2Y1",
+      "dir": "tri_state"
+    },
+    "10": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "11": {
+      "name": "2A1",
+      "dir": "input"
+    },
+    "12": {
+      "name": "1Y4",
+      "dir": "tri_state"
+    },
+    "13": {
+      "name": "2A2",
+      "dir": "input"
+    },
+    "14": {
+      "name": "1Y3",
+      "dir": "tri_state"
+    },
+    "15": {
+      "name": "2A3",
+      "dir": "input"
+    },
+    "16": {
+      "name": "1Y2",
+      "dir": "tri_state"
+    },
+    "17": {
+      "name": "2A4",
+      "dir": "input"
+    },
+    "18": {
+      "name": "1Y1",
+      "dir": "tri_state"
+    },
+    "19": {
+      "name": "2OE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "20": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}
