@@ -1,0 +1,694 @@
+{
+  "card": "clk",
+  "title": "手動・自動クロック、4 位相と停止保持",
+  "roles": [
+    "CLK",
+    "CLKDIV",
+    "STEP",
+    "RUNSYNC",
+    "PHASE",
+    "PHHOLD",
+    "PHDEC"
+  ],
+  "status": "draft",
+  "notes": [
+    "U1〜8 は DIP ソケット。動作中に SW1・JP1 を切り替えない。",
+    "JP1 は 2×4。1–2、3–4、5–6、7–8 のいずれか 1 組だけ短絡。",
+    "D1 は共通陽極型を想定した機能端子。実品の足順は選定後に照合。"
+  ],
+  "nets": {
+    "FREQ": "速度電圧",
+    "RANGE": "範囲基準",
+    "CX1": "発振 C 端1",
+    "CX2": "発振 C 端2",
+    "CX_L": "追加容量",
+    "OSC_OUT": "原発振",
+    "DIV2": "2 分周",
+    "DIV16": "16 分周・後段へ",
+    "DIV64": "64 分周",
+    "DIV256": "256 分周",
+    "DIV_OUT": "選択出力",
+    "DIV_I": "反転分周",
+    "MAN": "開放で手動、GND で自動",
+    "AUTO": "MAN反転",
+    "STEP_SW": "押すと VCC",
+    "STEP_RC": "STEP 平滑後",
+    "STEP_I": "保護後",
+    "RESET_SW": "押すと VCC",
+    "RST_RC": "RESET 平滑後",
+    "RST_I": "保護後",
+    "RST_n": "非同期クリア",
+    "M_n": "手動側",
+    "A_n": "自動側",
+    "CK4": "位相CLK",
+    "RUN_SW": "ローダの実行要求",
+    "RUN": "実行中 H",
+    "Q1": "赤の位相",
+    "Q2": "緑の位相",
+    "Q2_n": "Q2反転",
+    "T0_n": "T0 で L",
+    "T2_n": "T2 で L",
+    "T3_n": "T3 で L",
+    "EN": "停止中または T3 で H",
+    "D1": "次の Q1",
+    "D2": "次の Q2",
+    "J": "RUNのJ",
+    "K_n": "RUNの反転K",
+    "PH_R_n": "赤の吸込み",
+    "PH_G_n": "緑の吸込み",
+    "KR": "赤の陰極",
+    "KG": "緑の陰極"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "暫定 22 極。VCC 2 本、GND 10 本",
+    "signals": [
+      "VCC",
+      "GND",
+      "MAN",
+      "GND",
+      "STEP_SW",
+      "RESET_SW",
+      "GND",
+      "FREQ",
+      "GND",
+      "RUN_SW",
+      "GND",
+      "RUN",
+      "GND",
+      "RST_n",
+      "GND",
+      "T0_n",
+      "GND",
+      "T2_n",
+      "GND",
+      "T3_n",
+      "GND",
+      "VCC"
+    ]
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x124",
+      "device": "SN74S124N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74s124.pdf",
+      "role": "OSC　1 系統目だけ使用",
+      "pins": {
+        "1": "RANGE",
+        "2": "FREQ",
+        "3": "RANGE",
+        "4": "CX1",
+        "5": "CX2",
+        "6": "GND",
+        "7": "OSC_OUT",
+        "8": "GND",
+        "9": "GND",
+        "10": "NC",
+        "11": "VCC",
+        "12": "NC",
+        "13": "NC",
+        "14": "RANGE",
+        "15": "VCC",
+        "16": "VCC"
+      },
+      "nc": {
+        "10": "2EN=H で出力を無効化",
+        "12": "第 2 発振器は未使用。外付け容量なし",
+        "13": "同左。第 2 発振器は未使用"
+      }
+    },
+    {
+      "ref": "U2",
+      "part": "74x393",
+      "device": "SN74LS393N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74ls393.pdf",
+      "role": "DIV　下位 QD で後段を計数",
+      "pins": {
+        "1": "OSC_OUT",
+        "2": "GND",
+        "3": "DIV2",
+        "4": "NC",
+        "5": "NC",
+        "6": "DIV16",
+        "7": "GND",
+        "8": "DIV256",
+        "9": "NC",
+        "10": "DIV64",
+        "11": "NC",
+        "12": "GND",
+        "13": "DIV16",
+        "14": "VCC"
+      },
+      "nc": {
+        "4": "4 分周は使わない",
+        "5": "8 分周は使わない",
+        "9": "128 分周は使わない",
+        "11": "32 分周は使わない"
+      }
+    },
+    {
+      "ref": "U3",
+      "part": "74x132",
+      "device": "SN74HC132N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc132.pdf",
+      "role": "DEB　リセットと 2 経路の NAND 選択",
+      "pins": {
+        "1": "RST_I",
+        "2": "VCC",
+        "3": "RST_n",
+        "4": "MAN",
+        "5": "STEP_I",
+        "6": "M_n",
+        "7": "GND",
+        "8": "A_n",
+        "9": "AUTO",
+        "10": "DIV_I",
+        "11": "CK4",
+        "12": "M_n",
+        "13": "A_n",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U4",
+      "part": "74x109",
+      "device": "SN74F109N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74f109.pdf",
+      "role": "RUNSYNC　命令境界の取り込み",
+      "pins": {
+        "1": "RST_n",
+        "2": "J",
+        "3": "K_n",
+        "4": "CK4",
+        "5": "VCC",
+        "6": "RUN",
+        "7": "NC",
+        "8": "GND",
+        "9": "NC",
+        "10": "NC",
+        "11": "VCC",
+        "12": "GND",
+        "13": "VCC",
+        "14": "GND",
+        "15": "VCC",
+        "16": "VCC"
+      },
+      "nc": {
+        "7": "反転出力は使わない",
+        "9": "第 2 FF は保持に固定",
+        "10": "第 2 FF は保持に固定"
+      }
+    },
+    {
+      "ref": "U5",
+      "part": "74x74",
+      "device": "SN74ALS74AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als74a.pdf",
+      "role": "PHASE　2 bit ジョンソンカウンタ",
+      "pins": {
+        "1": "RST_n",
+        "2": "D1",
+        "3": "CK4",
+        "4": "VCC",
+        "5": "Q1",
+        "6": "NC",
+        "7": "GND",
+        "8": "Q2_n",
+        "9": "Q2",
+        "10": "VCC",
+        "11": "CK4",
+        "12": "D2",
+        "13": "RST_n",
+        "14": "VCC"
+      },
+      "nc": {
+        "6": "帰還で使う反転は Q2 のみ"
+      }
+    },
+    {
+      "ref": "U6",
+      "part": "74x157",
+      "device": "SN74F157AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74f157a.pdf",
+      "role": "PH-HOLD　D 2 本と J・K_n を同時選択",
+      "pins": {
+        "1": "EN",
+        "2": "Q2_n",
+        "3": "GND",
+        "4": "D1",
+        "5": "Q1",
+        "6": "GND",
+        "7": "D2",
+        "8": "GND",
+        "9": "J",
+        "10": "RUN_SW",
+        "11": "GND",
+        "12": "K_n",
+        "13": "RUN_SW",
+        "14": "VCC",
+        "15": "GND",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U7",
+      "part": "74x139",
+      "device": "SN74LS139AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74ls139a.pdf",
+      "role": "PHDEC　位相と EN の生成",
+      "pins": {
+        "1": "GND",
+        "2": "Q1",
+        "3": "Q2",
+        "4": "T0_n",
+        "5": "NC",
+        "6": "T3_n",
+        "7": "T2_n",
+        "8": "GND",
+        "9": "EN",
+        "10": "NC",
+        "11": "NC",
+        "12": "NC",
+        "13": "RUN",
+        "14": "T3_n",
+        "15": "GND",
+        "16": "VCC"
+      },
+      "nc": {
+        "5": "T1 を使う制御なし",
+        "10": "EN は 2Y3 のみ使用",
+        "11": "EN は 2Y3 のみ使用",
+        "12": "EN は 2Y3 のみ使用"
+      }
+    },
+    {
+      "ref": "U8",
+      "part": "74x05",
+      "device": "SN74ALS05AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als05a.pdf",
+      "role": "LED-PH　赤・緑と分周出力、モードの反転",
+      "pins": {
+        "1": "Q1",
+        "2": "PH_R_n",
+        "3": "Q2",
+        "4": "PH_G_n",
+        "5": "DIV_OUT",
+        "6": "DIV_I",
+        "7": "GND",
+        "8": "AUTO",
+        "9": "MAN",
+        "10": "NC",
+        "11": "GND",
+        "12": "NC",
+        "13": "GND",
+        "14": "VCC"
+      },
+      "nc": {
+        "10": "第 5 ゲートは未使用、入力 L",
+        "12": "第 6 ゲートは未使用、入力 L"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C3",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U4 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C5",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U5 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C6",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U6 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C7",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U7 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C8",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U8 のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C9",
+      "kind": "CP",
+      "value": "47u/16V",
+      "role": "電源入口",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C10",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 発振部の電源",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C11",
+      "kind": "C",
+      "value": "1.8n",
+      "role": "高速域の容量",
+      "pins": {
+        "1": "CX1",
+        "2": "CX2"
+      }
+    },
+    {
+      "ref": "C12",
+      "kind": "C",
+      "value": "100n",
+      "role": "低速域の追加容量",
+      "pins": {
+        "1": "CX_L",
+        "2": "CX2"
+      }
+    },
+    {
+      "ref": "C13",
+      "kind": "C",
+      "value": "1u",
+      "role": "STEP 用",
+      "pins": {
+        "1": "STEP_RC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C14",
+      "kind": "C",
+      "value": "1u",
+      "role": "RESET 用、無極性",
+      "pins": {
+        "1": "RST_RC",
+        "2": "VCC"
+      }
+    },
+    {
+      "ref": "C15",
+      "kind": "C",
+      "value": "100n",
+      "role": "範囲基準の平滑",
+      "pins": {
+        "1": "RANGE",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW1",
+      "kind": "SW",
+      "value": "SLOW",
+      "role": "閉じると C12 を並列にする",
+      "pins": {
+        "1": "CX1",
+        "2": "CX_L"
+      }
+    },
+    {
+      "ref": "JP1",
+      "kind": "TAP",
+      "value": "DIV 2x4",
+      "role": "分周タップ選択",
+      "pins": {
+        "1": "DIV2",
+        "2": "DIV_OUT",
+        "3": "DIV16",
+        "4": "DIV_OUT",
+        "5": "DIV64",
+        "6": "DIV_OUT",
+        "7": "DIV256",
+        "8": "DIV_OUT"
+      }
+    },
+    {
+      "ref": "R1",
+      "kind": "R",
+      "value": "1k",
+      "role": "範囲基準 上",
+      "pins": {
+        "1": "VCC",
+        "2": "RANGE"
+      }
+    },
+    {
+      "ref": "R2",
+      "kind": "R",
+      "value": "680",
+      "role": "範囲基準 下",
+      "pins": {
+        "1": "RANGE",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R3",
+      "kind": "R",
+      "value": "10k",
+      "role": "つまみ開放時の上側",
+      "pins": {
+        "1": "VCC",
+        "2": "FREQ"
+      }
+    },
+    {
+      "ref": "R4",
+      "kind": "R",
+      "value": "10k",
+      "role": "つまみ開放時の下側",
+      "pins": {
+        "1": "FREQ",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R5",
+      "kind": "R",
+      "value": "10k",
+      "role": "JP1 開放時に入力を固定",
+      "pins": {
+        "1": "VCC",
+        "2": "DIV_OUT"
+      }
+    },
+    {
+      "ref": "R6",
+      "kind": "R",
+      "value": "1.5k",
+      "role": "分周出力をレベル変換",
+      "pins": {
+        "1": "VCC",
+        "2": "DIV_I"
+      }
+    },
+    {
+      "ref": "R7",
+      "kind": "R",
+      "value": "10k",
+      "role": "手動を既定とする",
+      "pins": {
+        "1": "VCC",
+        "2": "MAN"
+      }
+    },
+    {
+      "ref": "R8",
+      "kind": "R",
+      "value": "2.2k",
+      "role": "モード反転の負荷",
+      "pins": {
+        "1": "VCC",
+        "2": "AUTO"
+      }
+    },
+    {
+      "ref": "R9",
+      "kind": "R",
+      "value": "1k",
+      "role": "STEP 接点の電流制限",
+      "pins": {
+        "1": "STEP_SW",
+        "2": "STEP_RC"
+      }
+    },
+    {
+      "ref": "R10",
+      "kind": "R",
+      "value": "47k",
+      "role": "STEP 放電",
+      "pins": {
+        "1": "STEP_RC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R11",
+      "kind": "R",
+      "value": "1k",
+      "role": "RESET 接点の電流制限",
+      "pins": {
+        "1": "RESET_SW",
+        "2": "RST_RC"
+      }
+    },
+    {
+      "ref": "R12",
+      "kind": "R",
+      "value": "47k",
+      "role": "RESET 復帰",
+      "pins": {
+        "1": "RST_RC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R13",
+      "kind": "R",
+      "value": "2.2k",
+      "role": "RESET 入力保護",
+      "pins": {
+        "1": "RST_RC",
+        "2": "RST_I"
+      }
+    },
+    {
+      "ref": "R14",
+      "kind": "R",
+      "value": "270",
+      "role": "未接続で STOP、1/4 W",
+      "pins": {
+        "1": "RUN_SW",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R15",
+      "kind": "R",
+      "value": "1.5k",
+      "role": "赤電流の制限",
+      "pins": {
+        "1": "KR",
+        "2": "PH_R_n"
+      }
+    },
+    {
+      "ref": "R16",
+      "kind": "R",
+      "value": "1.5k",
+      "role": "緑電流の制限",
+      "pins": {
+        "1": "KG",
+        "2": "PH_G_n"
+      }
+    },
+    {
+      "ref": "R17",
+      "kind": "R",
+      "value": "10k",
+      "role": "赤の消灯時の漏れ対策",
+      "pins": {
+        "1": "VCC",
+        "2": "PH_R_n"
+      }
+    },
+    {
+      "ref": "R18",
+      "kind": "R",
+      "value": "10k",
+      "role": "緑の消灯時の漏れ対策",
+      "pins": {
+        "1": "VCC",
+        "2": "PH_G_n"
+      }
+    },
+    {
+      "ref": "R19",
+      "kind": "R",
+      "value": "2.2k",
+      "role": "STEP 入力保護",
+      "pins": {
+        "1": "STEP_RC",
+        "2": "STEP_I"
+      }
+    },
+    {
+      "ref": "D1",
+      "kind": "RGB",
+      "value": "RGB CA",
+      "role": "共通陽極。青は不使用",
+      "pins": {
+        "1": "VCC",
+        "2": "KR",
+        "3": "KG",
+        "4": "NC"
+      },
+      "nc": {
+        "4": "D29。青の陰極は使わない"
+      }
+    }
+  ]
+}

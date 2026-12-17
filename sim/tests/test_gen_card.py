@@ -1,13 +1,27 @@
 """カード生成器の参照名・直流駆動経路検査。"""
 import json
+import re
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.gen_card import CardError, check_card, net_purposes, passive_spec
+from scripts.gen_card import CardError, check_card, load_card, net_purposes, passive_spec, write_schematic
 
 
 class TestCardValidation(unittest.TestCase):
+    def test_multicolumn_notes_have_unique_ids(self):
+        card = load_card("clk")
+        components, _, warnings = check_card(card)
+        self.assertEqual(warnings, [])
+        with tempfile.TemporaryDirectory() as tmp, patch("scripts.gen_card.CARDS", Path(tmp)):
+            (Path(tmp) / "clk").mkdir()
+            text = write_schematic("clk", card, components).read_text(encoding="utf-8")
+        self.assertGreater(text.count('(text "Nets:'), 1)
+        ids = re.findall(r'\(uuid "([^"]+)"\)', text)
+        self.assertGreater(len(ids), 0)
+        self.assertEqual(len(ids), len(set(ids)))
+
     def test_pc_fixed_output_enable(self):
         path = Path(__file__).resolve().parents[2] / "hw/cards/pc/card.json"
         card = json.loads(path.read_text(encoding="utf-8"))

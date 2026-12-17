@@ -1,0 +1,28 @@
+{
+  "title": "clk カード設計資料",
+  "subtitle": "7400sCCP8　手動ステップと自動運転、命令境界での停止",
+  "status": "draft　配線と論理を照合。発振・接点・非同期入力の実測と目視確認は未了",
+  "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 検証式",
+  "note": "正本は hw/cards/clk/card.json と hw/system.json。J1 と受動部品は暫定。",
+  "chapters": [
+    {
+      "num": "1",
+      "md": "hw/cards/clk/DESIGN.md"
+    },
+    {
+      "num": "2",
+      "title": "回路図",
+      "schematic": "hw/cards/clk/svg/clk.svg",
+      "note": "U7 の 6 番は T3_n、7 番は T2_n。JP1 は短絡片 1 個だけを使う。"
+    },
+    {
+      "num": "3",
+      "md": "hw/cards/clk/WIRING.md"
+    },
+    {
+      "num": "付録 A",
+      "title": "命令境界と位相の遷移",
+      "code": "hw/cards/clk/verify.wl"
+    }
+  ]
+}
