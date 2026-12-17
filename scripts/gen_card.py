@@ -38,7 +38,9 @@ KICAD_PIN_TYPE = {
     "nc": "no_connect", "power": "power_in", "ground": "power_in", "passive": "passive",
 }
 # 受動部品の種類 → (1 番の名前, 2 番の名前)。CP は有極性コンデンサで 1 番が +
-PASSIVES = {"R": ("1", "2"), "C": ("1", "2"), "CP": ("+", "-"), "LED": ("K", "A")}
+PASSIVES = {"R": ("1", "2"), "C": ("1", "2"), "CP": ("+", "-"), "LED": ("K", "A"),
+            "SW": ("1", "2")}
+MULTIPIN = {"RGB": ("A", "R", "G", "B"), "TAP": ("2", "OUT", "16", "OUT", "64", "OUT", "256", "OUT")}
 NETWORKS = {"RN"}  # 共通端子型の集合抵抗。1 番が共通端子
 DEFAULT_CLI = r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 _NS = uuid.UUID("7400c0de-0000-4000-8000-000000000000")
@@ -77,8 +79,10 @@ def passive_spec(kind: str, n_pins: int = 2) -> dict:
         names = ["COM"] + [str(i) for i in range(2, n_pins + 1)]
     elif kind in PASSIVES:
         names = PASSIVES[kind]
+    elif kind in MULTIPIN:
+        names = MULTIPIN[kind]
     else:
-        raise CardError(f"受動部品の種類 {kind} は未対応（{' / '.join([*PASSIVES, *NETWORKS])}）")
+        raise CardError(f"受動部品の種類 {kind} は未対応（{' / '.join([*PASSIVES, *NETWORKS, *MULTIPIN])}）")
     return {"package_pins": len(names), "pins": {str(i): {"name": n, "dir": "passive"}
                                                  for i, n in enumerate(names, 1)}}
 
@@ -204,6 +208,14 @@ def write_wiring(card: str, data: dict, comps, nets, warnings) -> Path:
         out += ["", "## 受動部品", "", "| 参照名 | 種類 | 値 | 1 番 | 2 番 | 役割 |", "|---|---|---|---|---|---|"]
         out += [f"| {p['ref']} | {p['kind']} | {p.get('value', '')} | `{p['pins']['1']}` | `{p['pins']['2']}` | "
                 f"{p.get('role', '')} |" for p in passives]
+    for c in comps:
+        d = c["def"]
+        if d.get("kind") in MULTIPIN:
+            out += ["", f"## {d['ref']} — {d['value']}", "", d["role"], "",
+                    "| 端子 | 機能 | 接続 |", "|---:|---|---|"]
+            for num, pin in c["spec"]["pins"].items():
+                shown = d.get("nc", {}).get(num, d["pins"][num])
+                out.append(f"| {num} | {pin['name']} | {shown} |")
     networks = [c["def"] for c in comps if c["def"].get("kind") in NETWORKS]
     if networks:
         out += ["", "## 集合抵抗（共通端子型）", "", "| 参照名 | 値 | 1 番（共通） | 2 番〜（素子） | 役割 |",
@@ -321,6 +333,11 @@ def write_schematic(card: str, data: dict, comps) -> Path:
 
     done = set()
     ics = [c for c in comps if "kind" not in c["def"]]
+    # 4 列目のラベルと多段の受動部品も A3 の枠内に収める。
+    compact = len(ics) >= 4
+    if compact:
+        x0, col_w, row_h = 111.76, 83.82, 55.88
+    top_y = 45.72 if compact else 101.6
     for idx, c in enumerate(ics):
         d, spec = c["def"], c["spec"]
         n = int(spec["package_pins"])
@@ -333,38 +350,50 @@ def write_schematic(card: str, data: dict, comps) -> Path:
             libs.append(sym)
             done.add(d["part"])
         cx = x0 + (idx % per_row) * col_w
-        cy = 101.6 + (idx // per_row) * row_h
+        cy = top_y + (idx // per_row) * row_h
         place(d["part"], d["ref"], d.get("device", d["part"]), pos, half_h, cx, cy, d["pins"],
               d.get("datasheet") or c["spec"].get("source", {}).get("doc_id", ""), d.get("device", ""))
 
     # 受動部品は IC の下。LED はその下の独立した行にビット順で置く。
-    y = 101.6 + ((len(ics) - 1) // per_row) * row_h + 50.8
+    y = top_y + ((len(ics) - 1) // per_row) * row_h + (38.1 if compact else 50.8)
     others = [c for c in comps if "kind" in c["def"] and c["def"]["kind"] != "LED"]
     for i, c in enumerate(others + lamps):
         d, pins = c["def"], c["spec"]["pins"]
-        name = d["kind"] if d["kind"] in PASSIVES else f"{d['kind']}{len(pins)}"
-        prefix = {"LED": "D", "RN": "RN"}.get(d["kind"], d["kind"][0])
+        name = f"{d['kind']}{len(pins)}" if d["kind"] in NETWORKS else d["kind"]
+        prefix = {"LED": "D", "RN": "RN", "RGB": "D", "TAP": "JP", "SW": "SW"}.get(d["kind"], name[0])
         right = [(k, pins[k]["name"], "passive") for k in sorted(pins, key=int) if k != "1"]
-        half_w = 5.08 if d["kind"] in NETWORKS else 2.54  # 集合抵抗は COM と素子の番号が並ぶので幅を取る
-        sym, pos, half_h = _lib_symbol(name, prefix, [("1", pins["1"]["name"], "passive")], right, half_w)
+        left = [("1", pins["1"]["name"], "passive")]
+        if name == "TAP":
+            left, right = left + right[1::2], right[::2]
+        half_w = 5.08 if len(pins) > 2 else 2.54
+        sym, pos, half_h = _lib_symbol(name, prefix, left, right, half_w)
         if name not in done:
             libs.append(sym)
             done.add(name)
         if name == "LED":
             j = i - len(others)
             if j % 8 == 0:
-                y += 30.48
+                y = max(y + 30.48, 172.72) if compact else y + 30.48
             x = 50.8 + (j % 8) * 43.18
+        elif compact:
+            if i and i % 8 == 0:
+                y += 22.86
+            x = 38.1 + (i % 8) * 48.26 if y >= 139.7 else x0 + (i % 8) * 38.1
         else:
             x = x0 + i * 38.1
         place(name, d["ref"], d.get("value", ""), pos, half_h, x, y, d["pins"])
 
     purpose = data.get("nets", {})
-    if purpose:  # ネットの用途を回路図の左下に書く
-        note = "Nets:\n" + "\n".join(f"{n}: {purpose[n]}" for n in sorted(purpose))
+    rows = 16 if compact else max(len(purpose), 1)
+    for start in range(0, len(purpose), rows):
+        names = sorted(purpose)[start:start + rows]
+        note = "Nets:\n" + "\n".join(f"{n}: {purpose[n]}" for n in names)
+        uid = _uid(card, "nets", str(start)) if start else _uid(card, "nets")
+        nx = 12.7 + (start // rows) * 111.76
+        ny = y + (15.24 if compact else 25.4)
         body.append(f'  (text {_q(note).replace(chr(10), chr(92) + "n")} (exclude_from_sim no) '
-                    f'(at 12.7 {_f(y + 25.4)} 0) (effects (font (face "Yu Gothic") (size 1.27 1.27)) '
-                    f'(justify left top)) (uuid {_q(_uid(card, "nets"))}))')
+                    f'(at {_f(nx)} {_f(ny)} 0) (effects (font (face "Yu Gothic") (size 1.27 1.27)) '
+                    f'(justify left top)) (uuid {_q(uid)}))')
 
     text = "\n".join([
         '(kicad_sch (version 20231120) (generator "gen_card") (generator_version "0.1")',

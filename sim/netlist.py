@@ -3,7 +3,7 @@
 ピン番号 → ピン名は pinspec から引き、IC モデルにはピン名で値を渡す。1 回の評価では全体を組み合わせ回路として
 扱い、入力がそろった IC から順に評価する。VCC へのプルアップ抵抗（集合抵抗は共通端子が VCC のもの）がつながる
 ネットは、どの出力もつながらなければ H とする。オープンコレクタ出力の 1 と 3 ステート出力の Hi-Z（None）は
-解放として扱い、そのネットにプルアップがあれば H、無ければ誤りとする。出力のつながるネットは、その IC を
+解放として扱い、外部駆動を優先し、無駆動でプルアップがあれば H、両方無ければ誤りとする。出力のつながるネットは、その IC を
 評価してから値が決まる。記憶は部品ごとに持つ。RAM は WE が L の評価で書き込み、
 74x374 は連続する評価で CLK が 0 → 1 になったときだけ取り込む。74x161 同士は更新前の RCO を使う。
 """
@@ -49,6 +49,15 @@ def _m285(v: dict) -> dict:
 def _m157(v: dict) -> dict:
     src = "B" if v["SEL"] else "A"
     return {f"{i}Y": 0 if v["G"] else v[f"{i}{src}"] for i in range(1, 5)}
+
+
+def _m257(v: dict) -> dict:
+    src = "B" if v["SEL"] else "A"
+    return {f"{i}Y": None if v["OE"] else v[f"{i}{src}"] for i in range(1, 5)}
+
+
+def _m521(v: dict) -> dict:
+    return {"EQ": int(v["G"] or _bus(v, "P", 8) != _bus(v, "Q", 8))}
 
 
 def _m244(v: dict) -> dict:
@@ -114,7 +123,8 @@ class _Counter161:
 
 
 MODELS = {"74x181": _m181, "74x182": _m182, "74x284": _m284, "74x285": _m285,
-          "74x157": _m157, "74x240": _m240, "74x244": _m244, "74x573": _m573}
+          "74x157": _m157, "74x240": _m240, "74x244": _m244, "74x573": _m573,
+          "74x257": _m257, "74x521": _m521, "74x760": _m244}  # 760 の開放は oc で扱う
 STATEFUL = {"74x89": lambda: _ram(Ic7489()), "74x189": lambda: _ram(Ic74189()),
             "74x374": _reg374, "74x161": _Counter161}
 
@@ -174,9 +184,13 @@ class Card:
                     if n == "NC":
                         continue
                     if v is None or (p in oc and v):   # 解放（Hi-Z、オープンコレクタの 1）
+                        if n in inputs:
+                            continue
                         if n not in self.pullups:
                             raise ValueError(f"出力 {p} が解放されたネット {n} にプルアップが無い")
                         v = 1
+                    elif n in inputs:
+                        raise ValueError(f"外部とカードの出力が競合: {n}")
                     nets[n] = v
             if len(left) == len(todo):
                 raise ValueError("入力のそろわない IC が残った（未駆動のネットかループがある）")

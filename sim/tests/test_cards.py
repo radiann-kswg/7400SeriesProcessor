@@ -1,6 +1,8 @@
 """カード定義の配線どおりに組んだモデルを、命令レベルエミュレータ（sim/machine.py）と突き合わせる。"""
+import json
 import random
 import unittest
+from pathlib import Path
 
 from scripts.gen_card import check_card, load_card
 from sim import isa
@@ -11,6 +13,15 @@ from sim.structural import Structural
 
 def bits(prefix: str, value: int, n: int, start: int = 0) -> dict:
     return {f"{prefix}{start + i}": (value >> i) & 1 for i in range(n)}
+
+
+def byte(nets, prefix):
+    return sum(nets[f"{prefix}{i}"] << i for i in range(8))
+
+
+def system_signals():
+    path = Path(__file__).resolve().parents[2] / "hw/system.json"
+    return {n["name"]: n for n in json.loads(path.read_text(encoding="utf-8"))["signals"]}
 
 
 class TestAlu8Card(unittest.TestCase):

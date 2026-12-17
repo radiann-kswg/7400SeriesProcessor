@@ -1,18 +1,12 @@
 """B 入力の J1、黄 LED、RAM から演算までの接続を検査する。"""
-import json
 import unittest
 from itertools import product
-from pathlib import Path
 
 from scripts.gen_card import check_card, load_card, net_purposes
 from sim import isa
 from sim.machine import Machine
 from sim.netlist import Card
-from sim.tests.test_cards import bits
-
-
-def byte(nets, prefix):
-    return sum(nets[f"{prefix}{i}"] << i for i in range(8))
+from sim.tests.test_cards import bits, byte, system_signals
 
 
 class TestBsel(unittest.TestCase):
@@ -33,13 +27,11 @@ class TestBsel(unittest.TestCase):
             self.assertEqual(rn[str(i + 2)], f"BK{i}")
 
     def test_j1_and_system(self):
-        hw = Path(__file__).resolve().parents[2] / "hw"
-        system = json.loads((hw / "system.json").read_text(encoding="utf-8"))
         card = load_card("bsel")
         _, nets, warnings = check_card(card)
         self.assertEqual(warnings, [])
         inputs, outputs = {}, {}
-        for s in system["signals"]:
+        for s in system_signals().values():
             for target in s["to"]:
                 if target == "BSEL":
                     inputs[s["name"]] = s["from"]
