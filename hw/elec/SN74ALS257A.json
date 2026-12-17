@@ -1,0 +1,89 @@
+{
+  "device": "SN74ALS257AN",
+  "part": "74x257",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS257A.PDF",
+    "doc_id": "SDAS124C",
+    "revision": "1996-08",
+    "page": "1, 3–4",
+    "table": "Recommended operating conditions / electrical and switching characteristics",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als257a.pdf"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "SEL",
+        "1A",
+        "1B",
+        "2A",
+        "2B",
+        "3B",
+        "3A",
+        "4B",
+        "4A",
+        "OE"
+      ],
+      "IIL_mA": -0.1,
+      "IIH_uA": 20
+    }
+  ],
+  "output": {
+    "type": "tri_state",
+    "IOL_mA": 24,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 24,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -2.6,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -2.6,
+        "V": 2.4
+      }
+    ],
+    "IOZ_abs_uA": 20
+  },
+  "icc_mA": {
+    "max": 14
+  },
+  "delay_ns": {
+    "condition": "CL = 50 pF, R1 = R2 = 500 Ω, VCC = 4.5–5.5 V, 0–70 °C。配列は最小・最大。",
+    "data": [
+      2,
+      12
+    ],
+    "select": [
+      6,
+      22
+    ],
+    "enable": [
+      4,
+      18
+    ],
+    "disable": [
+      2,
+      15
+    ]
+  }
+}

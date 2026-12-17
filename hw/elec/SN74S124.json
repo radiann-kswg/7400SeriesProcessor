@@ -1,0 +1,77 @@
+{
+  "device": "SN74S124N",
+  "part": "74x124",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74S/SN74S124.PDF",
+    "doc_id": "SDLS201A",
+    "revision": "2004-04",
+    "page": "1–4",
+    "table": "Recommended operating conditions / electrical and switching characteristics",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 90,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74s124.pdf"
+  },
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.25
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.5 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1EN",
+        "2EN"
+      ],
+      "IIL_mA": -2,
+      "IIH_uA": 50
+    },
+    {
+      "pins": [
+        "1FC",
+        "2FC",
+        "1RNG",
+        "2RNG"
+      ],
+      "VI_min_V": 1,
+      "VI_max_V": 5,
+      "II_at_1V_max_uA": 15,
+      "II_at_5V_max_uA": 50
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 20,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 20,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -1,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -1,
+        "V": 2.7
+      }
+    ]
+  },
+  "icc_mA": {
+    "max": 150,
+    "note": "SDLS201A p.3 Note 3。両出力無効・開放時であり、発振中の上限ではない。"
+  },
+  "delay_ns": {
+    "note": "p.4 の周波数曲線は代表値。実周波数は要実測。"
+  }
+}

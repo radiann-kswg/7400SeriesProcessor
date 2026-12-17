@@ -1,0 +1,118 @@
+{
+  "part": "74x109",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74F/SN74F109.PDF",
+    "doc_id": "SDFS047A",
+    "revision": "1993-10",
+    "page": "1",
+    "table": "N package (top view), logic / function",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74f109.pdf"
+  },
+  "device_sources": {
+    "SN74F109N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74F/SN74F109.PDF",
+      "doc_id": "SDFS047A",
+      "revision": "1993-10",
+      "page": "1",
+      "table": "N package (top view), logic / function",
+      "checked": "2026-12-17",
+      "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+      "confidence": 95,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74f109.pdf"
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "1CLR",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "1J",
+      "dir": "input"
+    },
+    "3": {
+      "name": "1K",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "4": {
+      "name": "1CLK",
+      "dir": "input"
+    },
+    "5": {
+      "name": "1PRE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "6": {
+      "name": "1Q",
+      "dir": "output"
+    },
+    "7": {
+      "name": "1QN",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "2QN",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "10": {
+      "name": "2Q",
+      "dir": "output"
+    },
+    "11": {
+      "name": "2PRE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "12": {
+      "name": "2CLK",
+      "dir": "input"
+    },
+    "13": {
+      "name": "2K",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "14": {
+      "name": "2J",
+      "dir": "input"
+    },
+    "15": {
+      "name": "2CLR",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

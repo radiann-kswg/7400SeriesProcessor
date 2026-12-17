@@ -1,0 +1,116 @@
+{
+  "part": "74x521",
+  "package_pins": 20,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS521.PDF",
+    "doc_id": "SDAS224B",
+    "revision": "1995-11",
+    "page": "1",
+    "table": "N package (top view), logic / function",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als521.pdf"
+  },
+  "device_sources": {
+    "SN74ALS521N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS521.PDF",
+      "doc_id": "SDAS224B",
+      "revision": "1995-11",
+      "page": "1",
+      "table": "N package (top view), logic / function",
+      "checked": "2026-12-17",
+      "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+      "confidence": 95,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74als521.pdf"
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "G",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "P0",
+      "dir": "input"
+    },
+    "3": {
+      "name": "Q0",
+      "dir": "input"
+    },
+    "4": {
+      "name": "P1",
+      "dir": "input"
+    },
+    "5": {
+      "name": "Q1",
+      "dir": "input"
+    },
+    "6": {
+      "name": "P2",
+      "dir": "input"
+    },
+    "7": {
+      "name": "Q2",
+      "dir": "input"
+    },
+    "8": {
+      "name": "P3",
+      "dir": "input"
+    },
+    "9": {
+      "name": "Q3",
+      "dir": "input"
+    },
+    "10": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "11": {
+      "name": "P4",
+      "dir": "input"
+    },
+    "12": {
+      "name": "Q4",
+      "dir": "input"
+    },
+    "13": {
+      "name": "P5",
+      "dir": "input"
+    },
+    "14": {
+      "name": "Q5",
+      "dir": "input"
+    },
+    "15": {
+      "name": "P6",
+      "dir": "input"
+    },
+    "16": {
+      "name": "Q6",
+      "dir": "input"
+    },
+    "17": {
+      "name": "P7",
+      "dir": "input"
+    },
+    "18": {
+      "name": "Q7",
+      "dir": "input"
+    },
+    "19": {
+      "name": "EQ",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "20": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

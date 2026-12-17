@@ -1,0 +1,86 @@
+{
+  "part": "74x05",
+  "package_pins": 14,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS05A.PDF",
+    "doc_id": "SDAS190A",
+    "revision": "1994-12",
+    "page": "1",
+    "table": "N package (top view), logic / function",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als05a.pdf"
+  },
+  "device_sources": {
+    "SN74ALS05AN": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS05A.PDF",
+      "doc_id": "SDAS190A",
+      "revision": "1994-12",
+      "page": "1",
+      "table": "N package (top view), logic / function",
+      "checked": "2026-12-17",
+      "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+      "confidence": 95,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74als05a.pdf"
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "1A",
+      "dir": "input"
+    },
+    "2": {
+      "name": "1Y",
+      "dir": "open_collector"
+    },
+    "3": {
+      "name": "2A",
+      "dir": "input"
+    },
+    "4": {
+      "name": "2Y",
+      "dir": "open_collector"
+    },
+    "5": {
+      "name": "3A",
+      "dir": "input"
+    },
+    "6": {
+      "name": "3Y",
+      "dir": "open_collector"
+    },
+    "7": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "8": {
+      "name": "4Y",
+      "dir": "open_collector"
+    },
+    "9": {
+      "name": "4A",
+      "dir": "input"
+    },
+    "10": {
+      "name": "5Y",
+      "dir": "open_collector"
+    },
+    "11": {
+      "name": "5A",
+      "dir": "input"
+    },
+    "12": {
+      "name": "6Y",
+      "dir": "open_collector"
+    },
+    "13": {
+      "name": "6A",
+      "dir": "input"
+    },
+    "14": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

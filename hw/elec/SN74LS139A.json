@@ -1,0 +1,69 @@
+{
+  "device": "SN74LS139AN",
+  "part": "74x139",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS139A.PDF",
+    "doc_id": "SDLS013A",
+    "revision": "1988-03",
+    "page": "1, 3",
+    "table": "Recommended operating conditions / electrical and switching characteristics",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 90,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74ls139a.pdf"
+  },
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.25
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1G",
+        "1A",
+        "1B",
+        "2B",
+        "2A",
+        "2G"
+      ],
+      "IIL_mA": -0.4,
+      "IIH_uA": 20
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 8,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 8,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -0.4,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -0.4,
+        "V": 2.7
+      }
+    ]
+  },
+  "icc_mA": {
+    "max": 11
+  },
+  "delay_ns": {
+    "condition": "5 V, 25 °C, CL = 15 pF, RL = 2 kΩ。最小値と全温度最大値は未規定。",
+    "select_max": 38
+  }
+}

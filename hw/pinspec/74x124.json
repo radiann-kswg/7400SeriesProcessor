@@ -1,0 +1,100 @@
+{
+  "part": "74x124",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74S/SN74S124.PDF",
+    "doc_id": "SDLS201A",
+    "revision": "2004-04",
+    "page": "1–2",
+    "table": "N package (top view), logic / function",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 90,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74s124.pdf"
+  },
+  "device_sources": {
+    "SN74S124N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74S/SN74S124.PDF",
+      "doc_id": "SDLS201A",
+      "revision": "2004-04",
+      "page": "1–2",
+      "table": "N package (top view), logic / function",
+      "checked": "2026-12-17",
+      "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+      "confidence": 90,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74s124.pdf"
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "2FC",
+      "dir": "input"
+    },
+    "2": {
+      "name": "1FC",
+      "dir": "input"
+    },
+    "3": {
+      "name": "1RNG",
+      "dir": "input"
+    },
+    "4": {
+      "name": "1CX1",
+      "dir": "passive"
+    },
+    "5": {
+      "name": "1CX2",
+      "dir": "passive"
+    },
+    "6": {
+      "name": "1EN",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "7": {
+      "name": "1Y",
+      "dir": "output"
+    },
+    "8": {
+      "name": "GND_OSC",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "10": {
+      "name": "2Y",
+      "dir": "output"
+    },
+    "11": {
+      "name": "2EN",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "12": {
+      "name": "2CX1",
+      "dir": "passive"
+    },
+    "13": {
+      "name": "2CX2",
+      "dir": "passive"
+    },
+    "14": {
+      "name": "2RNG",
+      "dir": "input"
+    },
+    "15": {
+      "name": "VCC_OSC",
+      "dir": "power"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

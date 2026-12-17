@@ -1,0 +1,108 @@
+{
+  "part": "74x257",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS257A.PDF",
+    "doc_id": "SDAS124C",
+    "revision": "1996-08",
+    "page": "1",
+    "table": "N package (top view), logic / function",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als257a.pdf"
+  },
+  "device_sources": {
+    "SN74ALS257AN": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS257A.PDF",
+      "doc_id": "SDAS124C",
+      "revision": "1996-08",
+      "page": "1",
+      "table": "N package (top view), logic / function",
+      "checked": "2026-12-17",
+      "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+      "confidence": 95,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74als257a.pdf"
+    },
+    "SN74F257N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74F/SN74F257.PDF",
+      "doc_id": "SDFS065A",
+      "revision": "1993-10",
+      "page": "1",
+      "table": "N package (top view), logic / function",
+      "checked": "2026-12-17",
+      "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+      "confidence": 95,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74f257.pdf"
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "SEL",
+      "dir": "input"
+    },
+    "2": {
+      "name": "1A",
+      "dir": "input"
+    },
+    "3": {
+      "name": "1B",
+      "dir": "input"
+    },
+    "4": {
+      "name": "1Y",
+      "dir": "tri_state"
+    },
+    "5": {
+      "name": "2A",
+      "dir": "input"
+    },
+    "6": {
+      "name": "2B",
+      "dir": "input"
+    },
+    "7": {
+      "name": "2Y",
+      "dir": "tri_state"
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "3Y",
+      "dir": "tri_state"
+    },
+    "10": {
+      "name": "3B",
+      "dir": "input"
+    },
+    "11": {
+      "name": "3A",
+      "dir": "input"
+    },
+    "12": {
+      "name": "4Y",
+      "dir": "tri_state"
+    },
+    "13": {
+      "name": "4B",
+      "dir": "input"
+    },
+    "14": {
+      "name": "4A",
+      "dir": "input"
+    },
+    "15": {
+      "name": "OE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

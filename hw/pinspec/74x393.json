@@ -1,0 +1,86 @@
+{
+  "part": "74x393",
+  "package_pins": 14,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS390,SN74LS393.PDF",
+    "doc_id": "SDLS107",
+    "revision": "1988-03",
+    "page": "1, 9",
+    "table": "N package (top view), logic / function",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 90,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74ls393.pdf"
+  },
+  "device_sources": {
+    "SN74LS393N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS390,SN74LS393.PDF",
+      "doc_id": "SDLS107",
+      "revision": "1988-03",
+      "page": "1, 9",
+      "table": "N package (top view), logic / function",
+      "checked": "2026-12-17",
+      "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+      "confidence": 90,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74ls393.pdf"
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "1A",
+      "dir": "input"
+    },
+    "2": {
+      "name": "1CLR",
+      "dir": "input"
+    },
+    "3": {
+      "name": "1QA",
+      "dir": "output"
+    },
+    "4": {
+      "name": "1QB",
+      "dir": "output"
+    },
+    "5": {
+      "name": "1QC",
+      "dir": "output"
+    },
+    "6": {
+      "name": "1QD",
+      "dir": "output"
+    },
+    "7": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "8": {
+      "name": "2QD",
+      "dir": "output"
+    },
+    "9": {
+      "name": "2QC",
+      "dir": "output"
+    },
+    "10": {
+      "name": "2QB",
+      "dir": "output"
+    },
+    "11": {
+      "name": "2QA",
+      "dir": "output"
+    },
+    "12": {
+      "name": "2CLR",
+      "dir": "input"
+    },
+    "13": {
+      "name": "2A",
+      "dir": "input"
+    },
+    "14": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

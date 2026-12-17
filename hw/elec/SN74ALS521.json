@@ -1,0 +1,81 @@
+{
+  "device": "SN74ALS521N",
+  "part": "74x521",
+  "package": "PDIP N 20",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS521.PDF",
+    "doc_id": "SDAS224B",
+    "revision": "1995-11",
+    "page": "1, 6–7",
+    "table": "Recommended operating conditions / electrical and switching characteristics",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als521.pdf"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "G",
+        "P0",
+        "Q0",
+        "P1",
+        "Q1",
+        "P2",
+        "Q2",
+        "P3",
+        "Q3",
+        "P4",
+        "Q4",
+        "P5",
+        "Q5",
+        "P6",
+        "Q6",
+        "P7",
+        "Q7"
+      ],
+      "IIL_mA": -0.1,
+      "IIH_uA": 20
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 24,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 24,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -2.6,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -2.6,
+        "V": 2.4
+      }
+    ]
+  },
+  "icc_mA": {
+    "max": 19
+  },
+  "delay_ns": {
+    "condition": "CL = 50 pF, RL = 500 Ω, 4.5–5.5 V, 0–70 °C",
+    "data_min": 3,
+    "data_max": 20
+  }
+}

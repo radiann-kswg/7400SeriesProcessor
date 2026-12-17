@@ -1,0 +1,94 @@
+{
+  "device": "SN74F109N",
+  "part": "74x109",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74F/SN74F109.PDF",
+    "doc_id": "SDFS047A",
+    "revision": "1993-10",
+    "page": "1–3",
+    "table": "Recommended operating conditions / electrical and switching characteristics",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74f109.pdf"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.5 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1J",
+        "1K",
+        "1CLK",
+        "2J",
+        "2K",
+        "2CLK"
+      ],
+      "IIL_mA": -0.6,
+      "IIH_uA": 20
+    },
+    {
+      "pins": [
+        "1CLR",
+        "2CLR",
+        "1PRE",
+        "2PRE"
+      ],
+      "IIL_mA": -1.8,
+      "IIH_uA": 20
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 20,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 20,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -1,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -1,
+        "V": 2.5
+      }
+    ]
+  },
+  "icc_mA": {
+    "max": 17
+  },
+  "delay_ns": {
+    "condition": "4.5–5.5 V, 0–70 °C, 50 pF, 500 Ω",
+    "clk_q_min": 3,
+    "clk_q_max": 9.2,
+    "setup": 3,
+    "hold": 1,
+    "recovery": 2,
+    "tw_high": 4,
+    "tw_low": 5,
+    "tw_pre_clr_low": 4,
+    "clk_q_rise": [
+      3,
+      8
+    ],
+    "clk_q_fall": [
+      3.6,
+      9.2
+    ]
+  }
+}

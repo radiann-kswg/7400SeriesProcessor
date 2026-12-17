@@ -1,0 +1,70 @@
+{
+  "device": "SN74ALS05AN",
+  "part": "74x05",
+  "package": "PDIP N 14",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74ALS/SN74ALS05A.PDF",
+    "doc_id": "SDAS190A",
+    "revision": "1994-12",
+    "page": "1–2",
+    "table": "Recommended operating conditions / electrical and switching characteristics",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74als05a.pdf"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1A",
+        "2A",
+        "3A",
+        "4A",
+        "5A",
+        "6A"
+      ],
+      "IIL_mA": -0.1,
+      "IIH_uA": 20
+    }
+  ],
+  "output": {
+    "type": "open_collector",
+    "IOL_mA": 8,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 8,
+        "V": 0.5
+      }
+    ],
+    "IOH_max_uA": 100
+  },
+  "icc_mA": {
+    "max": 4.2
+  },
+  "delay_ns": {
+    "condition": "4.5–5.5 V, 0–70 °C, CL = 50 pF, RL = 2 kΩ",
+    "rise": [
+      23,
+      54
+    ],
+    "fall": [
+      4,
+      14
+    ]
+  }
+}

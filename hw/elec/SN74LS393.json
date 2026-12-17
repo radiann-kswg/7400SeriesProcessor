@@ -1,0 +1,76 @@
+{
+  "device": "SN74LS393N",
+  "part": "74x393",
+  "package": "PDIP N 14",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS390,SN74LS393.PDF",
+    "doc_id": "SDLS107",
+    "revision": "1988-03",
+    "page": "1, 7–9",
+    "table": "Recommended operating conditions / electrical and switching characteristics",
+    "checked": "2026-12-17",
+    "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
+    "confidence": 90,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74ls393.pdf"
+  },
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.25
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1A",
+        "2A"
+      ],
+      "IIL_mA": -1.6,
+      "IIH_uA": 100
+    },
+    {
+      "pins": [
+        "1CLR",
+        "2CLR"
+      ],
+      "IIL_mA": -0.4,
+      "IIH_uA": 20
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 8,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 8,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -0.4,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -0.4,
+        "V": 2.7
+      }
+    ]
+  },
+  "icc_mA": {
+    "max": 26
+  },
+  "delay_ns": {
+    "condition": "5 V, 25 °C, 15 pF, 2 kΩ",
+    "A_QA_max": 20,
+    "A_QD_max": 60,
+    "clock_width_min": 20,
+    "clock_max_MHz": 25
+  }
+}
