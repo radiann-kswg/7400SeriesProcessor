@@ -10,11 +10,11 @@
 |---|---|---|
 | `arch_datapath.png` | データの流れ（バスと IC） | `SYSTEM.md` 1 章、`hw/system.json` の data の信号 |
 | `arch_control.png` | 制御の流れ（命令語のビット、制御信号、ストローブ） | `SYSTEM.md` 4 章 |
-| `arch_phase.png` | クロック位相と位相表示 LED、74x89 の書き込みタイミング | `SYSTEM.md` 5 章 |
+| `arch_phase.png` | クロック位相と位相表示 LED、74x89 の書き込みタイミング、停止中の位相保持（PH-HOLD） | `SYSTEM.md` 5 章 |
 | `arch_boards.png` | 基板の構成（本体・ローダ基板・io 基板と接続口） | `SYSTEM.md` 7.1 節 |
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
-| `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
+| `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC・PH-HOLD） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
 | `arch_io.png` | io 基板の中の流れ（ポート選択・出力ポート 0・入力ポート 0 と、本体の PM-B・GLUE・RSEL・ZDET・ACC・COND） | `hw/system.json` の io 基板の信号、`SYSTEM.md` 7.4 節、D31・D41 |
 | `repo_overview.png` | このリポジトリでできること（設計を読む・エミュレータで動かす・回路図を生成する・資料を組む、の入口と、デモプログラムの結果） | `README.md`、`sim/programs/mul_nixie.asm`、`python -m sim.run` の出力 |
 | `dev_phases.png` | 開発の段階（Phase 0〜4 の内容と完了の条件、いまの段階） | `docs/REQUIREMENTS.md` 6 章 |
@@ -75,6 +75,8 @@
 `ccp_family.png`・`ccp16_extensions.png`・`ccp16_calculator.png`・`ccp16_datapath.png`・`ccp16_mul.png` は 2026-12-16 に、`docs/REQUIREMENTS.md` v0.6（16-D01〜10）と `docs/design/7400sCCP16.md`・`7400sCCP16_PROPOSAL.md` から作図し、書き出した（キャンバス「7400sCCP16 図解」の頁「両機の入口」の Main、頁「16 初版」の Extensions・Calculator、頁「比較モデル v0.1」の Datapath16・Mul16）。比較モデルの 2 枚は図の中に「比較モデル v0.1 専用」の札を付けている。初版の記号の素子・走査方法、√4 の空いた桁の表示は未決なので、決まったら `ccp16_calculator.png` を直す。
 
 `bsel_*.png` の 2 枚は 2026-12-17 に `hw/cards/bsel/card.json` と `DESIGN.md`（draft）から作図し、書き出した（キャンバスの頁「bsel カード」の BselContext・BselJ1）。J1 は回路図の記号（36 極）に合わせて番号順に並べた。`ccp_family.png` は同日、bsel の追加で 157・244 がカード草案に移ったのに合わせ、8 bit 欄の内訳を草案 13 種＋システム定義 28 種に直して書き出し直した（41 種は変わらない）。
+
+`arch_control.png`・`arch_io.png`・`arch_loader.png`・`arch_boards.png`・`arch_phase.png` は 2026-12-17 に、`SYSTEM.md` v0.9（`hw/system.json` 0.8-draft）の変更に合わせて書き出し直した。本体の GLUE は 74x00 ×2・74x11・74x30・74x32 ×2 の 6 個、ローダ板の LGLUE は 74x00・74x10 の 2 個にした。RUN/STOP は PH-HOLD（74x157）を通して命令の切れ目で取り込み、停止中は位相を T0 に留める（`arch_phase.png` の下段、`arch_loader.png` の RUNSYNC・PH-HOLD）。`arch_boards.png` には、金茶の箱が希少 IC の載るカードを表す旨の凡例を足した。
 
 2026-12-16 から、書き出した PNG は 64 色に減色して保存している（見た目の差は出ない範囲で、大きさは約 4 分の 1）。
 
