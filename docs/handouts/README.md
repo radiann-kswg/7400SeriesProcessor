@@ -15,13 +15,13 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | acc カード設計資料 | [`acc.json`](acc.json) | A レジスタと黄 LED の `DESIGN.md`、回路図、配線表 |
 | bsel カード設計資料 | [`bsel.json`](bsel.json) | 即値と RAM の選択、黄 LED、回路図、配線表、選択の検証式 |
 | pc カード設計資料 | [`pc.json`](pc.json) | 番地の計数・分岐・停止、回路図、配線表、桁上がりの検証式 |
-| reg8_574 カード設計資料 | [`reg8_574.json`](reg8_574.json) | reg8_574 カードの回路図、配線表（`DESIGN.md` は未作成） |
+| reg8_574 カード設計資料 | [`reg8_574.json`](reg8_574.json) | reg8_574 カードの清書図、回路図、配線表（`DESIGN.md` は未作成） |
 
 ## どの版を読むか
 
 - `7400sCCP8_design` は [README](../../README.md) と [要件](../REQUIREMENTS.md) を章ごと取り込む。両章には 16 bit 版の説明も含まれるが、D46 の承認対象は 8 bit 版に限る。16 bit 版にはまだ単独の冊子がない。[初版の詳細設計案](../design/7400sCCP16.md) と [比較モデル v0.1](../design/7400sCCP16_PROPOSAL.md) はそれぞれ独立した資料。
 - 2026-12-16 に清書図へ PC-B を反映し、`7400sCCP8_design`・`alu8`・`pc` を `--archive` 付きで組み直した。
-- 2026-12-17 に清書図へ v0.9 の GLUE・LGLUE・位相保持（PH-HOLD）を反映し、`bsel` に表紙と章の頭の清書図を足して、`7400sCCP8_design`・`bsel` を `--archive` 付きで組み直した。
+- 2026-12-17 に清書図へ v0.9 の GLUE・LGLUE・位相保持（PH-HOLD）を反映し、`bsel` に表紙と章の頭の清書図を足して、`7400sCCP8_design`・`bsel` を `--archive` 付きで組み直した。同日、`reg8_574` に清書図 2 枚を作って載せ、組み直した。
 - 各冊の PDF はローカルで作る。カードごとの確認状況は [DR 資料の規格](../DESIGN_DOCS.md#6-完了条件)と各カードの `status` に従う。
 
 ## 組み方

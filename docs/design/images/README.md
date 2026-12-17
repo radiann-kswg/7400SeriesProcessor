@@ -32,6 +32,8 @@
 | `pc_pmem_stop.png` | 飛んだ先で止めて再開するときの PC・PM の動き（JP A5 → 停止中のローダ書き込み → 再開 → HLT） | `sim/tests/test_pc.py` の `test_branch_then_stop_and_resume`、`sim/pmem.py` |
 | `bsel_context.png` | bsel カード（ALU・乗算器の B 入力選択）とつながるカード。IR0..7 と RAM の DO0..7 を IR12 で選ぶ 74x157 の 2 段（下位 SN74AS157N・上位 SN74F157AN）、ALU・乗算器への B0..7、B を表示する LED-B（SN74ALS244CN、非反転）と RN1 | `hw/cards/bsel/card.json`、`hw/cards/bsel/DESIGN.md` |
 | `bsel_j1.png` | bsel カードの接続口 J1（暫定 36 極。信号 25・GND 9・VCC 2）の番号順の並び | `hw/cards/bsel/card.json`、`hw/cards/bsel/DESIGN.md` |
+| `reg8_574_context.png` | reg8_574 カード（74x574 の 8bit レジスタ）とつながるカード。既定の構成では io 基板の出力ポート 0 で、A0..7 を OSTB0_n の H に戻る縁で取り込み、OUT0..7 で LED と端子へ出す | `hw/cards/reg8_574/card.json`、`hw/system.json` の OUTPORT・OSTB0_n・OUT0..7、`SYSTEM.md` 10 章 9・14 項 |
+| `reg8_574_j1.png` | reg8_574 カードの接続口 J1（暫定 20 極。GND 1 本）の番号順の並び | `hw/cards/reg8_574/card.json` の connector、`WIRING.md` |
 | `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 13 種＋システム定義 28 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
 | `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
@@ -77,6 +79,8 @@
 `bsel_*.png` の 2 枚は 2026-12-17 に `hw/cards/bsel/card.json` と `DESIGN.md`（draft）から作図し、書き出した（キャンバスの頁「bsel カード」の BselContext・BselJ1）。J1 は回路図の記号（36 極）に合わせて番号順に並べた。`ccp_family.png` は同日、bsel の追加で 157・244 がカード草案に移ったのに合わせ、8 bit 欄の内訳を草案 13 種＋システム定義 28 種に直して書き出し直した（41 種は変わらない）。
 
 `arch_control.png`・`arch_io.png`・`arch_loader.png`・`arch_boards.png`・`arch_phase.png` は 2026-12-17 に、`SYSTEM.md` v0.9（`hw/system.json` 0.8-draft）の変更に合わせて書き出し直した。本体の GLUE は 74x00 ×2・74x11・74x30・74x32 ×2 の 6 個、ローダ板の LGLUE は 74x00・74x10 の 2 個にした。RUN/STOP は PH-HOLD（74x157）を通して命令の切れ目で取り込み、停止中は位相を T0 に留める（`arch_phase.png` の下段、`arch_loader.png` の RUNSYNC・PH-HOLD）。`arch_boards.png` には、金茶の箱が希少 IC の載るカードを表す旨の凡例を足した。
+
+`reg8_574_*.png` の 2 枚は 2026-12-17 に `hw/cards/reg8_574/card.json` と `hw/system.json` から作図し、書き出した（キャンバスの頁「reg8_574 カード」の Reg8Context・Reg8J1）。`DESIGN.md` はまだ無いので、`card.json` の notes と `SYSTEM.md` 10 章の決めることを図に添えた。
 
 2026-12-16 から、書き出した PNG は 64 色に減色して保存している（見た目の差は出ない範囲で、大きさは約 4 分の 1）。
 
