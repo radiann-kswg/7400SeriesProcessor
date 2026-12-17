@@ -1,5 +1,5 @@
 {
-  "version": "0.7-draft",
+  "version": "0.8-draft",
   "note": "システム階層の正本。基板・カード・ブロック（IC のまとまり）とブロック間の信号を書く。scripts/gen_system.py が docs/design/generated/ に全体図・IC 一覧・基板とカード・LED 一覧・接続口の信号数・信号辞書を生成する。解説は docs/design/SYSTEM.md。blocks の card は「どの役割カードの位置に載るか」で、そこに挿す実装（hw/cards/ のカード定義）と実型番は hw/builds/default.json が決める。slot を持つブロックの実型番は builds から引き、ここには書かない。fig_extra は、別の図に属する信号のうち、その図にも描く受け先を指定する。kind が led_driver のブロックは LED を点けるためのバッファで、図には描かず cards の leds から参照する。",
   "power": {
     "input": "DC ジャック + 5 V の AC アダプタ（D43）",
@@ -492,6 +492,16 @@
       "lacks": "書き込みと更新のタイミング"
     },
     {
+      "id": "PHHOLD",
+      "refs": "PH-HOLD",
+      "part": "74x157",
+      "count": 1,
+      "role": "停止中の T0 保持と命令境界での RUN 切替（2026-12-17 承認）。PHASE の D 入力と RUNSYNC の J・K_n を共通の EN で選ぶ案",
+      "card": "clk",
+      "lacks": "停止中の位相保持",
+      "note": "ピン番号は一次資料で未照合。推測で埋めない"
+    },
+    {
       "id": "PHDEC",
       "refs": "PHDEC",
       "part": "74x139",
@@ -499,7 +509,7 @@
       "role": "位相 Q1・Q2 を T0〜T3 に展開する（制御用）",
       "card": "clk",
       "lacks": "書き込み・更新ストローブ",
-      "note": "使うのは片側だけ。もう片側はカード設計で使い道を決めるか、入力を固定する"
+      "note": "もう片側を EN = NAND(T3_n, RUN) の生成に使う案。実装と遅延は clk の設計で確認する"
     },
     {
       "id": "PMA",
@@ -1085,13 +1095,31 @@
       ],
       "to": [
         "PHDEC",
-        "RUNSYNC",
+        {
+          "block": "PHHOLD",
+          "label": "Q1"
+        },
         "LEDPH"
       ],
       "fig": "clock",
       "scope": "カード内",
       "deadline": "—",
-      "desc": "位相カウンタ。T0 = 00、T1 = 10、T2 = 11、T3 = 01。RUNSYNC は T3 の終わりを知るのに使う。LED-PH が位相 LED の赤（Q1）と緑（Q2）を点ける"
+      "desc": "位相カウンタ。T0 = 00、T1 = 10、T2 = 11、T3 = 01。PH-HOLD は反転出力 Q2_n と Q1 から次の位相を作る。LED-PH が位相 LED の赤（Q1）と緑（Q2）を点ける"
+    },
+    {
+      "name": "Q2_n",
+      "width": 1,
+      "polarity": "負",
+      "from": [
+        "PHASE"
+      ],
+      "to": [
+        "PHHOLD"
+      ],
+      "fig": "clock",
+      "scope": "カード内",
+      "deadline": "CK4 の立ち上がり前",
+      "desc": "Q2 の反転出力。次の Q1 の候補"
     },
     {
       "name": "T0_n / T2_n / T3_n",
@@ -1554,7 +1582,7 @@
         "LSW"
       ],
       "to": [
-        "RUNSYNC"
+        "PHHOLD"
       ],
       "fig": "clock",
       "scope": "カード間",
@@ -1569,7 +1597,7 @@
         "RUNSYNC"
       ],
       "to": [
-        "PHASE",
+        "PHDEC",
         "PMA",
         "LGLUE",
         "KSOSC",
@@ -1579,6 +1607,51 @@
       "scope": "カード間",
       "deadline": "—",
       "desc": "H で実行。命令の切れ目でだけ変わる。L の間は位相が T0 に留まり、番地はローダ側になり、ローダの操作（キーの取り込み・番地の操作・書き込み）を受け付ける"
+    },
+    {
+      "name": "EN",
+      "width": 1,
+      "polarity": "正",
+      "from": [
+        "PHDEC"
+      ],
+      "to": [
+        "PHHOLD"
+      ],
+      "fig": "clock",
+      "scope": "カード内",
+      "deadline": "CK4 の立ち上がり前",
+      "desc": "停止中または T3 で H。PHDEC 内で T3_n と RUN の NAND を取る案"
+    },
+    {
+      "name": "D1 / D2",
+      "width": 2,
+      "polarity": "各線は説明参照",
+      "from": [
+        "PHHOLD"
+      ],
+      "to": [
+        "PHASE"
+      ],
+      "fig": "clock",
+      "scope": "カード内",
+      "deadline": "CK4 の立ち上がり前",
+      "desc": "EN=L で Q2_n と Q1、H で 00。T3 の次も停止中も T0"
+    },
+    {
+      "name": "J / K_n",
+      "width": 2,
+      "polarity": "各線は説明参照",
+      "from": [
+        "PHHOLD"
+      ],
+      "to": [
+        "RUNSYNC"
+      ],
+      "fig": "clock",
+      "scope": "カード内",
+      "deadline": "CK4 の立ち上がり前",
+      "desc": "EN=L で 0 と 1（保持）、H で両方に RUN_SW を渡す"
     },
     {
       "name": "RST_n",

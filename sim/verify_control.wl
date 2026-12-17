@@ -1,7 +1,7 @@
 (* 7400sCCP8: SYSTEM.md 4・5 章の制御式を ARCHITECTURE.md 3 章、D30〜32 と照合。
    0/1 は端子の L/H。外部条件は未接続、各位相は整定後。データの演算は Python 側で比較する。 *)
 Module[{next, phases, t0n, t2, t3, cases, check, bad, readPin, oldRead, runNext, states,
-        steps, runBad, loaderBad, assertReset, resetBad, tests},
+        steps, runBad, loaderBad, muxStep, muxSteps, assertReset, resetBad, tests},
   next[{q1_, q2_}] := {1 - q2, q1};
   phases = NestList[next, {0, 0}, 4];
   t0n = (Boole[# != {0, 0}] &) /@ phases;
@@ -62,6 +62,14 @@ Module[{next, phases, t0n, t2, t3, cases, check, bad, readPin, oldRead, runNext,
                                If[run == 1, next[q], {0, 0}]};
   steps = Table[runNext[state, sw], {state, states}, {sw, 0, 1}];
   runBad = steps =!= (states[[#]] & /@ {{1, 2}, {3, 3}, {4, 4}, {5, 5}, {1, 2}});
+  (* PH-HOLD の 4 回路は SEL を共用。J と K_n は同じ値を入れると D 入力になる。 *)
+  muxStep[{run_, {q1_, q2_}}, sw_] := Module[{t3n, en, d1, d2, j, kn},
+    t3n = 1 - (1 - q1) q2;
+    en = 1 - run t3n;
+    {d1, d2, j, kn} = (1 - en) {1 - q2, q1, 0, 1} + en {0, 0, sw, sw};
+    {(1 - run) j + run kn, {d1, d2}}
+  ];
+  muxSteps = Table[muxStep[state, sw], {state, states}, {sw, 0, 1}];
   loaderBad = Select[Tuples[{states, {0, 1}, {0, 1}}],
     Function[row, Module[{run, q, write, wi, loeN, pweN},
       {{run, q}, write, wi} = row;
@@ -83,10 +91,10 @@ Module[{next, phases, t0n, t2, t3, cases, check, bad, readPin, oldRead, runNext,
     !TrueQ[assertReset @@ #] &];
 
   tests = {phases === {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {0, 0}},
-           Length[cases] == 1024 && bad === {}, !runBad, loaderBad === {}, resetBad === {},
+           Length[cases] == 1024 && bad === {}, !runBad, muxSteps === steps, loaderBad === {}, resetBad === {},
            oldRead === {0, 1, 1, 1, 0} && oldRead =!= readPin[1]};
   <|"pass" -> And @@ tests, "tests" -> tests, "cases" -> Length[cases],
     "mismatches" -> Length[bad], "first" -> Take[bad, UpTo[1]],
     "INRD_n" -> readPin[1], "oldINRD_n" -> oldRead,
-    "runNext" -> steps, "loaderFailures" -> loaderBad, "resetFailures" -> resetBad|>
+    "runNext" -> steps, "phaseHold" -> (muxSteps === steps), "loaderFailures" -> loaderBad, "resetFailures" -> resetBad|>
 ]
