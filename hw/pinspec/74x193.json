@@ -1,0 +1,112 @@
+{
+  "part": "74x193",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74HC/SN74HC193.PDF",
+    "doc_id": "SCLS122D",
+    "revision": "Revised October 2003",
+    "checked": "2026-12-19",
+    "method": "TI N 外形の上面図を端子ごとに目視し、カウント波形と SN74HC193 の全温度範囲の列を照合。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc193.pdf",
+    "page": "1–2, 4",
+    "table": "N package top view, counting and cascading, typical sequence",
+    "device": "SN74HC193N",
+    "package": "PDIP N 16"
+  },
+  "device_sources": {
+    "SN74LS193N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS192,SN74LS193.PDF",
+      "doc_id": "SDLS074",
+      "revision": "Revised March 1988",
+      "page": "1, 6, 8",
+      "table": "N package top view, binary count sequence, SN74LS193 operating and switching characteristics",
+      "checked": "2026-12-19",
+      "method": "N 外形を画像で全端子照合。LS193 の波形と 74LS の規格欄を目視。",
+      "confidence": 95,
+      "url": "https://www.ti.com/lit/ds/symlink/sn74ls193.pdf"
+    }
+  },
+  "note": "CLR は H で非同期クリア、LOAD は L で非同期設定。UP と DOWN は他方を H に保って立上りで計数。下位段の CO、BO を上位段の UP、DOWN へ接続する。",
+  "pins": {
+    "1": {
+      "name": "B",
+      "dir": "input"
+    },
+    "2": {
+      "name": "QB",
+      "dir": "output"
+    },
+    "3": {
+      "name": "QA",
+      "dir": "output"
+    },
+    "4": {
+      "name": "DOWN",
+      "dir": "input",
+      "attr": [
+        "clock"
+      ]
+    },
+    "5": {
+      "name": "UP",
+      "dir": "input",
+      "attr": [
+        "clock"
+      ]
+    },
+    "6": {
+      "name": "QC",
+      "dir": "output"
+    },
+    "7": {
+      "name": "QD",
+      "dir": "output"
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "D",
+      "dir": "input"
+    },
+    "10": {
+      "name": "C",
+      "dir": "input"
+    },
+    "11": {
+      "name": "LOAD",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "12": {
+      "name": "CO",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "13": {
+      "name": "BO",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "14": {
+      "name": "CLR",
+      "dir": "input"
+    },
+    "15": {
+      "name": "A",
+      "dir": "input"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

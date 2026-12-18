@@ -1,0 +1,113 @@
+{
+  "device": "SN74HC193N",
+  "part": "74x193",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74HC/SN74HC193.PDF",
+    "doc_id": "SCLS122D",
+    "revision": "Revised October 2003",
+    "checked": "2026-12-19",
+    "method": "TI N 外形の上面図を端子ごとに目視し、カウント波形と SN74HC193 の全温度範囲の列を照合。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc193.pdf",
+    "pages": "1–2, 4–7",
+    "tables": "Recommended operating conditions, electrical characteristics, timing requirements, switching characteristics"
+  },
+  "vcc_V": {
+    "min": 2,
+    "nom": 5,
+    "max": 6
+  },
+  "ta_C": {
+    "min": -40,
+    "max": 85
+  },
+  "input": {
+    "VIH_min_V": 3.15,
+    "VIL_max_V": 1.35,
+    "note": "VCC = 4.5 V。入力漏れは VCC = 6 V、VI = VCC または 0 V。",
+    "Ci_max_pF": 10
+  },
+  "inputs": [
+    {
+      "pins": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "UP",
+        "DOWN",
+        "LOAD",
+        "CLR"
+      ],
+      "IIH_uA": 1,
+      "IIL_mA": -0.001
+    }
+  ],
+  "output": {
+    "type": "push_pull",
+    "IOH_mA": -4,
+    "IOL_mA": 4,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -4,
+        "V": 3.84
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 4,
+        "V": 0.33
+      }
+    ],
+    "note": "VCC = 4.5 V"
+  },
+  "icc_mA": {
+    "max": 0.08,
+    "note": "VCC = 6 V、入力は両電源レール、無負荷"
+  },
+  "timing_ns": {
+    "condition": "VCC = 4.5 V。計数は UP または DOWN の立上り。",
+    "clock_high_min": 30,
+    "clock_low_min": 30,
+    "clear_high_min": 30,
+    "load_low_min": 30,
+    "setup_min": {
+      "data_before_load_inactive": 28,
+      "clear_inactive_before_count": 28,
+      "load_inactive_before_count": 28
+    },
+    "data_hold_after_load_inactive_min": 5,
+    "input_transition_max": 500
+  },
+  "delay_ns": {
+    "condition": "4.5 V, CL = 50 pF",
+    "paths": [
+      {
+        "from": "UP",
+        "to": "CO",
+        "max": 41
+      },
+      {
+        "from": "DOWN",
+        "to": "BO",
+        "max": 41
+      },
+      {
+        "from": "UP or DOWN",
+        "to": "Q",
+        "max": 63
+      },
+      {
+        "from": "LOAD",
+        "to": "Q",
+        "max": 65
+      },
+      {
+        "from": "CLR",
+        "to": "Q",
+        "max": 60
+      }
+    ]
+  }
+}
