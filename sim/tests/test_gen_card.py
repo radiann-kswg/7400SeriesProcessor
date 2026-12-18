@@ -10,6 +10,21 @@ from scripts.gen_card import CardError, check_card, load_card, net_purposes, pas
 
 
 class TestCardValidation(unittest.TestCase):
+    def test_ctrl_sheet_fits_layers_and_has_stable_ids(self):
+        card = load_card("ctrl")
+        components, _, warnings = check_card(card)
+        self.assertEqual(warnings, [])
+        with tempfile.TemporaryDirectory() as tmp, patch("scripts.gen_card.CARDS", Path(tmp)):
+            (Path(tmp) / "ctrl").mkdir()
+            text = write_schematic("ctrl", card, components).read_text(encoding="utf-8")
+            self.assertEqual(write_schematic("ctrl", card, components).read_text(encoding="utf-8"), text)
+        self.assertIn('(paper "A2")', text)
+        ids = re.findall(r'\(uuid "([^"]+)"\)', text)
+        self.assertEqual(len(ids), len(set(ids)))
+        body = text.split("  (symbol (lib_id", 1)[1]
+        for x, y in re.findall(r'\((?:at|xy) ([-\d.]+) ([-\d.]+)', body):
+            self.assertTrue(10 <= float(x) <= 584 and 10 <= float(y) <= 410, (x, y))
+
     def test_multicolumn_notes_have_unique_ids(self):
         card = load_card("clk")
         components, _, warnings = check_card(card)

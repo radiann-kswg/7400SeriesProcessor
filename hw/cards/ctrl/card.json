@@ -1,0 +1,805 @@
+{
+  "card": "ctrl",
+  "title": "命令デコード・フラグ・制御信号と表示",
+  "roles": [
+    "IDEC",
+    "CSEL",
+    "COND",
+    "FLAGS",
+    "GLUE",
+    "AVALID"
+  ],
+  "status": "draft",
+  "notes": [
+    "8 bit 機。J1 は暫定。実型番は負荷計算に用いた候補。目視 DR 前。",
+    "U2 の Y が CN_n、W が表示専用の CN_POS。D5 は WR_n が L の間だけ消灯。",
+    "D13 は PC_EN=L を表示。A VALID は初回の ACK↑ から次のリセットまで点灯。"
+  ],
+  "nets": {
+    "IR8..11": "命令語のFN。CONDの選択とIR11（停止・条件）",
+    "IR12..15": "命令語のOP。IDECとCSELの選択",
+    "T0_n": "位相T0でL。INRD_nの生成",
+    "T2_n": "位相T2でL。書込みストローブ",
+    "T3_n": "位相T3でL。更新ストローブ",
+    "COUT_n": "ALUの桁上げ出力（FLAGSのD）",
+    "ZERO_n": "R=0でL（FLAGSのD）",
+    "C": "Cフラグ",
+    "C_n": "Cフラグの反転（FFのQ）",
+    "Z": "Zフラグ",
+    "Z_n": "Zフラグの反転（FFのQ）",
+    "M": "74x181のモード（Hで論理演算）",
+    "CN_n": "ALU・CLAの桁上げ入力（Lであり）",
+    "CN_POS": "CN_nの反転（U2.W、表示用）",
+    "SEL_MUL": "Hで乗算器のP、LでALUのFを選ぶ",
+    "IN": "IN命令（RSELの出力を切る）",
+    "INRD_n": "IN命令のT1〜T3だけL（入力ポート許可）",
+    "WR_n": "STのT2だけL（RAM書込み）",
+    "OSTB_n": "OUTのT2だけL（出力ストローブ）",
+    "PC_EN": "Lで計数停止（HLT）",
+    "PC_LD_n": "Lで飛び先をロード",
+    "ACK": "Aの更新ストローブ（T3終端↑）",
+    "CCK": "Cの更新ストローブ",
+    "ZCK": "Zの更新ストローブ",
+    "PCK": "PCの更新ストローブ",
+    "A_LD": "Aを更新する命令",
+    "C_LD": "Cを更新する命令",
+    "Z_LD": "Zを更新する命令",
+    "A_LD_n": "A_LDの反転",
+    "C_LD_n": "C_LDの反転",
+    "Z_LD_n": "Z_LDの反転",
+    "IR11_n": "IR11の反転",
+    "G_n": "CONDのストローブ（JPかつIR11=LでL）",
+    "RUN": "Hで実行中（LED表示用）",
+    "RST_n": "リセット（LでC=Z=0、A VALID消灯）",
+    "EXTC5..7": "JPの外部条件（未接続時はプルダウンでL）",
+    "A_VALID": "リセット後にAへ書いたらH",
+    "LCTL0..7": "赤LEDの陽極",
+    "RK0..7": "赤LEDの陰極からRN1へ",
+    "LC_K": "Cの緑LED陰極（OC吸込み）",
+    "LZ_K": "Zの緑LED陰極",
+    "LRUN_K": "RUNの緑LED陰極",
+    "LAV_K": "A VALIDの緑LED陰極",
+    "Y0..15_n": "IDECのLアクティブ展開（カード内）",
+    "GA0..4": "緑LEDの陽極からRN2へ",
+    "HLT": "PC_ENの反転（R4でプルアップ）",
+    "LHLT_K": "HLTの緑LED陰極"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "暫定40極。入力・出力の境と信号2〜5本ごとにGND",
+    "signals": [
+      "VCC",
+      "GND",
+      "IR8",
+      "IR9",
+      "IR10",
+      "IR11",
+      "GND",
+      "IR12",
+      "IR13",
+      "IR14",
+      "IR15",
+      "GND",
+      "T0_n",
+      "T2_n",
+      "T3_n",
+      "GND",
+      "COUT_n",
+      "ZERO_n",
+      "RUN",
+      "RST_n",
+      "GND",
+      "EXTC5",
+      "EXTC6",
+      "EXTC7",
+      "GND",
+      "M",
+      "CN_n",
+      "SEL_MUL",
+      "IN",
+      "GND",
+      "INRD_n",
+      "WR_n",
+      "OSTB_n",
+      "PC_EN",
+      "PC_LD_n",
+      "GND",
+      "ACK",
+      "PCK",
+      "GND",
+      "VCC"
+    ]
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x154",
+      "device": "CD74HCT154E",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74hc154.pdf",
+      "role": "IDEC　OPを16本のLアクティブ信号に展開",
+      "pins": {
+        "1": "Y0_n",
+        "2": "Y1_n",
+        "3": "Y2_n",
+        "4": "Y3_n",
+        "5": "Y4_n",
+        "6": "Y5_n",
+        "7": "Y6_n",
+        "8": "Y7_n",
+        "9": "Y8_n",
+        "10": "Y9_n",
+        "11": "Y10_n",
+        "12": "GND",
+        "13": "Y11_n",
+        "14": "Y12_n",
+        "15": "Y13_n",
+        "16": "Y14_n",
+        "17": "Y15_n",
+        "18": "GND",
+        "19": "GND",
+        "20": "IR15",
+        "21": "IR14",
+        "22": "IR13",
+        "23": "IR12",
+        "24": "VCC"
+      }
+    },
+    {
+      "ref": "U2",
+      "part": "74x151",
+      "device": "SN74AS151N",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=168",
+      "role": "CSEL　桁上げ入力の選択（Y=CN_n、W=CN_POS）",
+      "pins": {
+        "1": "C_n",
+        "2": "GND",
+        "3": "VCC",
+        "4": "VCC",
+        "5": "CN_n",
+        "6": "CN_POS",
+        "7": "GND",
+        "8": "GND",
+        "9": "IR15",
+        "10": "IR14",
+        "11": "IR13",
+        "12": "VCC",
+        "13": "VCC",
+        "14": "VCC",
+        "15": "GND",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U3",
+      "part": "74x151",
+      "device": "SN74ALS151N",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=168",
+      "role": "COND　分岐条件の選択（W=PC_LD_n）",
+      "pins": {
+        "1": "C",
+        "2": "Z_n",
+        "3": "Z",
+        "4": "VCC",
+        "5": "NC",
+        "6": "PC_LD_n",
+        "7": "G_n",
+        "8": "GND",
+        "9": "IR10",
+        "10": "IR9",
+        "11": "IR8",
+        "12": "EXTC7",
+        "13": "EXTC6",
+        "14": "EXTC5",
+        "15": "C_n",
+        "16": "VCC"
+      },
+      "nc": {
+        "5": "未使用出力（DESIGN.md 4章）"
+      }
+    },
+    {
+      "ref": "U4",
+      "part": "74x74",
+      "device": "SN74ALS74AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als74a.pdf",
+      "role": "FLAGS　C・Zフラグ（Q=C_n/Z_n、Q#=C/Z）",
+      "pins": {
+        "1": "VCC",
+        "2": "COUT_n",
+        "3": "CCK",
+        "4": "RST_n",
+        "5": "C_n",
+        "6": "C",
+        "7": "GND",
+        "8": "Z",
+        "9": "Z_n",
+        "10": "RST_n",
+        "11": "ZCK",
+        "12": "ZERO_n",
+        "13": "VCC",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U5",
+      "part": "74x00",
+      "device": "SN74AS00N",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=42",
+      "role": "GLUE　M・SEL_MUL・IN・A_LD_n",
+      "pins": {
+        "1": "Y0_n",
+        "2": "Y1_n",
+        "3": "M",
+        "4": "Y10_n",
+        "5": "Y11_n",
+        "6": "SEL_MUL",
+        "7": "GND",
+        "8": "IN",
+        "9": "Y14_n",
+        "10": "Y14_n",
+        "11": "A_LD_n",
+        "12": "A_LD",
+        "13": "A_LD",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U6",
+      "part": "74x00",
+      "device": "SN74ALS00AN",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=42",
+      "role": "GLUE　C_LD_n・Z_LD_n・INRD_n・IR11_n",
+      "pins": {
+        "1": "C_LD",
+        "2": "C_LD",
+        "3": "C_LD_n",
+        "4": "Z_LD",
+        "5": "Z_LD",
+        "6": "Z_LD_n",
+        "7": "GND",
+        "8": "INRD_n",
+        "9": "IN",
+        "10": "T0_n",
+        "11": "IR11_n",
+        "12": "IR11",
+        "13": "IR11",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U7",
+      "part": "74x11",
+      "device": "SN74ALS11AN",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=70",
+      "role": "GLUE　Z_LD・A_LD",
+      "pins": {
+        "1": "Y12_n",
+        "2": "Y13_n",
+        "3": "Y8_n",
+        "4": "Y9_n",
+        "5": "Z_LD",
+        "6": "A_LD",
+        "7": "GND",
+        "8": "NC",
+        "9": "VCC",
+        "10": "VCC",
+        "11": "VCC",
+        "12": "Z_LD",
+        "13": "Y15_n",
+        "14": "VCC"
+      },
+      "nc": {
+        "8": "未使用出力（DESIGN.md 4章）"
+      }
+    },
+    {
+      "ref": "U8",
+      "part": "74x30",
+      "device": "SN74ALS30AN",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=94",
+      "role": "GLUE　C_LD（8入力NAND）",
+      "pins": {
+        "1": "Y2_n",
+        "2": "Y3_n",
+        "3": "Y4_n",
+        "4": "Y5_n",
+        "5": "Y6_n",
+        "6": "Y7_n",
+        "7": "GND",
+        "8": "C_LD",
+        "9": "NC",
+        "10": "NC",
+        "11": "Y8_n",
+        "12": "Y9_n",
+        "13": "NC",
+        "14": "VCC"
+      },
+      "nc": {
+        "9": "内部接続なし",
+        "10": "内部接続なし",
+        "13": "内部接続なし"
+      }
+    },
+    {
+      "ref": "U9",
+      "part": "74x32",
+      "device": "SN74AS32N",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=98",
+      "role": "GLUE　更新ストローブACK・CCK・ZCK・PCK（同一パッケージ）",
+      "pins": {
+        "1": "T3_n",
+        "2": "A_LD_n",
+        "3": "ACK",
+        "4": "T3_n",
+        "5": "C_LD_n",
+        "6": "CCK",
+        "7": "GND",
+        "8": "ZCK",
+        "9": "T3_n",
+        "10": "Z_LD_n",
+        "11": "PCK",
+        "12": "T3_n",
+        "13": "GND",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U10",
+      "part": "74x32",
+      "device": "SN74ALS32N",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=98",
+      "role": "GLUE　WR_n・OSTB_n・PC_EN・CONDストローブG_n",
+      "pins": {
+        "1": "T2_n",
+        "2": "Y12_n",
+        "3": "WR_n",
+        "4": "T2_n",
+        "5": "Y13_n",
+        "6": "OSTB_n",
+        "7": "GND",
+        "8": "PC_EN",
+        "9": "Y15_n",
+        "10": "IR11_n",
+        "11": "G_n",
+        "12": "Y15_n",
+        "13": "IR11",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U11",
+      "part": "74x241",
+      "device": "SN74LS241N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74ls241.pdf",
+      "role": "LED-CTL　赤LED 8灯の非反転バッファ",
+      "pins": {
+        "1": "GND",
+        "2": "M",
+        "3": "LCTL7",
+        "4": "CN_POS",
+        "5": "LCTL6",
+        "6": "SEL_MUL",
+        "7": "LCTL5",
+        "8": "IN",
+        "9": "LCTL4",
+        "10": "GND",
+        "11": "WR_n",
+        "12": "LCTL3",
+        "13": "A_LD",
+        "14": "LCTL2",
+        "15": "C_LD",
+        "16": "LCTL1",
+        "17": "Z_LD",
+        "18": "LCTL0",
+        "19": "VCC",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "U12",
+      "part": "74x05",
+      "device": "SN74ALS05AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als05a.pdf",
+      "role": "LED-FLG　緑LEDのOC反転バッファ",
+      "pins": {
+        "1": "C",
+        "2": "LC_K",
+        "3": "Z",
+        "4": "LZ_K",
+        "5": "RUN",
+        "6": "LRUN_K",
+        "7": "GND",
+        "8": "HLT",
+        "9": "PC_EN",
+        "10": "LAV_K",
+        "11": "A_VALID",
+        "12": "LHLT_K",
+        "13": "HLT",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U13",
+      "part": "74x74",
+      "device": "SN74ALS74AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als74a.pdf",
+      "role": "AVALID　リセット後の最初の ACK↑ を記憶",
+      "pins": {
+        "1": "RST_n",
+        "2": "VCC",
+        "3": "ACK",
+        "4": "VCC",
+        "5": "A_VALID",
+        "6": "NC",
+        "7": "GND",
+        "8": "NC",
+        "9": "NC",
+        "10": "VCC",
+        "11": "GND",
+        "12": "GND",
+        "13": "GND",
+        "14": "VCC"
+      },
+      "nc": {
+        "6": "未使用出力（DESIGN.md 4章）",
+        "8": "未使用出力（DESIGN.md 4章）",
+        "9": "未使用出力（DESIGN.md 4章）"
+      }
+    },
+    {
+      "ref": "RN1",
+      "kind": "RN",
+      "value": "8x1.3k 5%",
+      "role": "赤LED各灯の電流制限（共通GND）",
+      "pins": {
+        "1": "GND",
+        "2": "RK0",
+        "3": "RK1",
+        "4": "RK2",
+        "5": "RK3",
+        "6": "RK4",
+        "7": "RK5",
+        "8": "RK6",
+        "9": "RK7"
+      }
+    },
+    {
+      "ref": "RN2",
+      "kind": "RN",
+      "value": "5x1.3k 5%",
+      "role": "緑 LED の電流制限（共通 VCC）",
+      "pins": {
+        "1": "VCC",
+        "2": "GA0",
+        "3": "GA1",
+        "4": "GA2",
+        "5": "GA3",
+        "6": "GA4"
+      }
+    },
+    {
+      "ref": "RN3",
+      "kind": "RN",
+      "value": "5x10k 5%",
+      "role": "OC 開放時の暗点灯防止（共通 VCC）",
+      "pins": {
+        "1": "VCC",
+        "2": "LC_K",
+        "3": "LZ_K",
+        "4": "LRUN_K",
+        "5": "LAV_K",
+        "6": "LHLT_K"
+      }
+    },
+    {
+      "ref": "R1",
+      "kind": "R",
+      "value": "3.3k 5%",
+      "role": "EXTC5のプルダウン（未接続時L）",
+      "pins": {
+        "1": "EXTC5",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R2",
+      "kind": "R",
+      "value": "3.3k 5%",
+      "role": "EXTC6のプルダウン（未接続時L）",
+      "pins": {
+        "1": "EXTC6",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R3",
+      "kind": "R",
+      "value": "3.3k 5%",
+      "role": "EXTC7のプルダウン（未接続時L）",
+      "pins": {
+        "1": "EXTC7",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R4",
+      "kind": "R",
+      "value": "2.2k 5%",
+      "role": "HLT のプルアップ",
+      "pins": {
+        "1": "VCC",
+        "2": "HLT"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C3",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U4のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C5",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U5のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C6",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U6のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C7",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U7のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C8",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U8のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C9",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U9のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C10",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U10のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C11",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U11のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C12",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U12のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C13",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U13のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C14",
+      "kind": "CP",
+      "value": "47u/16V",
+      "role": "J1近くの電源平滑",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "D1",
+      "kind": "LED",
+      "value": "Red LCTL0",
+      "role": "赤LED（Hで点灯。CN・WR_nの意味はDESIGN.md 3章）",
+      "pins": {
+        "1": "RK0",
+        "2": "LCTL0"
+      }
+    },
+    {
+      "ref": "D2",
+      "kind": "LED",
+      "value": "Red LCTL1",
+      "role": "赤LED（Hで点灯。CN・WR_nの意味はDESIGN.md 3章）",
+      "pins": {
+        "1": "RK1",
+        "2": "LCTL1"
+      }
+    },
+    {
+      "ref": "D3",
+      "kind": "LED",
+      "value": "Red LCTL2",
+      "role": "赤LED（Hで点灯。CN・WR_nの意味はDESIGN.md 3章）",
+      "pins": {
+        "1": "RK2",
+        "2": "LCTL2"
+      }
+    },
+    {
+      "ref": "D4",
+      "kind": "LED",
+      "value": "Red LCTL3",
+      "role": "赤LED（Hで点灯。CN・WR_nの意味はDESIGN.md 3章）",
+      "pins": {
+        "1": "RK3",
+        "2": "LCTL3"
+      }
+    },
+    {
+      "ref": "D5",
+      "kind": "LED",
+      "value": "Red LCTL4",
+      "role": "赤LED（Hで点灯。CN・WR_nの意味はDESIGN.md 3章）",
+      "pins": {
+        "1": "RK4",
+        "2": "LCTL4"
+      }
+    },
+    {
+      "ref": "D6",
+      "kind": "LED",
+      "value": "Red LCTL5",
+      "role": "赤LED（Hで点灯。CN・WR_nの意味はDESIGN.md 3章）",
+      "pins": {
+        "1": "RK5",
+        "2": "LCTL5"
+      }
+    },
+    {
+      "ref": "D7",
+      "kind": "LED",
+      "value": "Red LCTL6",
+      "role": "赤LED（Hで点灯。CN・WR_nの意味はDESIGN.md 3章）",
+      "pins": {
+        "1": "RK6",
+        "2": "LCTL6"
+      }
+    },
+    {
+      "ref": "D8",
+      "kind": "LED",
+      "value": "Red LCTL7",
+      "role": "赤LED（Hで点灯。CN・WR_nの意味はDESIGN.md 3章）",
+      "pins": {
+        "1": "RK7",
+        "2": "LCTL7"
+      }
+    },
+    {
+      "ref": "D9",
+      "kind": "LED",
+      "value": "Green C",
+      "role": "CがHで点灯（OC吸込み）",
+      "pins": {
+        "1": "LC_K",
+        "2": "GA0"
+      }
+    },
+    {
+      "ref": "D10",
+      "kind": "LED",
+      "value": "Green Z",
+      "role": "ZがHで点灯（OC吸込み）",
+      "pins": {
+        "1": "LZ_K",
+        "2": "GA1"
+      }
+    },
+    {
+      "ref": "D11",
+      "kind": "LED",
+      "value": "Green RUN",
+      "role": "RUNがHで点灯（OC吸込み）",
+      "pins": {
+        "1": "LRUN_K",
+        "2": "GA2"
+      }
+    },
+    {
+      "ref": "D12",
+      "kind": "LED",
+      "value": "Green A_VALID",
+      "role": "A_VALIDがHで点灯（OC吸込み）",
+      "pins": {
+        "1": "LAV_K",
+        "2": "GA3"
+      }
+    },
+    {
+      "ref": "D13",
+      "kind": "LED",
+      "value": "Green HLT",
+      "role": "PC_EN が L で点灯（OC 吸込み）",
+      "pins": {
+        "1": "LHLT_K",
+        "2": "GA4"
+      }
+    }
+  ]
+}
