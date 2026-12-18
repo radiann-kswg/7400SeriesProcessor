@@ -36,6 +36,14 @@ class LoaderTests(unittest.TestCase):
             loader.tick()
             self.assertEqual(loader.la, expected)
 
+    def test_address_count_both_directions(self):
+        loader = Loader()
+        loader.tick()
+        for key, direction in (("RI", 1), ("RD", -1)):
+            for i in range(256):
+                self.assertEqual(loader.tick(key=key)["la"], (i * direction) % 256)
+                self.assertEqual(loader.tick()["la"], ((i + 1) * direction) % 256)
+
     def test_reject_keys_and_conflicts(self):
         for lock in (dict(run=True), dict(panel_ok=False), dict(want_run=True)):
             loader = Loader()
@@ -51,7 +59,12 @@ class LoaderTests(unittest.TestCase):
 
 
 class ProgramInterfaceTests(unittest.TestCase):
+    faults = {"ce2": 0, "power_good": 0, "rst_n": 0, "run": 1, "t0_n": 1}
+
     def setUp(self):
+        self.start_panel()
+
+    def start_panel(self):
         from sim.pmem_card import ProgramCard
         self.panel, self.card = Loader(), ProgramCard()
         self.bus = self.card.cycle()
@@ -96,11 +109,48 @@ class ProgramInterfaceTests(unittest.TestCase):
         clock.eval(run_sw=1)
         self.assertEqual(clock.eval(step=1, run_sw=1)["T0_n"], 1)
 
+    def test_first_clock_requires_settled_panel(self):
+        from sim.clock import ClockCard
+        # D34 の反例。解除直後に CK4 が先着すると、接点が RUN でも 6Q はまだ L。
+        clock = ClockCard()
+        clock.eval(reset=1)
+        self.step(rst_n=0, want_run=True)
+        clock.eval(run_sw=self.request)
+        self.assertEqual(clock.eval(step=1, run_sw=self.request)["RUN"], 0)
+        self.step(want_run=True)  # pmem の ARM 復帰
+        self.step(want_run=True)  # パネルが READ を確認
+        clock.eval(run_sw=self.request)
+        self.assertEqual(clock.eval(step=1, run_sw=self.request)["RUN"], 1)
+
+    def test_conflict_during_wi_retains_address_for_readback(self):
+        for conflict in ("MULTI", "AS", "RI", "RD", 0):
+            with self.subTest(conflict=conflict):
+                self.start_panel()
+                self.load(255, 0xA55A)
+                self.assertEqual(self.step(write=True, key="WI"), (0, 0, 0, 255, 0))
+                # 解放を観測せずに別キーを検出。駆動を保ったまま書込みだけを終える。
+                self.assertEqual(self.step(write=True, key=conflict), (0, 1, 1, 255, 0))
+                for key in (conflict, "WI", None, "WI"):
+                    self.assertEqual(self.step(write=True, key=key), (1, 1, 1, 255, 0))
+                self.assertEqual(self.step(key="WI", want_run=True), (1, 1, 1, 255, 0))
+                self.assertEqual(self.step(), (1, 1, 1, 255, 0))
+                self.assertEqual((self.bus["ir"], self.panel.ld), (0xA55A, 0xA55A))
+
+    def test_loss_of_permission_during_hold_cancels_increment(self):
+        for fault, level in self.faults.items():
+            with self.subTest(fault=fault):
+                self.start_panel()
+                self.load(7, 0xF03C)
+                self.assertEqual(self.step(write=True, key="WI")[2], 0)
+                self.assertEqual(self.step(write=True), (0, 1, 1, 7, 0))
+                self.step(**{fault: level})
+                for _ in range(3):
+                    self.assertEqual(self.step(), (1, 1, 1, 7, 0))
+
     def test_interruption_does_not_replay_or_advance(self):
-        for fault in ("ce2", "power_good", "rst_n", "run", "t0_n"):
+        for fault, fault_level in self.faults.items():
             self.load(7, 0xF03C)
             self.assertEqual(self.step(write=True, key="WI")[2], 0)
-            fault_level = int(fault in ("run", "t0_n"))
             self.assertEqual(self.step(write=True, key="WI", **{fault: fault_level})[2], 1)
             for write, key in ((1, "WI"), (0, "WI"), (1, None), (1, "WI"), (0, None)):
                 self.assertEqual(self.step(write=write, key=key)[2], 1)
@@ -136,14 +186,17 @@ class ProgramInterfaceTests(unittest.TestCase):
             pulse = stopped and not buf and key == "WI" and (
                 state == "PULSE" or (state == "WRITE" and fresh and write and not want))
             self.assertEqual(pins["pwe_n"], int(not pulse))
-            self.assertEqual(pins["la"], int(stopped and not buf and state == "HOLD"))
+            self.assertEqual(pins["la"], int(stopped and not buf and state == "HOLD" and fresh))
+            self.assertEqual(panel.previous is None, key is None)
+            if stopped and not buf and state == "HOLD" and not fresh:
+                self.assertEqual(panel.state, "RETURN")
             self.assertLessEqual(pins["run_sw"], pins["loe_n"])
             self.assertLessEqual(pins["loe_n"], pins["pwe_n"])
             if want and pulse:
                 hazards += 1
             counts[panel.state] += 1
         # 独立した Wolfram の列挙結果と照合する。
-        self.assertEqual([counts[q] for q in states], [1124, 44, 24, 35, 9, 16, 92])
+        self.assertEqual([counts[q] for q in states], [1124, 44, 24, 29, 9, 16, 98])
         self.assertEqual(hazards, 4)
 
     def test_run_loaded_comparison(self):

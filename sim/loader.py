@@ -52,8 +52,10 @@ class Loader:
             if key != "WI":
                 self.state = "HOLD"
         elif self.state == "HOLD":
-            self.la = (self.la + 1) & 255
-            self.state = "WRITE" if write else "RETURN"
+            # HOLD に入ったときの全キー解放だけが送りの根拠。競合時は同じ語を読む。
+            if prev is None:
+                self.la = (self.la + 1) & 255
+            self.state = "WRITE" if prev is None and write else "RETURN"
         elif self.state == "WRITE" and not write:
             self.state = "RETURN"
         elif not want_run:
