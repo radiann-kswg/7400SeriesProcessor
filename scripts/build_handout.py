@@ -342,7 +342,7 @@ th:first-child, td:first-child { border-left: none; }
 tr { break-inside: avoid; }
 thead { display: table-header-group; }
 figure { margin: 2mm 0 5mm; break-inside: avoid; }
-figure img { box-sizing: border-box; width: 100%; border: 1px solid #B8C2CE; }
+figure img { display: block; box-sizing: border-box; width: auto; max-width: 100%; max-height: 185mm; margin: 0 auto; border: 1px solid #B8C2CE; }
 figcaption { font-size: 8pt; color: #4A5665; text-align: center; margin-top: 1mm; }
 .schem { page: wide; }
 .schem .chap-head { margin-bottom: 2mm; }
