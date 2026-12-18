@@ -10,7 +10,7 @@
 |---|---|---|
 | 仕様と根拠 | [決定事項 D1〜D47](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
 | 命令を追う | [13 × 11 のプログラム](../sim/programs/mul_nixie.asm)・[命令モデル](../sim/machine.py) | [255 × 255 のプログラム](../sim/programs/ccp16_mul.asm)・[比較モデル v0.1](../sim/explore16.py) |
-| 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../sim/pmem.py)の切り替え | [演算の入出力](design/7400sCCP16.md#3-演算の入出力)と[拡張命令の実行順](design/7400sCCP16.md#拡張命令の実行順) |
+| 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../hw/cards/pmem/DESIGN.md)の切り替え | [演算の入出力](design/7400sCCP16.md#3-演算の入出力)と[拡張命令の実行順](design/7400sCCP16.md#拡張命令の実行順) |
 | 決定の境界 | [未決事項](REQUIREMENTS.md#4-未決事項)・[リスク](REQUIREMENTS.md#5-リスク)・[段階計画](REQUIREMENTS.md#6-段階計画) | [ロジック番号の継承と追加](design/7400sCCP16.md#1-ロジック番号をどう増やすか)・[比較用 v0.1 の仕様](design/7400sCCP16_PROPOSAL.md) |
 | IC の役割 | [システムの IC 一覧](design/generated/README.md#ic-一覧)・[既定構成](../hw/builds/default.json) | [初版の追加候補](design/7400sCCP16.md#初版で増やす候補)・[第 2 版以降のカードごとの概算](design/7400sCCP16.md#5-第-2-版以降の拡張カードと希少-ic-の概算) |
 
@@ -25,7 +25,7 @@
 
 ### カード別の資料
 
-[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚のうち、次の 8 枚が `draft`。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
+[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚すべてが `draft`。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
 
 | カード | 役割と設計理由 | ピンと回路図 | 検証記録 |
 |---|---|---|---|
@@ -37,8 +37,10 @@
 | [pc](../hw/cards/pc/card.json) | [計数・分岐・保持](../hw/cards/pc/DESIGN.md) | [配線表](../hw/cards/pc/WIRING.md)・[SVG](../hw/cards/pc/svg/pc.svg)・[KiCad](../hw/cards/pc/pc.kicad_sch) | [PC 単体と CPU 接続](../work-in-progress/2026-12-16_pc_card.md) |
 | [rsel](../hw/cards/rsel/card.json) | [結果選択・ゼロ検出・黄 LED](../hw/cards/rsel/DESIGN.md) | [配線表](../hw/cards/rsel/WIRING.md)・[SVG](../hw/cards/rsel/svg/rsel.svg)・[KiCad](../hw/cards/rsel/rsel.kicad_sch) | [外部入力と書き戻し](../work-in-progress/2026-12-17_rsel_clk.md) |
 | [clk](../hw/cards/clk/card.json) | [速度・位相・停止と再開](../hw/cards/clk/DESIGN.md) | [配線表](../hw/cards/clk/WIRING.md)・[SVG](../hw/cards/clk/svg/clk.svg)・[KiCad](../hw/cards/clk/clk.kicad_sch) | [分周と命令境界](../work-in-progress/2026-12-17_rsel_clk.md) |
+| [ctrl](../hw/cards/ctrl/card.json) | [命令デコード・フラグ・制御表示](../hw/cards/ctrl/DESIGN.md) | [配線表](../hw/cards/ctrl/WIRING.md)・[SVG](../hw/cards/ctrl/svg/ctrl.svg)・[KiCad](../hw/cards/ctrl/ctrl.kicad_sch) | [制御と A VALID](../work-in-progress/2026-12-18_ctrl.md) |
+| [pmem](../hw/cards/pmem/card.json) | [プログラムメモリ・電源監視・書込保護](../hw/cards/pmem/DESIGN.md) | [配線表](../hw/cards/pmem/WIRING.md)・[SVG](../hw/cards/pmem/svg/pmem.svg)・[KiCad](../hw/cards/pmem/pmem.kicad_sch) | [復帰手順と照合](../work-in-progress/2026-12-18_pmem.md) |
 
-残る 2 枚は `ctrl`（制御・フラグ）と `pmem`（プログラムメモリ）。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。両カードとも論理モデルはあるが、カードごとの配線は未作成。
+[ローダと電源の検証](../sim/tests/test_pmem_card.py)は整定後の論理を扱う。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。
 
 [reg8_574](../hw/cards/reg8_574/card.json) は io 基板の出力ポートに使う実証カード（D30、`draft`）。core とは別に数える。[配線表](../hw/cards/reg8_574/WIRING.md)・[SVG](../hw/cards/reg8_574/svg/reg8_574.svg)・[KiCad](../hw/cards/reg8_574/reg8_574.kicad_sch) があり、設計解説は未作成。
 
@@ -51,7 +53,7 @@
 
 ## 図面、資料の版、関連設計
 
-- [生成図](design/generated/README.md)は正本から作る。[清書図の一覧](design/images/README.md)には対応する章と書き出し日がある。PC-B の経路は更新済みの [データ](design/generated/fig_data.svg)・[制御](design/generated/fig_ctrl.svg)・[クロック](design/generated/fig_clock.svg) を参照。清書図の PC 欄は更新待ち。
+- [生成図](design/generated/README.md)は正本から作る。[清書図の一覧](design/images/README.md)には対応する章と書き出し日がある。PC-B の経路は更新済みの [データ](design/generated/fig_data.svg)・[制御](design/generated/fig_ctrl.svg)・[クロック](design/generated/fig_clock.svg) を参照。ctrl の制御・表示、pmem の番地選択・ローダ許可・リセットは清書図の更新待ち。
 - [PDF の構成と組み方](handouts/README.md)では 8 bit 版の全体資料とカード別の冊子を分けている。16 bit 版は現時点では[初版の要件と詳細設計案](design/7400sCCP16.md)を参照する。
 - [ND712Mk00](../hw/reference/nd712mk00/README.md) は既存の 7 桁ニキシー駆動基板の実績。8 桁の CPU 接続は未検証。[X5Y2DP との連携案](design/BIQUINARY_CPU_PROPOSAL.md)は、8 bit 版の拡張ポートを接点とする独立設計（D47）。
 - [作業記録](../work-in-progress/)は日付ごとの判断と当時の未了項目を残す。現在の仕様は各正本を優先する。[ライセンスと適用範囲](../README.md#ライセンス)も参照。

@@ -1,6 +1,6 @@
 {
-  "version": "0.9-draft",
-  "note": "システム階層の正本。基板・カード・ブロック（IC のまとまり）とブロック間の信号を書く。scripts/gen_system.py が docs/design/generated/ に全体図・IC 一覧・基板とカード・LED 一覧・接続口の信号数・信号辞書を生成する。解説は docs/design/SYSTEM.md。blocks の card は「どの役割カードの位置に載るか」で、そこに挿す実装（hw/cards/ のカード定義）と実型番は hw/builds/default.json が決める。slot を持つブロックの実型番は builds から引き、ここには書かない。fig_extra は、別の図に属する信号のうち、その図にも描く受け先を指定する。kind が led_driver のブロックは LED を点けるためのバッファで、図には描かず cards の leds から参照する。",
+  "version": "0.11-draft",
+  "note": "システム階層の正本。基板・カード・ブロック（IC のまとまり）とブロック間の信号を書く。scripts/gen_system.py が docs/design/generated/ に全体図・IC 一覧・基板とカード・LED 一覧・接続口の信号数・信号辞書を生成する。解説は docs/design/SYSTEM.md。blocks の card は「どの役割カードの位置に載るか」で、そこに挿す実装（hw/cards/ のカード定義）と実型番は hw/builds/default.json が決める。slot を持つブロックの実型番は builds から引き、ここには書かない。fig_extra は、別の図に属する信号のうち、その図にも描く受け先を指定する。kind が led_driver のブロックは LED を点けるためのバッファで、cards の leds から参照する。signals で図に指定した接続は描く。",
   "power": {
     "input": "DC ジャック + 5 V の AC アダプタ（D43）",
     "rail": "5 V 単電源",
@@ -103,7 +103,7 @@
         {
           "signals": [
             "M",
-            "CN_n",
+            "CN_POS",
             "SEL_MUL",
             "IN",
             "WR_n",
@@ -111,19 +111,21 @@
           ],
           "count": 8,
           "color": "赤",
-          "driver": "LEDCTL"
+          "driver": "LEDCTL",
+          "note": "CN_POS は CN_n が L で点灯。WR_n は書き込み中に消灯"
         },
         {
           "signals": [
             "C",
             "Z",
             "RUN",
+            "A_VALID",
             "PC_EN"
           ],
-          "count": 4,
+          "count": 5,
           "color": "緑",
           "driver": "LEDFLG",
-          "note": "C・Z・実行中（RUN）・停止（HLT。PC_EN が L のとき点灯）"
+          "note": "C・Z・実行中・初回の A 更新済み（試作）・停止（PC_EN が L で点灯）"
         }
       ]
     },
@@ -377,10 +379,10 @@
       "refs": "IDEC",
       "part": "74x154",
       "count": 1,
-      "device": "CD74HC154",
       "role": "OP を 16 本の L アクティブ信号に展開する",
       "card": "ctrl",
-      "lacks": "全命令の制御"
+      "lacks": "全命令の制御",
+      "slot": "IDEC"
     },
     {
       "id": "CSEL",
@@ -389,7 +391,8 @@
       "count": 1,
       "role": "命令群ごとに ALU の桁上げ入力（なし／あり／C フラグ）を選ぶ",
       "card": "ctrl",
-      "lacks": "SUB・INC・ADC・SBC・CMP"
+      "lacks": "SUB・INC・ADC・SBC・CMP",
+      "slot": "CSEL"
     },
     {
       "id": "FLAGS",
@@ -398,7 +401,8 @@
       "count": 1,
       "role": "C フラグと Z フラグ",
       "card": "ctrl",
-      "lacks": "条件分岐、多倍長演算"
+      "lacks": "条件分岐、多倍長演算",
+      "slot": "FLAGS"
     },
     {
       "id": "COND",
@@ -407,7 +411,8 @@
       "count": 1,
       "role": "FN で指定した分岐条件を選び、PC のロードを決める（D32）",
       "card": "ctrl",
-      "lacks": "JMP と条件分岐"
+      "lacks": "JMP と条件分岐",
+      "slot": "COND"
     },
     {
       "id": "GLUE",
@@ -423,7 +428,18 @@
       "role": "制御信号の合成と、書き込み・更新ストローブ",
       "card": "ctrl",
       "lacks": "各制御信号",
-      "note": "内訳は74x00×2、74x11×1、74x30×1、74x32×2。更新ストローブ4本（ACK・CCK・ZCK・PCK）は同じ74x32に入れて遅延を揃える（2026-12-17承認）"
+      "note": "内訳は74x00×2、74x11×1、74x30×1、74x32×2。更新ストローブ4本（ACK・CCK・ZCK・PCK）は同じ74x32に入れて遅延を揃える（2026-12-17承認）",
+      "slot": "GLUE"
+    },
+    {
+      "id": "AVALID",
+      "refs": "A-VALID",
+      "part": "74x74",
+      "count": 1,
+      "slot": "AVALID",
+      "role": "リセット後に A への書き込みがあったことを記憶する",
+      "card": "ctrl",
+      "lacks": "不定の A と有効な 00 の区別"
     },
     {
       "id": "PC",
@@ -523,17 +539,19 @@
       "count": 2,
       "role": "プログラムメモリの番地を PC（実行中）とローダ（停止中）で切り替える",
       "card": "pmem",
-      "lacks": "プログラムの書き込み"
+      "lacks": "プログラムの書き込み",
+      "slot": "PMA"
     },
     {
       "id": "PMM",
       "refs": "PM-M",
-      "part": "SRAM",
+      "part": "6264",
       "count": 2,
       "role": "16bit × 256 語のプログラム記憶。電池バックアップ（D24・D37）",
       "card": "pmem",
       "lacks": "プログラムの保持",
-      "note": "74 以外（D8）。候補は hw/parts_non74.json"
+      "note": "AS6C6264 の上位番地を L に固定。U10 から保持電源を供給",
+      "slot": "PMM"
     },
     {
       "id": "PMB",
@@ -542,7 +560,34 @@
       "count": 2,
       "role": "命令語を IR バスへ駆動する（FN 線は 74S181 2 個分の負荷）",
       "card": "pmem",
-      "lacks": "命令の供給"
+      "lacks": "命令の供給",
+      "slot": "PMB"
+    },
+    {
+      "id": "PMPWR",
+      "refs": "PM-PWR",
+      "part": "MAX691A",
+      "count": 1,
+      "card": "pmem",
+      "role": "電池への切替、主電源監視、復電待ち",
+      "lacks": "電源断時の保持と誤書込防止",
+      "slot": "PMPWR"
+    },
+    {
+      "id": "PMGUARD",
+      "refs": "PM-GUARD",
+      "part": "74x132",
+      "parts": [
+        "74x132",
+        "74x32",
+        "74x74",
+        "74x11"
+      ],
+      "count": 4,
+      "card": "pmem",
+      "role": "PD 駆動の切替、書込許可と復帰後の待機検出",
+      "lacks": "ローダと SRAM の駆動の分離、書込保護",
+      "slot": "PMGUARD"
     },
     {
       "id": "LEDPA",
@@ -553,7 +598,8 @@
       "card": "pmem",
       "lacks": "そのカードの LED 表示",
       "kind": "led_driver",
-      "note": "型番の振り分けはカード設計で決める（D36）"
+      "note": "PM-A の CMOS 出力で受ける。PA=H で点灯",
+      "device": "SN74HC541N"
     },
     {
       "id": "LEDIR",
@@ -564,7 +610,8 @@
       "card": "pmem",
       "lacks": "そのカードの LED 表示",
       "kind": "led_driver",
-      "note": "型番の振り分けはカード設計で決める（D36）"
+      "note": "下位は LS、上位は ALS。IR=H で吸い込む",
+      "device": "SN74LS240N / SN74ALS240AN"
     },
     {
       "id": "LEDA",
@@ -608,7 +655,8 @@
       "card": "ctrl",
       "lacks": "そのカードの LED 表示",
       "kind": "led_driver",
-      "note": "型番の振り分けはカード設計で決める（D36）"
+      "note": "両組を常時許可し H で赤 8 灯を駆動",
+      "device": "SN74LS241N"
     },
     {
       "id": "LEDFLG",
@@ -619,7 +667,8 @@
       "card": "ctrl",
       "lacks": "そのカードの LED 表示",
       "kind": "led_driver",
-      "note": "型番の振り分けはカード設計で決める（D36）"
+      "note": "OC で緑 5 灯を吸い込む。停止表示だけ 2 段反転",
+      "device": "SN74ALS05AN"
     },
     {
       "id": "LEDPH",
@@ -691,7 +740,7 @@
       "refs": "LBUF-L / LBUF-H",
       "part": "74x245",
       "count": 2,
-      "role": "書き込みのときだけ入力レジスタをプログラムメモリのデータ線へつなぐ",
+      "role": "LBUF_n=L のときに入力レジスタを PD へ出す",
       "card": "loader",
       "lacks": "プログラムの書き込み"
     },
@@ -823,7 +872,7 @@
         "PMM"
       ],
       "fig": "data",
-      "scope": "カード間",
+      "scope": "カード内",
       "deadline": "T2 の初め",
       "desc": "プログラムメモリの番地（実行中は PC、停止中はローダの番地）"
     },
@@ -884,7 +933,14 @@
           "block": "ALU",
           "label": "IR8..11 = S0..S3"
         },
-        "COND",
+        {
+          "block": "COND",
+          "label": "IR8..10"
+        },
+        {
+          "block": "GLUE",
+          "label": "IR11"
+        },
         "PSEL"
       ],
       "fig": "ctrl",
@@ -1134,7 +1190,11 @@
         "PHDEC"
       ],
       "to": [
-        "GLUE"
+        "GLUE",
+        {
+          "block": "PMGUARD",
+          "label": "T0_n"
+        }
       ],
       "fig": "ctrl",
       "scope": "カード間",
@@ -1361,7 +1421,8 @@
         "GLUE"
       ],
       "to": [
-        "ACC"
+        "ACC",
+        "AVALID"
       ],
       "fig": "ctrl",
       "scope": "カード間",
@@ -1520,7 +1581,7 @@
     },
     {
       "name": "CSWIN",
-      "width": 4,
+      "width": 3,
       "polarity": "—",
       "from": [
         "CSW"
@@ -1528,7 +1589,7 @@
       "to": [
         {
           "block": "DEB",
-          "label": "MAN / STEP_SW / RESET_SW"
+          "label": "MAN / STEP_SW"
         },
         {
           "block": "OSC",
@@ -1542,7 +1603,24 @@
       "fig": "clock",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "MAN は開放で手動、GND で自動。STEP_SW・RESET_SW は押下で VCC。FREQ は速度電圧"
+      "desc": "MAN は開放で手動、GND で自動。STEP_SW は押下で VCC。FREQ は速度電圧"
+    },
+    {
+      "name": "RESET_SW",
+      "width": 1,
+      "polarity": "正",
+      "from": [
+        "CSW",
+        "PMPWR"
+      ],
+      "to": [
+        "DEB"
+      ],
+      "shared": "接点とダイオードの論理和",
+      "fig": "clock",
+      "scope": "カード間",
+      "deadline": "—",
+      "desc": "手動接点で VCC、または電源監視中は D26 から H。clk で整形"
     },
     {
       "name": "OSC_OUT",
@@ -1632,7 +1710,9 @@
         "PMA",
         "LGLUE",
         "KSOSC",
-        "KSDEB"
+        "KSDEB",
+        "LEDFLG",
+        "PMGUARD"
       ],
       "fig": "clock",
       "scope": "カード間",
@@ -1695,12 +1775,14 @@
         "PCBUF",
         "FLAGS",
         "PHASE",
-        "RUNSYNC"
+        "RUNSYNC",
+        "AVALID",
+        "PMGUARD"
       ],
       "fig": "clock",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "リセット。PC = 0、C = 0、Z = 0、位相 = T0、RUN = 停止（D34）。解除後の最初の CK4 で RUN/STOP スイッチの状態を取り込む"
+      "desc": "リセット。PC = 0、C = 0、Z = 0、A VALID 消灯、位相 = T0、RUN = 停止（D34）。解除後の最初の CK4 で RUN/STOP スイッチの状態を取り込む"
     },
     {
       "name": "PH_R_n / PH_G_n",
@@ -1919,12 +2001,12 @@
         "LGLUE"
       ],
       "to": [
-        "PMM"
+        "PMGUARD"
       ],
       "fig": "loader",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "プログラムメモリの書き込みパルス（停止中・書き込みモード・WI 押下中だけ L）"
+      "desc": "ローダからの書込要求。SRAM の WE_n は PM-GUARD が生成"
     },
     {
       "name": "LOE_n",
@@ -1934,13 +2016,12 @@
         "LGLUE"
       ],
       "to": [
-        "LBUF",
-        "PMM"
+        "PMGUARD"
       ],
       "fig": "loader",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "L で LBUF がデータ線を駆動し、PM-M の出力を切る（停止中・書き込みモード）"
+      "desc": "ローダからの PD 駆動要求。LBUF は PM-GUARD が解放を待って許可する"
     },
     {
       "name": "OSTB0_n",
@@ -2001,6 +2082,142 @@
       "scope": "カード間",
       "deadline": "—",
       "desc": "出力ポート 0 の値"
+    },
+    {
+      "name": "G_n",
+      "width": 1,
+      "polarity": "負",
+      "from": [
+        "GLUE"
+      ],
+      "to": [
+        "COND"
+      ],
+      "fig": "ctrl",
+      "scope": "カード内",
+      "deadline": "T3 終端の PC 取り込み前",
+      "desc": "OP=F かつ IR11=L のときだけ分岐条件を許可"
+    },
+    {
+      "name": "CN_POS",
+      "width": 1,
+      "polarity": "正",
+      "from": [
+        "CSEL"
+      ],
+      "to": [
+        "LEDCTL"
+      ],
+      "fig": "none",
+      "scope": "カード内",
+      "deadline": "—",
+      "desc": "CN_n の反転。表示専用"
+    },
+    {
+      "name": "A_VALID",
+      "width": 1,
+      "polarity": "正",
+      "from": [
+        "AVALID"
+      ],
+      "to": [
+        "LEDFLG"
+      ],
+      "fig": "none",
+      "scope": "カード内",
+      "deadline": "—",
+      "desc": "RST_n=L で消灯し、最初の ACK↑ で点灯。A の出力は遮断しない"
+    },
+    {
+      "name": "LBUF_n",
+      "width": 1,
+      "polarity": "負",
+      "from": [
+        "PMGUARD"
+      ],
+      "to": [
+        "LBUF"
+      ],
+      "fig": "loader",
+      "scope": "カード間",
+      "deadline": "—",
+      "desc": "停止 T0 に限り SRAM の PD 解放を待ってローダの駆動を許可する"
+    },
+    {
+      "name": "CE2",
+      "width": 1,
+      "polarity": "正",
+      "from": [
+        "PMPWR"
+      ],
+      "to": [
+        "PMM",
+        "PMGUARD"
+      ],
+      "fig": "loader",
+      "scope": "カード内",
+      "deadline": "—",
+      "desc": "復帰待ち完了。L で保持"
+    },
+    {
+      "name": "CE_n",
+      "width": 1,
+      "polarity": "負",
+      "from": [
+        "PMPWR"
+      ],
+      "to": [
+        "PMM"
+      ],
+      "fig": "loader",
+      "scope": "カード内",
+      "deadline": "—",
+      "desc": "保持中は H に固定"
+    },
+    {
+      "name": "PWR_OK",
+      "width": 1,
+      "polarity": "正",
+      "from": [
+        "PMPWR"
+      ],
+      "to": [
+        "PMGUARD"
+      ],
+      "fig": "loader",
+      "scope": "カード内",
+      "deadline": "—",
+      "desc": "主電源の早期低下時に L"
+    },
+    {
+      "name": "WE_n",
+      "width": 1,
+      "polarity": "負",
+      "from": [
+        "PMGUARD"
+      ],
+      "to": [
+        "PMM"
+      ],
+      "fig": "loader",
+      "scope": "カード内",
+      "deadline": "—",
+      "desc": "停止中 T0、ローダ許可、保護解除、書込要求が揃うと L"
+    },
+    {
+      "name": "OE_n",
+      "width": 1,
+      "polarity": "負",
+      "from": [
+        "PMGUARD"
+      ],
+      "to": [
+        "PMM"
+      ],
+      "fig": "loader",
+      "scope": "カード内",
+      "deadline": "—",
+      "desc": "ローダの解放を待って SRAM を許可する"
     }
   ]
 }

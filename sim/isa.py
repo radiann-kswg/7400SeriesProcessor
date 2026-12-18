@@ -1,6 +1,7 @@
 """命令セット草案 v0.1 の符号化定義（docs/ARCHITECTURE.md と対応）。
 
 命令語は 16bit: [15:12] OP / [11:8] FN / [7:0] OPERAND。
+pmem は下位バイトを U8、上位バイトを U9 に格納する。停止中の T0 でだけローダが書き込める。
 FN は ALU 系命令では 74x181 の S3..S0 にそのまま渡る（アクティブ High データの機能コード）。
 """
 from __future__ import annotations
@@ -21,7 +22,8 @@ JP = 0xF                   # FN = 条件、OPERAND = 飛び先
 F_NOT_A, F_ZERO, F_XOR, F_B, F_AND, F_ONES, F_OR, F_A = 0x0, 0x3, 0x6, 0xA, 0xB, 0xC, 0xE, 0xF
 F_A_ARITH, F_A_MINUS_B, F_A_PLUS_B, F_A_PLUS_A, F_A_MINUS_1 = 0x0, 0x6, 0x9, 0xC, 0xF
 
-# 分岐条件（JP の FN）。5〜7 は予約（分岐しない）、FN の最上位（IR11）が 1 の 8〜F は停止（D32）
+# 分岐条件（JP の FN）。5〜7 は外部条件用の予約。命令モデルは未接続（分岐なし）を扱い、
+# ctrl の配線モデルは EXTC5〜7 の入力も扱う。FN の最上位（IR11）が 1 の 8〜F は停止（D32）。
 # 成立時は PC_LD_n = 0、停止時は PC_LD_n = 1 かつ PC_EN = 0。PC は T3 終端で更新する。
 COND_ALWAYS, COND_Z, COND_NZ, COND_C, COND_NC, COND_HALT = 0x0, 0x1, 0x2, 0x3, 0x4, 0xF
 COND_RESERVED = (0x5, 0x6, 0x7)

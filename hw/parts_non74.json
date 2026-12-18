@@ -1,5 +1,5 @@
 {
-  "version": "0.1-draft",
+  "version": "0.2-draft",
   "note": "74 シリーズ以外の部品の一覧（D8: プログラム記憶・発振子・電源・高圧に限る）。載せるのは設計上の要件と候補の実型番まで。購入先・価格・購入予定は載せない（AGENTS.md の公開範囲）。status は candidate（候補。一次資料は未照合）→ verified（データシート照合済み。照合した値は Verified に書く）→ adopted（採用）。 キーの書き方は Collection の台帳（PartNumber など）に合わせている。",
   "parts": [
     {
@@ -45,7 +45,7 @@
         "AS6C6264-55PCN"
       ],
       "Status": "verified",
-      "Notes": "8K × 8。62256 とは 1 番（NC / A14）と 26 番（CE2 / A13）だけが違う。26 番を「電源正常で H」の信号、1 番を GND にすれば、どちらを挿しても動く（62256 は A13・A14 を固定した番地の範囲を使う）。CE2 を L にすれば保持状態になるので、電池で保持する間のチップ非選択を CE2 側で作れる。入力の VIH 2.4 V の扱いは 62256 と同じ",
+      "Notes": "pmem 草案に選定。1 番は NC、26 番は CE2。62256 は差し替え用の別案で、本構成との直挿し互換を前提にしない。",
       "Verified": {
         "Source": "Alliance Memory AS6C6264 v2.0（2017-07）。2〜4 頁・7〜8 頁・11 頁を 2026-11-23 に目視、読み取り信頼度 95%",
         "Pinspec": "hw/pinspec/6264.json",
@@ -56,6 +56,48 @@
         "Timing": "62256 と同じ値（-55）",
         "SupplyCurrent": "ICC 代表 15 mA・最大 45 mA（最小サイクル）、ISB1 最大 10 µA（商用温度）",
         "DataRetention": "VDR 1.5〜5.5 V、保持の条件は CE# ≥ VCC − 0.2 V または CE2 ≤ 0.2 V。IDR 最大 10 µA（VCC 1.5 V）。tCDR 0 ns、復帰 tR = tRC"
+      }
+    },
+    {
+      "PartNumber": "MAX691A",
+      "Category": "power",
+      "Block": "PM-PWR",
+      "Quantity": 1,
+      "Role": "予備電源切替、SRAM 選択禁止と主電源監視",
+      "Requirements": [
+        "5 V 主電源、挿入型、復帰待ちと電池への切替"
+      ],
+      "Candidates": [
+        "MAX691ACPE"
+      ],
+      "Status": "verified",
+      "Notes": "pmem 草案。過渡応答の実測と電池の選定は未了。",
+      "Verified": {
+        "Source": "Maxim 19-0094 Rev 12, 2014-09 pp.1–4, 7, 11–13（2026-12-18 目視 95%）",
+        "Pinspec": "hw/pinspec/MAX691A.json",
+        "Package": "16 pin PDIP",
+        "Electrical": "hw/elec/MAX691A.json"
+      }
+    },
+    {
+      "PartNumber": "1N4148",
+      "Category": "power",
+      "Block": "PM-PWR",
+      "Quantity": 2,
+      "Role": "電池の逆流抑制と手動リセット接点の分離",
+      "Requirements": [
+        "挿入型、カソード帯付き"
+      ],
+      "Candidates": [
+        "Vishay 1N4148"
+      ],
+      "Status": "verified",
+      "Notes": "25 ℃ の規格で計算。温度・容量と実装向きの確認は未了。",
+      "Verified": {
+        "Source": "Vishay 81857 Rev 1.6, 2024-11-07 pp.1–2（2026-12-18 目視 95%）",
+        "URL": "https://www.vishay.com/docs/81857/1n4148.pdf",
+        "Package": "DO-35",
+        "Electrical": "VF ≤ 1 V @ 10 mA、IR ≤ 25 nA @ 20 V、25 ℃"
       }
     }
   ]

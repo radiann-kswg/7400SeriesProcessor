@@ -1,5 +1,5 @@
 {
-  "version": "0.4-draft",
+  "version": "0.6-draft",
   "note": "役割（スロット）の定義と、その役割を機能上担える汎用型番の候補。ピン互換を意味しない。候補は一般的な機能分類による草案で、採用時に一次資料で照合する。",
   "layers": {
     "core": "データパスと制御。無いと CPU が動かない",
@@ -129,6 +129,18 @@
       ]
     },
     {
+      "id": "AVALID",
+      "layer": "panel",
+      "count": 1,
+      "role": "初回の A 書き込みを記憶（表示専用）",
+      "candidates": [
+        "74x74"
+      ],
+      "primary": [
+        "74x74"
+      ]
+    },
+    {
       "id": "BSEL",
       "layer": "core",
       "count": 2,
@@ -190,6 +202,18 @@
       ]
     },
     {
+      "id": "CSEL",
+      "layer": "core",
+      "count": 1,
+      "role": "命令群による桁上げ入力の選択",
+      "candidates": [
+        "74x151"
+      ],
+      "primary": [
+        "74x151"
+      ]
+    },
+    {
       "id": "COND",
       "layer": "core",
       "count": 1,
@@ -219,7 +243,7 @@
     {
       "id": "GLUE",
       "layer": "core",
-      "count": 1,
+      "count": 6,
       "role": "制御信号の組み合わせ論理",
       "candidates": [
         "74x00",
@@ -342,22 +366,77 @@
       ]
     },
     {
-      "id": "PMEM",
+      "id": "PMA",
       "layer": "core",
-      "count": 1,
-      "role": "プログラムメモリ（SRAM 2 個・256 語）の番地切り替え（PC / ローダ）と書き込みデータのバッファ",
+      "count": 2,
+      "role": "プログラムメモリの番地を PC（実行中）とローダ（停止中）で切り替える",
       "candidates": [
         "74x157",
         "74x257",
         "74x158",
-        "74x258",
+        "74x258"
+      ],
+      "primary": [
+        "74x157"
+      ]
+    },
+    {
+      "id": "PMM",
+      "layer": "core",
+      "count": 2,
+      "role": "16bit × 256 語のプログラム記憶。電池バックアップ（D24・D37）",
+      "candidates": [
+        "6264"
+      ],
+      "primary": [
+        "6264"
+      ]
+    },
+    {
+      "id": "PMB",
+      "layer": "core",
+      "count": 2,
+      "role": "命令語を IR バスへ駆動する（FN 線は 74S181 2 個分の負荷）",
+      "candidates": [
         "74x244",
         "74x541",
         "74x245",
         "74x125",
         "74x126"
       ],
-      "notes": "記憶素子は 74 以外の SRAM（D24）。スロットなので不揮発メモリのカードに差し替えられる"
+      "primary": [
+        "74x244"
+      ]
+    },
+    {
+      "id": "PMPWR",
+      "layer": "core",
+      "count": 1,
+      "role": "電池への切替、主電源監視、復電待ち",
+      "candidates": [
+        "MAX691A"
+      ],
+      "primary": [
+        "MAX691A"
+      ]
+    },
+    {
+      "id": "PMGUARD",
+      "layer": "core",
+      "count": 4,
+      "role": "PD 駆動の切替、書込許可と復帰後の待機検出",
+      "candidates": [
+        "74x132",
+        "74x32",
+        "74x74",
+        "74x11"
+      ],
+      "primary": [
+        "74x132",
+        "74x32",
+        "74x74",
+        "74x11"
+      ]
     },
     {
       "id": "NIXIE",
@@ -637,6 +716,7 @@
       "role": "バス・レジスタ表示用バッファ",
       "candidates": [
         "74x240",
+        "74x241",
         "74x244",
         "74x540",
         "74x541",

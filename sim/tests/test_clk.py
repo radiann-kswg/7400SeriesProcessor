@@ -26,13 +26,16 @@ class TestClk(unittest.TestCase):
         self.assertEqual(csw["from"], ["CSW"])
         inputs = {pin for dst in csw["to"] for pin in dst["label"].split(" / ")}
         self.assertEqual(len(inputs), csw["width"])
+        self.assertEqual(nets["RESET_SW"]["from"], ["CSW", "PMPWR"])
+        self.assertEqual(nets["RESET_SW"]["to"], ["DEB"])
         self.assertEqual(nets["RUN_SW"]["to"], ["PHHOLD"])
         phases = nets["T0_n / T2_n / T3_n"]
-        self.assertEqual((phases["from"], phases["to"]), (["PHDEC"], ["GLUE"]))
+        self.assertEqual(phases["from"], ["PHDEC"])
+        self.assertCountEqual(phases["to"], ["GLUE", {"block": "PMGUARD", "label": "T0_n"}])
         self.assertEqual(nets["RUN"]["from"], ["RUNSYNC"])
         self.assertEqual(nets["RST_n"]["from"], ["DEB"])
         self.assertCountEqual(load_card("clk")["connector"]["signals"],
-                              list(inputs) + ["RUN_SW", "RUN", "RST_n"] + phases["name"].split(" / ")
+                              list(inputs) + ["RESET_SW", "RUN_SW", "RUN", "RST_n"] + phases["name"].split(" / ")
                               + ["VCC"] * 2 + ["GND"] * 10)
 
     def test_divider_and_auto(self):

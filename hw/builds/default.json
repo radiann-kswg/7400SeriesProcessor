@@ -1,6 +1,6 @@
 {
   "build": "default",
-  "version": "0.3-draft",
+  "version": "0.5-draft",
   "note": "既定構成。slot → 採用カードと実型番（実型番の正本。hw/system.json の slot つきブロックはここから引く）。card が null の役割はカード未作成。device は採用予定の実型番（設計事実として公開する。入手経路などは載せない）。card があるときは、そのカード定義の device と一致させる（scripts/gen_system.py が検査する）。",
   "assignments": [
     {
@@ -136,6 +136,105 @@
         "74x139"
       ],
       "device": "SN74LS139AN"
+    },
+    {
+      "slot": "IDEC",
+      "card": "ctrl",
+      "parts": [
+        "74x154"
+      ],
+      "device": "CD74HCT154E"
+    },
+    {
+      "slot": "CSEL",
+      "card": "ctrl",
+      "parts": [
+        "74x151"
+      ],
+      "device": "SN74AS151N"
+    },
+    {
+      "slot": "COND",
+      "card": "ctrl",
+      "parts": [
+        "74x151"
+      ],
+      "device": "SN74ALS151N"
+    },
+    {
+      "slot": "FLAGS",
+      "card": "ctrl",
+      "parts": [
+        "74x74"
+      ],
+      "device": "SN74ALS74AN"
+    },
+    {
+      "slot": "GLUE",
+      "card": "ctrl",
+      "parts": [
+        "74x00",
+        "74x00",
+        "74x11",
+        "74x30",
+        "74x32",
+        "74x32"
+      ],
+      "device": "SN74AS00N / SN74ALS00AN / SN74ALS11AN / SN74ALS30AN / SN74AS32N / SN74ALS32N"
+    },
+    {
+      "slot": "AVALID",
+      "card": "ctrl",
+      "parts": [
+        "74x74"
+      ],
+      "device": "SN74ALS74AN"
+    },
+    {
+      "slot": "PMA",
+      "card": "pmem",
+      "parts": [
+        "74x157",
+        "74x157"
+      ],
+      "device": "CD74HCT157E / CD74ACT157E"
+    },
+    {
+      "slot": "PMM",
+      "card": "pmem",
+      "parts": [
+        "6264",
+        "6264"
+      ],
+      "device": "AS6C6264-55PCN"
+    },
+    {
+      "slot": "PMB",
+      "card": "pmem",
+      "parts": [
+        "74x244",
+        "74x244"
+      ],
+      "device": "SN74LS244N / SN74ALS244CN"
+    },
+    {
+      "slot": "PMPWR",
+      "card": "pmem",
+      "parts": [
+        "MAX691A"
+      ],
+      "device": "MAX691ACPE"
+    },
+    {
+      "slot": "PMGUARD",
+      "card": "pmem",
+      "parts": [
+        "74x132",
+        "74x32",
+        "74x74",
+        "74x11"
+      ],
+      "device": "CD74HCT132E / SN74HCT32N / SN74HCT74N / CD74HCT11E"
     },
     {
       "slot": "NIXIE",

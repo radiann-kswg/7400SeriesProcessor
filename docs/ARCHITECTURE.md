@@ -36,7 +36,7 @@
 役割は `hw/slots.json` に 46 個定義している（core 20 / peripheral 18 / panel 8）。
 各役割は機能上の候補型番を持ち、実装は役割カードとして差し替える（`hw/README.md`）。
 
-- core: ALU / CLA / MUL / RAM / ACC / PC / FLAGS / BSEL / RSEL / IDEC / COND / ZDET / GLUE / CLK / CLKDIV / STEP / RUNSYNC / PHASE / PHDEC / PMEM
+- core: ALU / CLA / MUL / RAM / ACC / PC / FLAGS / BSEL / RSEL / IDEC / COND / ZDET / GLUE / CLK / CLKDIV / STEP / RUNSYNC / PHASE / PHDEC / PHHOLD / CSEL / AVALID / PMA / PMM / PMB / PMPWR / PMGUARD
 - peripheral（I/O ポートに接続）: NIXIE / DISPBUF / SCANOSC / SCANCNT / DIGSEL / SEG7 / OUTPORT / INPORT / SEROUT / SERIN / SHIFTER / FIFO / PARITY / COMPARE / TIMER / SERARITH / IOBUS / IOSEL
 - panel: KEYENC / KEYSCAN / LOADADDR / LOADDATA / LOADBUS / BUSMON / LEDDRV / PANLATCH
 
@@ -115,7 +115,7 @@ flowchart LR
 
 ## 6. プログラムメモリとローダ（D21・D23〜D25）
 
-- プログラムメモリはバイト幅の SRAM 2 個で 16bit 語 × 256 語。電池でバックアップする。
+- プログラムメモリはバイト幅の SRAM 2 個で 16bit 語 × 256 語。[pmem](../hw/cards/pmem/DESIGN.md)では U8 が下位、U9 が上位。U10 が電池に切り替え、復電時には RESET_SW を保持する。
 - [PC カード](../hw/cards/pc/DESIGN.md) は T3 終端で順次計数、分岐先のロード、HLT による保持のいずれかを行う。リセットはクロックを待たずに番地を 0 にする。
 - 実行中は PC が番地を与える。HLT は PC を保持し、クロックは動き続ける。STOP は命令の切れ目で効き、停止中はローダの番地カウンタに切り替わる（[システム設計 5.2 節](design/SYSTEM.md#52-停止とローダd40)）。
 - ローダは 74 シリーズだけで組む。16 進キーパッド → キーエンコーダ（KEYENC）→ 桁送りレジスタ（LOADDATA、4bit × 4 段で 16bit）→ 書き込み。番地カウンタ（LOADADDR）は設定と自動加算ができる。キーのチャタリング除去は STEP と同じ役割の IC を使う。
@@ -126,7 +126,7 @@ flowchart LR
 
 `sim/machine.py` は `sim/ic74/` の IC モデルを実回路と同じつなぎ方で呼び出す（ALU は 74x181 × 2 と 74x182、RAM は 74x89 + 74x189、乗算は 74x284 + 74x285、表示は 74x141）。
 構成を変えたら、対応する IC モデルを追加して組み立て部分を差し替える。
-[プログラムメモリの論理モデル](../sim/pmem.py)と [PC の接続試験](../sim/tests/test_pc.py)は、停止中の番地切替・書込み・再開を扱う。ローダのキー走査と実際の切替遅延は対象外。表示は `nixie_text()` が OUT 0〜3 を読み、8 桁を再現する。
+[プログラムメモリの論理モデル](../sim/pmem.py)と [PC の接続試験](../sim/tests/test_pc.py)は、停止中の番地切替・書込み・再開を扱う。[配線試験](../sim/tests/test_pmem_card.py)は、停止 T0 での LOE_n・PWE_n 要求、LBUF_n による駆動許可、復帰後の待機確認までを扱う。ローダのキー走査と実際の切替遅延は対象外。表示は `nixie_text()` が OUT 0〜3 を読み、8 桁を再現する。
 
 テストは、74x181 の機能表（論理 16・算術 16、桁上げ入力あり／なし）を全入力で突き合わせ、74x182 を通した桁上げが 74x181 自身の桁上げ出力と一致すること、8bit の加減算が全入力で正しいこと、デモプログラムが全 256 通りの乗算で正しい 10 進表示になることを確認する。
 

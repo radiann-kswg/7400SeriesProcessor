@@ -1,6 +1,6 @@
 flowchart LR
   LBUF["LBUF-L / LBUF-H<br/>74x245 x2<br/>(loader)"]
-  PMM["PM-M<br/>SRAM x2<br/>(pmem)"]
+  PMM["PM-M<br/>6264 x2<br/>(pmem)"]
   KSROW["KS-ROW<br/>74x156<br/>(loader)"]
   KEYPAD["16 進キー（4 × 4 行列）<br/>(ローダ基板)"]
   KSCOL["KS-COL<br/>74x153<br/>(loader)"]
@@ -13,6 +13,8 @@ flowchart LR
   LGLUE["LGLUE<br/>74x00/10 x2<br/>(loader)"]
   PMA["PM-A<br/>74x157 x2<br/>(pmem)"]
   LSW["スイッチ（RUN/STOP・WRITE/READ）<br/>(ローダ基板)"]
+  PMGUARD["PM-GUARD<br/>74x132/32/74/11 x4<br/>(pmem)"]
+  PMPWR["PM-PWR<br/>MAX691A<br/>(pmem)"]
 
   LBUF == "PD0..15" ==> PMM
   KSROW == "KROW0..3_n" ==> KEYPAD
@@ -32,5 +34,8 @@ flowchart LR
   LDATA == "LD0..7 番地設定の値" ==> LADDR
   LADDR == "LA0..7" ==> PMA
   LSW -- "WRITE" --> LGLUE
-  LGLUE -- "PWE_n / LOE_n" --> PMM
-  LGLUE -- "LOE_n" --> LBUF
+  LGLUE -- "PWE_n / LOE_n" --> PMGUARD
+  PMGUARD -- "LBUF_n" --> LBUF
+  PMPWR -- "CE2 / CE_n" --> PMM
+  PMPWR -- "CE2 / PWR_OK" --> PMGUARD
+  PMGUARD -- "WE_n / OE_n" --> PMM
