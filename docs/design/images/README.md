@@ -42,9 +42,13 @@
 | `pmem_j1.png` | pmem カードの接続口 J1（暫定 74 極）の番号順の並び | `hw/cards/pmem/card.json`、`hw/cards/pmem/WIRING.md` |
 | `reg8_574_context.png` | reg8_574 カード（74x574 の 8bit レジスタ）とつながるカード。既定の構成では io 基板の出力ポート 0 で、A0..7 を OSTB0_n の H に戻る縁で取り込み、OUT0..7 で LED と端子へ出す | `hw/cards/reg8_574/card.json`、`hw/system.json` の OUTPORT・OSTB0_n・OUT0..7、`SYSTEM.md` 10 章 9・14 項 |
 | `reg8_574_j1.png` | reg8_574 カードの接続口 J1（暫定 20 極。GND 1 本）の番号順の並び | `hw/cards/reg8_574/card.json` の connector、`WIRING.md` |
+| `exchange_plan.png` | 設計案（未採用）。換装計画の組む順（core 10 枚 → ローダ → I/O 基板 → 交換カード、並行して 16 の受入試験）、I/O 番号 0〜F の割り当て、最初の交換試験（8 bit 比較 CMP。15 と 14 で `IN 9` が 04h） | `docs/design/EXCHANGE.md` 1〜3 章 |
+| `loader_states.png` | 設計案（未採用）。ローダの 7 状態（LOCK・READ・SELECT・WRITE・PULSE・HOLD・RETURN）と LOE_n・PWE_n の要求、状態ごとにできる操作、PANEL_OK の合成（pmem 側の 2 入力 NOR 案）、FF 番地へ A55A を書く記録例 | `docs/design/LOADER.md` 2・4 章 |
+| `io8_select.png` | 設計案（未採用）。8 番の入出力基板。74x138 2 個（PSEL-I・PSEL-O）による読出し・書込みの選択、74x244 のスイッチ入力と 74x574（reg8_574）の出力保持、IEN8_n・OSTB8_n の時刻。現行のシステム定義の io は 0 番 | `docs/design/IO8.md` 1〜3・6 章 |
 | `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 31 種＋システム定義 10 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
 | `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
+| `ccp16_inherit.png` | 設計案（数量は未確定）。16 初版で 8 の役割を受け継ぐカード案。45 種（継承 41・別枠の 141・追加の 169・299・670）を 5 群の IC の札で示し、最初に試す 3 例（下位 8 bit の入出力、左右シフト、部分積の読戻し）を添える | `docs/design/INHERIT16.md` |
 | `ccp16_datapath.png` | 比較モデル v0.1 専用。SN74S181 × 4 と SN74S182 × 1 の 16 bit 演算部（C4・C8・C12 の並列生成、C16 から C） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章 |
 | `ccp16_mul.png` | 比較モデル v0.1 専用。FFh × FFh を 4 bit の部分積 4 個で合成し、`00065025` を表示する（初版の MUL でも実測でもない） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章、`sim/programs/ccp16_mul.asm` |
 
@@ -96,6 +100,9 @@
 
 
 `ctrl_*.png`・`pmem_*.png` の 4 枚は 2026-12-18 に `hw/cards/ctrl`・`hw/cards/pmem` の `card.json` と `DESIGN.md`（draft）から作図し、書き出した（キャンバスの頁「ctrl カード」の CtrlContext・CtrlJ1、頁「pmem カード」の PmemContext・PmemJ1）。J1 は回路図の記号に合わせて番号順に並べた。同日、`SYSTEM.md` v0.12（`hw/system.json` 0.11-draft）に合わせて次の 7 枚を書き出し直した。`arch_control.png` は IR11 を GLUE へ、分岐条件を IR8..10 とし、COND への G_n と、ACK・RST_n で動く A VALID を足した。`arch_leds.png` は 86 灯とし、草案のあるカードの駆動 IC を実型番にして、ctrl の緑に A VALID と停止（HLT）を足した。`arch_loader.png` は LGLUE からの LOE_n の矢印を PM-GUARD からの LBUF_n（停止 T0 だけ）に替え、ローダ線を 29 本とした。`arch_boards.png` は ctrl・pmem の部品と 29 本のリボンケーブルを直した。`arch_phase.png` は RESET の復帰経路と、復電後は READ と WI の解除まで書き込みを拒むことを書いた。`pc_pmem_stop.png` は LOE_n・PWE_n の要求、LBUF_n・WE_n の許可と再開の保留を足した。`ccp_family.png` は ctrl・pmem の草案化に合わせ、8 bit 欄の内訳を草案 31 種＋システム定義 10 種に直した（41 種は変わらない）。`arch_datapath.png` は v0.12 と食い違いが無いので書き出し直していない。
+
+`exchange_plan.png`・`loader_states.png`・`io8_select.png`・`ccp16_inherit.png` の 4 枚は 2026-12-18 に、同日の機能設計案（`docs/design/EXCHANGE.md`・`LOADER.md`・`IO8.md`・`INHERIT16.md`、基準 `c5c50ce`）から作図し、書き出した（キャンバス「7400sCCP8 アーキテクチャ図」の頁「換装計画・ローダの状態・8 番 I/O（設計案）」の ExchangePlan・LoaderStates・Io8Select、キャンバス「7400sCCP16 図解」の頁「8 から受け継ぐカード案」の Inherit16）。どれも `hw/system.json` に入っていない案なので、図の右上に「設計案」の札を付けた。現行の構成を描いた `arch_loader.png`・`arch_io.png`・`reg8_574_context.png` は変えていない。案を採用して正本を変えるときに、この 4 枚と合わせて直す。個数の内訳（8 の 41 種＋別枠 1 種）は変わらないので `ccp_family.png` は書き出し直していない。
+
 ## 図の約束（2026-12-11 から）
 
 - 緑の地が基板、白い字と線がシルク、黒い箱が IC、四隅の金の輪が取付穴。線の色は、金がデータ、水色が制御。LED は実物の色で描く。
