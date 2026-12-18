@@ -1,0 +1,109 @@
+{
+  "part": "74x151",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+    "doc_id": "D2661",
+    "revision": "1986-05",
+    "page": "2-129 (PDF 168)",
+    "table": "N package (top view), function table",
+    "checked": "2026-12-18",
+    "method": "TI 1986 ALS/AS Logic Data Book の N 外形図と機能表を画像で照合。SN74AS151 と SN74ALS151 は同じ端子図。",
+    "confidence": 95,
+    "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=168"
+  },
+  "device_sources": {
+    "SN74AS151N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+      "doc_id": "D2661",
+      "revision": "1986-05",
+      "page": "2-129 (PDF 168)",
+      "table": "N package (top view), function table",
+      "checked": "2026-12-18",
+      "method": "TI 1986 ALS/AS Logic Data Book の N 外形図と機能表を画像で照合。SN74AS151 と SN74ALS151 は同じ端子図。",
+      "confidence": 95,
+      "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=168"
+    },
+    "SN74ALS151N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+      "doc_id": "D2661",
+      "revision": "1986-05",
+      "page": "2-129 (PDF 168)",
+      "table": "N package (top view), function table",
+      "checked": "2026-12-18",
+      "method": "TI 1986 ALS/AS Logic Data Book の N 外形図と機能表を画像で照合。SN74AS151 と SN74ALS151 は同じ端子図。",
+      "confidence": 95,
+      "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=168"
+    }
+  },
+  "note": "G = L で Y は CBA（A が最下位）で選んだ D の値、W はその反転。G = H で Y = L、W = H。",
+  "pins": {
+    "1": {
+      "name": "D3",
+      "dir": "input"
+    },
+    "2": {
+      "name": "D2",
+      "dir": "input"
+    },
+    "3": {
+      "name": "D1",
+      "dir": "input"
+    },
+    "4": {
+      "name": "D0",
+      "dir": "input"
+    },
+    "5": {
+      "name": "Y",
+      "dir": "output"
+    },
+    "6": {
+      "name": "W",
+      "dir": "output"
+    },
+    "7": {
+      "name": "G",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "C",
+      "dir": "input"
+    },
+    "10": {
+      "name": "B",
+      "dir": "input"
+    },
+    "11": {
+      "name": "A",
+      "dir": "input"
+    },
+    "12": {
+      "name": "D7",
+      "dir": "input"
+    },
+    "13": {
+      "name": "D6",
+      "dir": "input"
+    },
+    "14": {
+      "name": "D5",
+      "dir": "input"
+    },
+    "15": {
+      "name": "D4",
+      "dir": "input"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

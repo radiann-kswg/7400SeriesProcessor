@@ -1,0 +1,124 @@
+{
+  "device": "SN74AS151N",
+  "part": "74x151",
+  "package": "PDIP N 16",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+    "doc_id": "D2661",
+    "revision": "1986-05",
+    "page": "2-129, 2-132 (PDF 168, 171)",
+    "table": "Recommended operating conditions, electrical characteristics, switching characteristics",
+    "checked": "2026-12-18",
+    "method": "TI 1986 ALS/AS Logic Data Book の SN74AS151 欄を画像で照合。入力電流の条件と出力別の遅延を確認。",
+    "confidence": 90,
+    "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=168"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VCC = 5.5 V, VI = 2.7 V",
+    "IIL_at": "VCC = 5.5 V, VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "A",
+        "B",
+        "C"
+      ],
+      "IIH_uA": 40,
+      "IIL_mA": -1
+    },
+    {
+      "pins": [
+        "D0",
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "G"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.5
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 48,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 48,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -15,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -2,
+        "V": 2.5
+      },
+      {
+        "IOH_mA": -15,
+        "V": 2.4
+      }
+    ],
+    "note": "VCC = 4.5 V。軽負荷時の VOH は VCC − 2 V。"
+  },
+  "icc_mA": {
+    "max": 30,
+    "note": "VCC = 5.5 V"
+  },
+  "delay_ns": {
+    "condition": "VCC = 4.5–5.5 V, TA = 0–70 °C, CL = 50 pF, RL = 500 Ω。両遷移のうち min は短い方、max は長い方。",
+    "paths": [
+      {
+        "from": "A, B, C",
+        "to": "Y",
+        "min": 4.5,
+        "max": 15
+      },
+      {
+        "from": "A, B, C",
+        "to": "W",
+        "min": 4,
+        "max": 12
+      },
+      {
+        "from": "D",
+        "to": "Y",
+        "min": 3,
+        "max": 11
+      },
+      {
+        "from": "D",
+        "to": "W",
+        "min": 1,
+        "max": 6.5
+      },
+      {
+        "from": "G",
+        "to": "Y",
+        "min": 3,
+        "max": 14
+      },
+      {
+        "from": "G",
+        "to": "W",
+        "min": 1.5,
+        "max": 10
+      }
+    ]
+  }
+}

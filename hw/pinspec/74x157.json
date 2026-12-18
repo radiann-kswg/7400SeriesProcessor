@@ -23,6 +23,26 @@
       "method": "TI のデータブックの端子図と機能表を画像で照合。改訂後の個別資料とも突合。",
       "confidence": 90,
       "url": "https://www.ti.com/lit/ds/symlink/sn74f157a.pdf"
+    },
+    "CD74HCT157E": {
+      "url": "https://www.ti.com/lit/ds/symlink/cd74hct157.pdf",
+      "doc_id": "SCHS153C",
+      "revision": "2003-10",
+      "page": "1–5",
+      "table": "N package top view, functions, electrical and switching characteristics",
+      "checked": "2026-12-18",
+      "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+      "confidence": 95
+    },
+    "CD74ACT157E": {
+      "url": "https://www.ti.com/lit/ds/symlink/cd74act157.pdf",
+      "doc_id": "SCHS340D",
+      "revision": "2025-07",
+      "page": "3–5, 18",
+      "table": "N package top view, functions, electrical and switching characteristics",
+      "checked": "2026-12-18",
+      "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+      "confidence": 95
     }
   },
   "note": "SEL は A/B 選択。L で A、H で B。G が H なら Y は全て L。",

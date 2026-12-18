@@ -1,0 +1,73 @@
+{
+  "device": "CD74HCT11E",
+  "part": "74x11",
+  "package": "PDIP N 14",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/cd74hct11.pdf",
+    "doc_id": "SCHS405",
+    "revision": "2021-06",
+    "page": "3–5",
+    "table": "N package top view, functions, electrical and switching characteristics",
+    "checked": "2026-12-18",
+    "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+    "confidence": 95
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": -40,
+    "max": 85
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "condition": "TTL, 4.5–5.5 V",
+    "leakage": "VI = GND or VCC"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1A",
+        "1B",
+        "2A",
+        "2B",
+        "2C",
+        "3A",
+        "3B",
+        "3C",
+        "1C"
+      ],
+      "IIH_uA": 1,
+      "IIL_mA": -0.001
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 4,
+    "IOH_mA": -4,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 4,
+        "V": 0.33
+      }
+    ],
+    "VOH_min_V": [
+      {
+        "IOH_mA": -4,
+        "V": 3.84
+      }
+    ],
+    "condition": "4.5 V"
+  },
+  "icc_mA": {
+    "static_max": 0.02,
+    "delta_max": 0.45
+  },
+  "delay_ns": {
+    "condition": "4.5 V, 50 pF, −40…85 °C",
+    "gate_max": 35
+  }
+}

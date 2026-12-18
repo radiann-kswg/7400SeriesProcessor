@@ -1,0 +1,97 @@
+{
+  "device": "SN74ALS00AN",
+  "part": "74x00",
+  "package": "PDIP N 14",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+    "doc_id": "SDAD001B / D2661",
+    "revision": "1986-05",
+    "page": "1-15, 2-3, 2-4 (PDF 22, 42, 43)",
+    "table": "Parameter measurement information, recommended operating conditions, electrical characteristics, switching characteristics",
+    "checked": "2026-12-18",
+    "method": "TI 1986 ALS/AS Logic Data Book の SN74ALS00A 欄を目視。SN54 との列の区別、電流の試験点と遅延の最小・最大を確認。",
+    "confidence": 90,
+    "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=42"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VCC = 5.5 V, VI = 2.7 V",
+    "IIL_at": "VCC = 5.5 V, VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1A",
+        "1B",
+        "2A",
+        "2B",
+        "3A",
+        "3B",
+        "4A",
+        "4B"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.1
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 8,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 4,
+        "V": 0.4
+      },
+      {
+        "IOL_mA": 8,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -0.4,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -0.4,
+        "V": 2.5
+      }
+    ],
+    "note": "VOL は VCC = 4.5 V。VOH は VCC − 2 V の下限を VCC = 4.5 V で計算。"
+  },
+  "icc_mA": {
+    "max": 3,
+    "outputs_high": {
+      "max": 0.85
+    },
+    "outputs_low": {
+      "max": 3
+    },
+    "note": "VCC = 5.5 V。ICCH は VI = 0 V、ICCL は VI = 4.5 V。max は両試験の最大値の大きい方。"
+  },
+  "delay_ns": {
+    "condition": "VCC = 4.5–5.5 V, TA = 0–70 °C, CL = 50 pF, RL = 500 Ω。1-15 頁の注 E に従い、1 入力の遷移で 1 出力を測定。",
+    "paths": [
+      {
+        "from": "Any",
+        "to": "Y（L → H）",
+        "min": 3,
+        "max": 11
+      },
+      {
+        "from": "Any",
+        "to": "Y（H → L）",
+        "min": 2,
+        "max": 8
+      }
+    ],
+    "note": "反転用に両入力を同じ信号に接続したときの同時遷移は試験条件外。"
+  }
+}

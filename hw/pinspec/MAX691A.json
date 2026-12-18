@@ -1,0 +1,115 @@
+{
+  "part": "MAX691A",
+  "package_pins": 16,
+  "source": {
+    "url": "https://www.farnell.com/datasheets/1904464.pdf",
+    "doc_id": "Maxim 19-0094",
+    "revision": "Rev 12, 2014-09",
+    "page": "1–4, 7, 9, 11–13",
+    "table": "DIP top view, Pin Description, Electrical Characteristics, Table 2, Fig. 10",
+    "checked": "2026-12-18",
+    "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+    "confidence": 95,
+    "manufacturer_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX691A-MAX800M.pdf"
+  },
+  "device_sources": {
+    "MAX691ACPE": {
+      "url": "https://www.farnell.com/datasheets/1904464.pdf",
+      "doc_id": "Maxim 19-0094",
+      "revision": "Rev 12, 2014-09",
+      "page": "1–4, 7, 9, 11–13",
+      "table": "DIP top view, Pin Description, Electrical Characteristics, Table 2, Fig. 10",
+      "checked": "2026-12-18",
+      "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+      "confidence": 95,
+      "manufacturer_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX691A-MAX800M.pdf"
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "VBATT",
+      "dir": "passive"
+    },
+    "2": {
+      "name": "VOUT",
+      "dir": "power_out"
+    },
+    "3": {
+      "name": "VCC",
+      "dir": "power"
+    },
+    "4": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "5": {
+      "name": "BATT_ON",
+      "dir": "output"
+    },
+    "6": {
+      "name": "LOW_LINE",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "7": {
+      "name": "OSC_IN",
+      "dir": "input"
+    },
+    "8": {
+      "name": "OSC_SEL",
+      "dir": "input"
+    },
+    "9": {
+      "name": "PFI",
+      "dir": "input"
+    },
+    "10": {
+      "name": "PFO",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "11": {
+      "name": "WDI",
+      "dir": "input",
+      "attr": [
+        "float_disables_watchdog"
+      ]
+    },
+    "12": {
+      "name": "CE_OUT",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "13": {
+      "name": "CE_IN",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "14": {
+      "name": "WDO",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "15": {
+      "name": "RESET_n",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "16": {
+      "name": "RESET",
+      "dir": "open_collector"
+    }
+  }
+}

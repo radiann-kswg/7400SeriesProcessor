@@ -1,0 +1,79 @@
+{
+  "device": "SN74LS241N",
+  "part": "74x241",
+  "package": "PDIP N 20",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74LS/SN74LS241.PDF",
+    "doc_id": "SDLS144D",
+    "revision": "2016-10",
+    "page": "3–6, 13",
+    "table": "Recommended operating conditions, electrical and switching characteristics",
+    "checked": "2026-12-18",
+    "method": "TI 原本の該当頁を画像で目視照合。N 外形の上面図と該当品種の列を使用。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74ls241.pdf"
+  },
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.25
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VI = 2.7 V",
+    "IIL_at": "VI = 0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1OE",
+        "1A1",
+        "1A2",
+        "1A3",
+        "1A4",
+        "2A1",
+        "2A2",
+        "2A3",
+        "2A4",
+        "2OE"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.2
+    }
+  ],
+  "output": {
+    "type": "tri_state",
+    "IOH_mA": -15,
+    "IOL_mA": 24,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -3,
+        "V": 2.4
+      },
+      {
+        "IOH_mA": -15,
+        "V": 2
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 24,
+        "V": 0.5
+      }
+    ]
+  },
+  "icc_mA": {
+    "high_max": 27,
+    "low_max": 46,
+    "disabled_max": 54
+  },
+  "delay_ns": {
+    "condition": "5 V, 25 °C, 667 Ω, 45 pF",
+    "A_Y_max": 18
+  }
+}

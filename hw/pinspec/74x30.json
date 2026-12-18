@@ -1,0 +1,74 @@
+{
+  "part": "74x30",
+  "package_pins": 14,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+    "doc_id": "SDAD001B",
+    "revision": "1986-05",
+    "page": "2-55 (PDF 94)",
+    "table": "N package (top view), function table, logic symbol",
+    "checked": "2026-12-18",
+    "method": "TI 1986 ALS/AS Logic Data Book の SN74ALS30AN の端子図と論理記号の番号を突き合わせ、機能表を目視確認。",
+    "confidence": 95,
+    "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=94"
+  },
+  "note": "A〜H の全てが H のときだけ Y が L。9・10・13 番は内部接続なし。",
+  "pins": {
+    "1": {
+      "name": "A",
+      "dir": "input"
+    },
+    "2": {
+      "name": "B",
+      "dir": "input"
+    },
+    "3": {
+      "name": "C",
+      "dir": "input"
+    },
+    "4": {
+      "name": "D",
+      "dir": "input"
+    },
+    "5": {
+      "name": "E",
+      "dir": "input"
+    },
+    "6": {
+      "name": "F",
+      "dir": "input"
+    },
+    "7": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "8": {
+      "name": "Y",
+      "dir": "output"
+    },
+    "9": {
+      "name": "NC",
+      "dir": "nc"
+    },
+    "10": {
+      "name": "NC",
+      "dir": "nc"
+    },
+    "11": {
+      "name": "G",
+      "dir": "input"
+    },
+    "12": {
+      "name": "H",
+      "dir": "input"
+    },
+    "13": {
+      "name": "NC",
+      "dir": "nc"
+    },
+    "14": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

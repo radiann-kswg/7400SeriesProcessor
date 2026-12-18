@@ -1,0 +1,74 @@
+{
+  "device": "SN74HC541N",
+  "part": "74x541",
+  "package": "PDIP N 20",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc541.pdf",
+    "doc_id": "SCLS305E",
+    "revision": "2022-05",
+    "page": "3–7, 16",
+    "table": "N package top view, functions, electrical and switching characteristics",
+    "checked": "2026-12-18",
+    "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+    "confidence": 95
+  },
+  "vcc_V": {
+    "min": 2,
+    "nom": 5,
+    "max": 6
+  },
+  "ta_C": {
+    "min": -40,
+    "max": 85
+  },
+  "input": {
+    "VIH_min_V": 3.15,
+    "VIL_max_V": 1.35,
+    "condition": "4.5 V, HC thresholds scale with supply",
+    "leakage": "VI = GND or VCC"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "OE1",
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8",
+        "OE2"
+      ],
+      "IIH_uA": 1,
+      "IIL_mA": -0.001
+    }
+  ],
+  "output": {
+    "type": "tri_state",
+    "IOL_mA": 6,
+    "IOH_mA": -6,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 6,
+        "V": 0.33
+      }
+    ],
+    "VOH_min_V": [
+      {
+        "IOH_mA": -6,
+        "V": 3.84
+      }
+    ],
+    "condition": "4.5 V"
+  },
+  "icc_mA": {
+    "static_max": 0.08,
+    "delta_max": 0
+  },
+  "delay_ns": {
+    "condition": "4.5 V, 50 pF, −40…85 °C",
+    "data_max": 29
+  }
+}

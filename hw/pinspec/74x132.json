@@ -23,6 +23,16 @@
       "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
       "confidence": 95,
       "url": "https://www.ti.com/lit/ds/symlink/sn74hc132.pdf"
+    },
+    "CD74HCT132E": {
+      "url": "https://www.ti.com/lit/ds/symlink/cd74hct132.pdf",
+      "doc_id": "SCHS399",
+      "revision": "2021-01",
+      "page": "3–5",
+      "table": "N package top view, functions, electrical and switching characteristics",
+      "checked": "2026-12-18",
+      "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+      "confidence": 95
     }
   },
   "pins": {

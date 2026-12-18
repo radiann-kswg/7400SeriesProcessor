@@ -1,0 +1,86 @@
+{
+  "part": "74x32",
+  "package_pins": 14,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+    "doc_id": "SDAD001B / D2661",
+    "revision": "1986-05",
+    "page": "2-59 (PDF 98)",
+    "table": "N package (top view), function table, logic symbol",
+    "checked": "2026-12-18",
+    "method": "TI 1986 ALS/AS Logic Data Book の SN74AS32N・SN74ALS32N の端子図と論理記号の番号を突き合わせ、機能表を目視確認。",
+    "confidence": 95,
+    "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=98"
+  },
+  "note": "各組とも A と B がともに L のときだけ Y が L。",
+  "pins": {
+    "1": {
+      "name": "1A",
+      "dir": "input"
+    },
+    "2": {
+      "name": "1B",
+      "dir": "input"
+    },
+    "3": {
+      "name": "1Y",
+      "dir": "output"
+    },
+    "4": {
+      "name": "2A",
+      "dir": "input"
+    },
+    "5": {
+      "name": "2B",
+      "dir": "input"
+    },
+    "6": {
+      "name": "2Y",
+      "dir": "output"
+    },
+    "7": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "8": {
+      "name": "3Y",
+      "dir": "output"
+    },
+    "9": {
+      "name": "3A",
+      "dir": "input"
+    },
+    "10": {
+      "name": "3B",
+      "dir": "input"
+    },
+    "11": {
+      "name": "4Y",
+      "dir": "output"
+    },
+    "12": {
+      "name": "4A",
+      "dir": "input"
+    },
+    "13": {
+      "name": "4B",
+      "dir": "input"
+    },
+    "14": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  },
+  "device_sources": {
+    "SN74HCT32N": {
+      "url": "https://www.ti.com/lit/ds/symlink/sn74hct32.pdf",
+      "doc_id": "SCLS064G",
+      "revision": "2022-10",
+      "page": "3–5",
+      "table": "N package top view, functions, electrical and switching characteristics",
+      "checked": "2026-12-18",
+      "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+      "confidence": 95
+    }
+  }
+}

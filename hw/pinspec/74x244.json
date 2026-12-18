@@ -99,5 +99,17 @@
       "name": "VCC",
       "dir": "power"
     }
+  },
+  "device_sources": {
+    "SN74LS244N": {
+      "url": "https://www.ti.com/lit/ds/symlink/sn74ls244.pdf",
+      "doc_id": "SDLS144D",
+      "revision": "2016-10",
+      "page": "3–6, 23",
+      "table": "N package top view, functions, electrical and switching characteristics",
+      "checked": "2026-12-18",
+      "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+      "confidence": 95
+    }
   }
 }

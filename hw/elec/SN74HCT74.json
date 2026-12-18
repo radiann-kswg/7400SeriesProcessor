@@ -1,0 +1,85 @@
+{
+  "device": "SN74HCT74N",
+  "part": "74x74",
+  "package": "PDIP N 14",
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1989_TI_High-Speed_CMOS_Logic_Data_Book.pdf",
+    "doc_id": "D2684",
+    "revision": "1987-09",
+    "page": "PDF 136–138 (2-105–107)",
+    "table": "Recommended operating conditions, electrical and switching characteristics, timing requirements",
+    "checked": "2026-12-18",
+    "method": "TI 原本の該当頁を画像で目視照合。N 外形の上面図と該当品種の列を使用。",
+    "confidence": 90,
+    "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1989_TI_High-Speed_CMOS_Logic_Data_Book.pdf#page=136"
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": -40,
+    "max": 85
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "5.5 V, VI = VCC",
+    "IIL_at": "5.5 V, VI = 0 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "1CLR",
+        "1D",
+        "1CLK",
+        "1PRE",
+        "2PRE",
+        "2CLK",
+        "2D",
+        "2CLR"
+      ],
+      "IIH_uA": 1,
+      "IIL_mA": -0.001
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOH_mA": -4,
+    "IOL_mA": 4,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -4,
+        "V": 3.84
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 4,
+        "V": 0.33
+      }
+    ]
+  },
+  "icc_mA": {
+    "static_max": 0.04,
+    "delta_per_input_max": 2.9,
+    "note": "VI = 0.5 or 2.4 V for ΔICC"
+  },
+  "delay_ns": {
+    "condition": "4.5 V, −40…85 °C, 50 pF",
+    "CLK_Q_max": 35,
+    "CLR_Q_max": 44
+  },
+  "timing_ns": {
+    "condition": "4.5 V, −40…85 °C",
+    "CLR_low_min": 20,
+    "CLK_high_min": 23,
+    "CLK_low_min": 23,
+    "setup_min": 15,
+    "hold_min": 0,
+    "recovery_min": 0,
+    "input_transition_max": 500
+  },
+  "CI_max_pF": 10
+}

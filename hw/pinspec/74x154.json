@@ -1,0 +1,181 @@
+{
+  "part": "74x154",
+  "package_pins": 24,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/CD74HC/CD74HC154.PDF",
+    "doc_id": "SCHS152D",
+    "revision": "2004-06",
+    "page": "1–2",
+    "table": "Ordering information, pinout (top view), functional diagram, truth table",
+    "checked": "2026-12-18",
+    "method": "TI 原本の CD74HCT154E の注文表、PDIP 端子図と機能表を画像で照合。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/cd74hc154.pdf"
+  },
+  "device_sources": {
+    "CD74HCT154E": {
+      "file": "datasheets/_download/TI(TexasInstruments)/CD74HC/CD74HC154.PDF",
+      "doc_id": "SCHS152D",
+      "revision": "2004-06",
+      "page": "1–2",
+      "table": "Ordering information, pinout (top view), functional diagram, truth table",
+      "checked": "2026-12-18",
+      "method": "TI 原本の CD74HCT154E の注文表、PDIP 端子図と機能表を画像で照合。",
+      "confidence": 95,
+      "url": "https://www.ti.com/lit/ds/symlink/cd74hc154.pdf"
+    }
+  },
+  "note": "A・B・C・D は TI の A0・A1・A2・A3、G1・G2 は E1・E2。G1 = G2 = L で DCBA（A が最下位）に対応する Y だけが L。どちらかが H なら全出力が H。",
+  "pins": {
+    "1": {
+      "name": "Y0",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "Y1",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "3": {
+      "name": "Y2",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "4": {
+      "name": "Y3",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "5": {
+      "name": "Y4",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "6": {
+      "name": "Y5",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "7": {
+      "name": "Y6",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "8": {
+      "name": "Y7",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "9": {
+      "name": "Y8",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "10": {
+      "name": "Y9",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "11": {
+      "name": "Y10",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "12": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "13": {
+      "name": "Y11",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "14": {
+      "name": "Y12",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "15": {
+      "name": "Y13",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "16": {
+      "name": "Y14",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "17": {
+      "name": "Y15",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "18": {
+      "name": "G1",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "19": {
+      "name": "G2",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "20": {
+      "name": "D",
+      "dir": "input"
+    },
+    "21": {
+      "name": "C",
+      "dir": "input"
+    },
+    "22": {
+      "name": "B",
+      "dir": "input"
+    },
+    "23": {
+      "name": "A",
+      "dir": "input"
+    },
+    "24": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

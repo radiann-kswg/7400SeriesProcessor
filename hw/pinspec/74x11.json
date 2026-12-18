@@ -1,0 +1,86 @@
+{
+  "part": "74x11",
+  "package_pins": 14,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1986_TI_ALS_AS_Logic_Data_Book.pdf",
+    "doc_id": "SDAD001B",
+    "revision": "1986-05",
+    "page": "2-31 (PDF 70)",
+    "table": "N package (top view), function table, logic symbol",
+    "checked": "2026-12-18",
+    "method": "TI 1986 ALS/AS Logic Data Book の SN74ALS11AN の端子図と論理記号の番号を突き合わせ、機能表を目視確認。",
+    "confidence": 95,
+    "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=70"
+  },
+  "note": "各組とも A・B・C の全てが H のときだけ Y が H。",
+  "pins": {
+    "1": {
+      "name": "1A",
+      "dir": "input"
+    },
+    "2": {
+      "name": "1B",
+      "dir": "input"
+    },
+    "3": {
+      "name": "2A",
+      "dir": "input"
+    },
+    "4": {
+      "name": "2B",
+      "dir": "input"
+    },
+    "5": {
+      "name": "2C",
+      "dir": "input"
+    },
+    "6": {
+      "name": "2Y",
+      "dir": "output"
+    },
+    "7": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "8": {
+      "name": "3Y",
+      "dir": "output"
+    },
+    "9": {
+      "name": "3A",
+      "dir": "input"
+    },
+    "10": {
+      "name": "3B",
+      "dir": "input"
+    },
+    "11": {
+      "name": "3C",
+      "dir": "input"
+    },
+    "12": {
+      "name": "1Y",
+      "dir": "output"
+    },
+    "13": {
+      "name": "1C",
+      "dir": "input"
+    },
+    "14": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  },
+  "device_sources": {
+    "CD74HCT11E": {
+      "url": "https://www.ti.com/lit/ds/symlink/cd74hct11.pdf",
+      "doc_id": "SCHS405",
+      "revision": "2021-06",
+      "page": "3–5",
+      "table": "N package top view, functions, electrical and switching characteristics",
+      "checked": "2026-12-18",
+      "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+      "confidence": 95
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "device": "AS6C6264-55PCN",
+  "part": "6264",
+  "package": "PDIP 28",
+  "source": {
+    "doc_id": "AS6C6264 v2.0",
+    "maker": "Alliance Memory",
+    "mpn": "AS6C6264-55PCN",
+    "url": "https://www.alliancememory.com/wp-content/uploads/Alliance-Memory_64K_AS6C6264v2.0July2017.pdf",
+    "revision": "v2.0（2017-07）",
+    "page": "PDF 3–5, 8–9",
+    "table": "Pin configuration, DC / AC electrical characteristics, Data retention, 600 mil PDIP",
+    "checked": "2026-12-18",
+    "method": "Alliance Memory の端子・DC・AC・保持条件を原本画像で再照合。",
+    "confidence": 95
+  },
+  "vcc_V": {
+    "min": 2.7,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2.4,
+    "VIL_max_V": 0.6,
+    "leakage_uA": 1,
+    "VI_max": "VCC + 0.3 V"
+  },
+  "output": {
+    "type": "bidirectional",
+    "IOL_mA": 2,
+    "IOH_mA": -1,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 2,
+        "V": 0.4
+      }
+    ],
+    "VOH_min_V": [
+      {
+        "IOH_mA": -1,
+        "V": 2.4
+      }
+    ]
+  },
+  "icc_mA": {
+    "max": 45,
+    "standby_C": 0.01,
+    "retention_at_1V5": 0.01
+  },
+  "retention": {
+    "VDR_min_V": 1.5,
+    "condition": "CE_n ≥ VCC − 0.2 V or CE2 ≤ 0.2 V"
+  },
+  "delay_ns": {
+    "condition": "CL 50 pF + 1 TTL",
+    "tRC": 55,
+    "tAA_max": 55,
+    "tACE_max": 55,
+    "tOE_max": 30,
+    "tOH_min": 10,
+    "tOHZ_max": 20,
+    "tWC": 55,
+    "tAW": 50,
+    "tCW": 50,
+    "tWP": 45,
+    "tDW": 25,
+    "tDH": 0,
+    "tWR": 0,
+    "tR": 55
+  }
+}

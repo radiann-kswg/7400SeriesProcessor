@@ -1,0 +1,114 @@
+{
+  "part": "74x541",
+  "package_pins": 20,
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc541.pdf",
+    "doc_id": "SCLS305E",
+    "revision": "2022-05",
+    "page": "3–7, 16",
+    "table": "N package top view, functions, electrical and switching characteristics",
+    "checked": "2026-12-18",
+    "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+    "confidence": 95
+  },
+  "device_sources": {
+    "SN74HC541N": {
+      "url": "https://www.ti.com/lit/ds/symlink/sn74hc541.pdf",
+      "doc_id": "SCLS305E",
+      "revision": "2022-05",
+      "page": "3–7, 16",
+      "table": "N package top view, functions, electrical and switching characteristics",
+      "checked": "2026-12-18",
+      "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+      "confidence": 95
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "OE1",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "A1",
+      "dir": "input"
+    },
+    "3": {
+      "name": "A2",
+      "dir": "input"
+    },
+    "4": {
+      "name": "A3",
+      "dir": "input"
+    },
+    "5": {
+      "name": "A4",
+      "dir": "input"
+    },
+    "6": {
+      "name": "A5",
+      "dir": "input"
+    },
+    "7": {
+      "name": "A6",
+      "dir": "input"
+    },
+    "8": {
+      "name": "A7",
+      "dir": "input"
+    },
+    "9": {
+      "name": "A8",
+      "dir": "input"
+    },
+    "10": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "11": {
+      "name": "Y8",
+      "dir": "tri_state"
+    },
+    "12": {
+      "name": "Y7",
+      "dir": "tri_state"
+    },
+    "13": {
+      "name": "Y6",
+      "dir": "tri_state"
+    },
+    "14": {
+      "name": "Y5",
+      "dir": "tri_state"
+    },
+    "15": {
+      "name": "Y4",
+      "dir": "tri_state"
+    },
+    "16": {
+      "name": "Y3",
+      "dir": "tri_state"
+    },
+    "17": {
+      "name": "Y2",
+      "dir": "tri_state"
+    },
+    "18": {
+      "name": "Y1",
+      "dir": "tri_state"
+    },
+    "19": {
+      "name": "OE2",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "20": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

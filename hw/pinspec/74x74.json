@@ -23,6 +23,17 @@
       "method": "TI 原本の画像で N 外形と論理を目視。SN74 の該当品種を使用。",
       "confidence": 95,
       "url": "https://www.ti.com/lit/ds/symlink/sn74als74a.pdf"
+    },
+    "SN74HCT74N": {
+      "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1989_TI_High-Speed_CMOS_Logic_Data_Book.pdf",
+      "doc_id": "D2684",
+      "revision": "1987-09",
+      "page": "PDF 136–138 (2-105–107)",
+      "table": "N package, function table",
+      "checked": "2026-12-18",
+      "method": "TI 原本の該当頁を画像で目視照合。N 外形の上面図と該当品種の列を使用。",
+      "confidence": 90,
+      "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1989_TI_High-Speed_CMOS_Logic_Data_Book.pdf#page=136"
     }
   },
   "pins": {

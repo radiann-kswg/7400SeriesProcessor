@@ -1,0 +1,60 @@
+{
+  "device": "MAX691ACPE",
+  "part": "MAX691A",
+  "package": "PDIP 16",
+  "source": {
+    "url": "https://www.farnell.com/datasheets/1904464.pdf",
+    "doc_id": "Maxim 19-0094",
+    "revision": "Rev 12, 2014-09",
+    "page": "1–4, 7, 9, 11–13",
+    "table": "DIP top view, Pin Description, Electrical Characteristics, Table 2, Fig. 10",
+    "checked": "2026-12-18",
+    "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
+    "confidence": 95,
+    "manufacturer_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX691A-MAX800M.pdf"
+  },
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "reset_threshold_V": [
+    4.5,
+    4.65,
+    4.75
+  ],
+  "reset_ms": [
+    140,
+    200,
+    280
+  ],
+  "reset_assert_typ_us": 80,
+  "reset_to_ce_out_typ_us": 12,
+  "reset_output": {
+    "VOH_min_V_at_5V_1.6mA": 3.5,
+    "VOL_max_V_at_4.25V_3.2mA": 0.4,
+    "active_high_OD_VOL_max_V_at_3.2mA": 0.4
+  },
+  "pfi_threshold_V_at_5V": [
+    1.2,
+    1.25,
+    1.3
+  ],
+  "pfi_leak_nA": 25,
+  "pfo_delay_typ_us": [
+    25,
+    60
+  ],
+  "ce_path_ohm_max": 150,
+  "vcc_to_vout_max_ohm_at_4V5": 1.2,
+  "backup_drop_V_at_2V_5mA": 0.15,
+  "icc_mA": {
+    "max": 0.1,
+    "backup_max_at_2V8": 0.005
+  },
+  "note": "RESET と PFO の遅延は代表値。保持時は CE OUT が H、RESET_n が L。"
+}
