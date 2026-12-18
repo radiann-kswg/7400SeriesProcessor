@@ -1,0 +1,1189 @@
+{
+  "card": "pmem",
+  "title": "プログラムメモリ（SRAM 2個）と命令語の駆動・表示",
+  "roles": [
+    "PMA",
+    "PMM",
+    "PMB",
+    "PMGUARD",
+    "PMPWR"
+  ],
+  "status": "draft",
+  "notes": [
+    "8 bit 機、256 語 × 16 bit。6264 専用。電源切替と書込保護は試作。",
+    "J1 の LOE_n は要求。ローダの駆動許可は LBUF_n を戻す。外部で直結しない。",
+    "電池・コネクタ・抵抗値は実測前。過渡応答と目視 DR は未了。"
+  ],
+  "nets": {
+    "PC0..7": "実行中の番地（pcから）",
+    "LA0..7": "ローダの番地",
+    "RUN": "HでPC、Lでローダの番地を選ぶ",
+    "PA0..7": "SRAMの番地（PM-Aの出力）",
+    "PD0..15": "SRAMのデータ線（読出しはSRAM、書込みはローダのLBUFが駆動）",
+    "IR0..15": "命令語（PM-Bが駆動）",
+    "PWE_n": "ローダの書込要求",
+    "LOE_n": "L でローダから PD への駆動を要求",
+    "OE_n": "SRAM 出力許可",
+    "CE_n": "監視 IC が保持時に H に固定",
+    "CE2": "監視 IC のリセット解除で H",
+    "VCC_SRAM": "電池切替後。SRAM 専用",
+    "LPA0..7_A": "番地LEDの陽極",
+    "PAK0..7": "番地LEDの陰極からRN1へ",
+    "LIR0..15_K": "命令語LEDの陰極（反転バッファの吸込み）",
+    "IRA0..15": "命令語LEDの陽極からRN2・RN3へ",
+    "RST_n": "CPU リセット",
+    "T0_n": "T0 の間だけ L",
+    "LBUF_n": "ローダの PD 駆動許可",
+    "BAT_POS": "電池正端子",
+    "BAT_R": "突入制限の後",
+    "VBAT": "逆流防止後の予備電源",
+    "PFI": "主電源の分圧",
+    "PWR_OK": "早期低下警報の解除",
+    "R_REL": "SRAM 出力の解放待ち",
+    "L_REL": "ローダ出力の解放待ち",
+    "WRITE": "ローダ側への切替要求",
+    "WANT_WRITE": "復帰後のローダ側選択",
+    "READY": "電源正常かつリセット解除",
+    "ARM_CLK": "復帰後の読出し待機を検出",
+    "ARM": "復電後の待機確認",
+    "INHIBIT": "H で書込み禁止",
+    "BUS_BLOCK": "実行中または T0 外",
+    "NO_PULSE": "書込要求または駆動許可なし",
+    "WE_n": "両 SRAM の書込許可",
+    "READ": "実行中、T0 外またはローダの要求がないと H",
+    "POR": "監視 IC の正論理リセット。R11 で引上げ",
+    "RESET_SW": "D26 を介して clk のリセット接点と合流"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "暫定74極。従来案の1〜66番を維持。67番以降は接続変更あり",
+    "signals": [
+      "VCC",
+      "GND",
+      "PC0",
+      "PC1",
+      "PC2",
+      "PC3",
+      "GND",
+      "PC4",
+      "PC5",
+      "PC6",
+      "PC7",
+      "GND",
+      "LA0",
+      "LA1",
+      "LA2",
+      "LA3",
+      "GND",
+      "LA4",
+      "LA5",
+      "LA6",
+      "LA7",
+      "GND",
+      "RUN",
+      "PWE_n",
+      "LOE_n",
+      "GND",
+      "PD0",
+      "PD1",
+      "PD2",
+      "PD3",
+      "GND",
+      "PD4",
+      "PD5",
+      "PD6",
+      "PD7",
+      "GND",
+      "PD8",
+      "PD9",
+      "PD10",
+      "PD11",
+      "GND",
+      "PD12",
+      "PD13",
+      "PD14",
+      "PD15",
+      "GND",
+      "IR0",
+      "IR1",
+      "IR2",
+      "IR3",
+      "GND",
+      "IR4",
+      "IR5",
+      "IR6",
+      "IR7",
+      "GND",
+      "IR8",
+      "IR9",
+      "IR10",
+      "IR11",
+      "GND",
+      "IR12",
+      "IR13",
+      "IR14",
+      "IR15",
+      "GND",
+      "T0_n",
+      "RST_n",
+      "GND",
+      "LBUF_n",
+      "GND",
+      "VCC",
+      "RESET_SW",
+      "GND"
+    ]
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x157",
+      "device": "CD74HCT157E",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74hct157.pdf",
+      "role": "PM-A　番地の下位（RUNでPC/ローダ切替）",
+      "pins": {
+        "1": "RUN",
+        "2": "LA0",
+        "3": "PC0",
+        "4": "PA0",
+        "5": "LA1",
+        "6": "PC1",
+        "7": "PA1",
+        "8": "GND",
+        "9": "PA2",
+        "10": "PC2",
+        "11": "LA2",
+        "12": "PA3",
+        "13": "PC3",
+        "14": "LA3",
+        "15": "GND",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U2",
+      "part": "74x157",
+      "device": "CD74ACT157E",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74act157.pdf",
+      "role": "PM-A　番地の上位",
+      "pins": {
+        "1": "RUN",
+        "2": "LA4",
+        "3": "PC4",
+        "4": "PA4",
+        "5": "LA5",
+        "6": "PC5",
+        "7": "PA5",
+        "8": "GND",
+        "9": "PA6",
+        "10": "PC6",
+        "11": "LA6",
+        "12": "PA7",
+        "13": "PC7",
+        "14": "LA7",
+        "15": "GND",
+        "16": "VCC"
+      }
+    },
+    {
+      "ref": "U3",
+      "part": "74x244",
+      "device": "SN74LS244N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74ls244.pdf",
+      "role": "PM-B　命令語の下位バイトをIRへ",
+      "pins": {
+        "1": "GND",
+        "2": "PD0",
+        "3": "IR7",
+        "4": "PD1",
+        "5": "IR6",
+        "6": "PD2",
+        "7": "IR5",
+        "8": "PD3",
+        "9": "IR4",
+        "10": "GND",
+        "11": "PD4",
+        "12": "IR3",
+        "13": "PD5",
+        "14": "IR2",
+        "15": "PD6",
+        "16": "IR1",
+        "17": "PD7",
+        "18": "IR0",
+        "19": "GND",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "U4",
+      "part": "74x244",
+      "device": "SN74ALS244CN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als244c.pdf",
+      "role": "PM-B　命令語の上位バイトをIRへ",
+      "pins": {
+        "1": "GND",
+        "2": "PD8",
+        "3": "IR15",
+        "4": "PD9",
+        "5": "IR14",
+        "6": "PD10",
+        "7": "IR13",
+        "8": "PD11",
+        "9": "IR12",
+        "10": "GND",
+        "11": "PD12",
+        "12": "IR11",
+        "13": "PD13",
+        "14": "IR10",
+        "15": "PD14",
+        "16": "IR9",
+        "17": "PD15",
+        "18": "IR8",
+        "19": "GND",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "U5",
+      "part": "74x541",
+      "device": "SN74HC541N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc541.pdf",
+      "role": "LED-PA　番地LEDの非反転バッファ",
+      "pins": {
+        "1": "GND",
+        "2": "PA0",
+        "3": "PA1",
+        "4": "PA2",
+        "5": "PA3",
+        "6": "PA4",
+        "7": "PA5",
+        "8": "PA6",
+        "9": "PA7",
+        "10": "GND",
+        "11": "LPA7_A",
+        "12": "LPA6_A",
+        "13": "LPA5_A",
+        "14": "LPA4_A",
+        "15": "LPA3_A",
+        "16": "LPA2_A",
+        "17": "LPA1_A",
+        "18": "LPA0_A",
+        "19": "GND",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "U6",
+      "part": "74x240",
+      "device": "SN74LS240N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74ls240.pdf",
+      "role": "LED-IR　命令語LED下位の反転バッファ",
+      "pins": {
+        "1": "GND",
+        "2": "IR0",
+        "3": "LIR7_K",
+        "4": "IR1",
+        "5": "LIR6_K",
+        "6": "IR2",
+        "7": "LIR5_K",
+        "8": "IR3",
+        "9": "LIR4_K",
+        "10": "GND",
+        "11": "IR4",
+        "12": "LIR3_K",
+        "13": "IR5",
+        "14": "LIR2_K",
+        "15": "IR6",
+        "16": "LIR1_K",
+        "17": "IR7",
+        "18": "LIR0_K",
+        "19": "GND",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "U7",
+      "part": "74x240",
+      "device": "SN74ALS240AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als240a.pdf",
+      "role": "LED-IR　命令語LED上位の反転バッファ",
+      "pins": {
+        "1": "GND",
+        "2": "IR8",
+        "3": "LIR15_K",
+        "4": "IR9",
+        "5": "LIR14_K",
+        "6": "IR10",
+        "7": "LIR13_K",
+        "8": "IR11",
+        "9": "LIR12_K",
+        "10": "GND",
+        "11": "IR12",
+        "12": "LIR11_K",
+        "13": "IR13",
+        "14": "LIR10_K",
+        "15": "IR14",
+        "16": "LIR9_K",
+        "17": "IR15",
+        "18": "LIR8_K",
+        "19": "GND",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "U8",
+      "part": "6264",
+      "device": "AS6C6264-55PCN",
+      "datasheet": "https://www.alliancememory.com/wp-content/uploads/Alliance-Memory_64K_AS6C6264v2.0July2017.pdf",
+      "role": "PM-M　プログラム記憶の下位バイト",
+      "pins": {
+        "1": "NC",
+        "2": "GND",
+        "3": "PA7",
+        "4": "PA6",
+        "5": "PA5",
+        "6": "PA4",
+        "7": "PA3",
+        "8": "PA2",
+        "9": "PA1",
+        "10": "PA0",
+        "11": "PD0",
+        "12": "PD1",
+        "13": "PD2",
+        "14": "GND",
+        "15": "PD3",
+        "16": "PD4",
+        "17": "PD5",
+        "18": "PD6",
+        "19": "PD7",
+        "20": "CE_n",
+        "21": "GND",
+        "22": "OE_n",
+        "23": "GND",
+        "24": "GND",
+        "25": "GND",
+        "26": "CE2",
+        "27": "WE_n",
+        "28": "VCC_SRAM"
+      },
+      "nc": {
+        "1": "6264 の内部接続なし"
+      },
+      "supply": "VCC_SRAM"
+    },
+    {
+      "ref": "U9",
+      "part": "6264",
+      "device": "AS6C6264-55PCN",
+      "datasheet": "https://www.alliancememory.com/wp-content/uploads/Alliance-Memory_64K_AS6C6264v2.0July2017.pdf",
+      "role": "PM-M　プログラム記憶の上位バイト",
+      "pins": {
+        "1": "NC",
+        "2": "GND",
+        "3": "PA7",
+        "4": "PA6",
+        "5": "PA5",
+        "6": "PA4",
+        "7": "PA3",
+        "8": "PA2",
+        "9": "PA1",
+        "10": "PA0",
+        "11": "PD8",
+        "12": "PD9",
+        "13": "PD10",
+        "14": "GND",
+        "15": "PD11",
+        "16": "PD12",
+        "17": "PD13",
+        "18": "PD14",
+        "19": "PD15",
+        "20": "CE_n",
+        "21": "GND",
+        "22": "OE_n",
+        "23": "GND",
+        "24": "GND",
+        "25": "GND",
+        "26": "CE2",
+        "27": "WE_n",
+        "28": "VCC_SRAM"
+      },
+      "nc": {
+        "1": "6264 の内部接続なし"
+      },
+      "supply": "VCC_SRAM"
+    },
+    {
+      "ref": "U10",
+      "part": "MAX691A",
+      "device": "MAX691ACPE",
+      "datasheet": "https://www.farnell.com/datasheets/1904464.pdf",
+      "role": "電源切替、監視、保持時の選択解除",
+      "pins": {
+        "1": "VBAT",
+        "2": "VCC_SRAM",
+        "3": "VCC",
+        "4": "GND",
+        "5": "NC",
+        "6": "NC",
+        "7": "GND",
+        "8": "VCC_SRAM",
+        "9": "PFI",
+        "10": "PWR_OK",
+        "11": "NC",
+        "12": "CE_n",
+        "13": "GND",
+        "14": "NC",
+        "15": "CE2",
+        "16": "POR"
+      },
+      "nc": {
+        "5": "未使用出力",
+        "6": "未使用出力",
+        "11": "監視タイマを使わないため指定どおり開放（Pin Description 11）",
+        "14": "未使用出力"
+      }
+    },
+    {
+      "ref": "U11",
+      "part": "74x132",
+      "device": "CD74HCT132E",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74hct132.pdf",
+      "role": "シュミット入力で PD の駆動切替と書込禁止",
+      "pins": {
+        "1": "READ",
+        "2": "READ",
+        "3": "WRITE",
+        "4": "READ",
+        "5": "L_REL",
+        "6": "OE_n",
+        "7": "GND",
+        "8": "LBUF_n",
+        "9": "WANT_WRITE",
+        "10": "R_REL",
+        "11": "INHIBIT",
+        "12": "READY",
+        "13": "ARM",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U12",
+      "part": "74x32",
+      "device": "SN74HCT32N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hct32.pdf",
+      "role": "停止 T0 以外で読出しに固定し、ローダ許可と保護条件から WE_n を作る",
+      "pins": {
+        "1": "RUN",
+        "2": "T0_n",
+        "3": "BUS_BLOCK",
+        "4": "PWE_n",
+        "5": "LBUF_n",
+        "6": "NO_PULSE",
+        "7": "GND",
+        "8": "READ",
+        "9": "BUS_BLOCK",
+        "10": "LOE_n",
+        "11": "WE_n",
+        "12": "NO_PULSE",
+        "13": "INHIBIT",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "U13",
+      "part": "74x74",
+      "device": "SN74HCT74N",
+      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1989_TI_High-Speed_CMOS_Logic_Data_Book.pdf#page=136",
+      "role": "電源復帰後に書込要求の解除を記憶",
+      "pins": {
+        "1": "READY",
+        "2": "VCC",
+        "3": "ARM_CLK",
+        "4": "VCC",
+        "5": "ARM",
+        "6": "NC",
+        "7": "GND",
+        "8": "NC",
+        "9": "NC",
+        "10": "VCC",
+        "11": "GND",
+        "12": "GND",
+        "13": "GND",
+        "14": "VCC"
+      },
+      "nc": {
+        "6": "未使用出力",
+        "8": "未使用出力",
+        "9": "未使用出力"
+      }
+    },
+    {
+      "ref": "U14",
+      "part": "74x11",
+      "device": "CD74HCT11E",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74hct11.pdf",
+      "role": "復帰、要求解除とローダの選択条件",
+      "pins": {
+        "1": "CE2",
+        "2": "PWR_OK",
+        "3": "READY",
+        "4": "PWE_n",
+        "5": "LOE_n",
+        "6": "ARM_CLK",
+        "7": "GND",
+        "8": "WANT_WRITE",
+        "9": "WRITE",
+        "10": "CE2",
+        "11": "RST_n",
+        "12": "READY",
+        "13": "RST_n",
+        "14": "VCC"
+      }
+    },
+    {
+      "ref": "RN1",
+      "kind": "RN",
+      "value": "8x1.3k 5%",
+      "role": "番地LEDの電流制限（共通GND）",
+      "pins": {
+        "1": "GND",
+        "2": "PAK0",
+        "3": "PAK1",
+        "4": "PAK2",
+        "5": "PAK3",
+        "6": "PAK4",
+        "7": "PAK5",
+        "8": "PAK6",
+        "9": "PAK7"
+      }
+    },
+    {
+      "ref": "RN2",
+      "kind": "RN",
+      "value": "8x1.3k 5%",
+      "role": "命令語LED下位の電流制限（共通VCC）",
+      "pins": {
+        "1": "VCC",
+        "2": "IRA0",
+        "3": "IRA1",
+        "4": "IRA2",
+        "5": "IRA3",
+        "6": "IRA4",
+        "7": "IRA5",
+        "8": "IRA6",
+        "9": "IRA7"
+      }
+    },
+    {
+      "ref": "RN3",
+      "kind": "RN",
+      "value": "8x1.3k 5%",
+      "role": "命令語LED上位の電流制限（共通VCC）",
+      "pins": {
+        "1": "VCC",
+        "2": "IRA8",
+        "3": "IRA9",
+        "4": "IRA10",
+        "5": "IRA11",
+        "6": "IRA12",
+        "7": "IRA13",
+        "8": "IRA14",
+        "9": "IRA15"
+      }
+    },
+    {
+      "ref": "RN4",
+      "kind": "RN",
+      "value": "8x47k 5%",
+      "role": "PD 両端解放時のバイアス",
+      "pins": {
+        "1": "VCC",
+        "2": "PD0",
+        "3": "PD1",
+        "4": "PD2",
+        "5": "PD3",
+        "6": "PD4",
+        "7": "PD5",
+        "8": "PD6",
+        "9": "PD7"
+      }
+    },
+    {
+      "ref": "RN5",
+      "kind": "RN",
+      "value": "8x47k 5%",
+      "role": "PD 両端解放時のバイアス",
+      "pins": {
+        "1": "VCC",
+        "2": "PD8",
+        "3": "PD9",
+        "4": "PD10",
+        "5": "PD11",
+        "6": "PD12",
+        "7": "PD13",
+        "8": "PD14",
+        "9": "PD15"
+      }
+    },
+    {
+      "ref": "R1",
+      "kind": "R",
+      "value": "29.2k 0.1%",
+      "role": "PFI 上側。実測した警報点に合わせて選別",
+      "pins": {
+        "1": "VCC",
+        "2": "PFI"
+      }
+    },
+    {
+      "ref": "R2",
+      "kind": "R",
+      "value": "10k 0.1%",
+      "role": "早期警報の下側",
+      "pins": {
+        "1": "PFI",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R3",
+      "kind": "R",
+      "value": "47k 5%",
+      "role": "電源正常信号の補助",
+      "pins": {
+        "1": "VCC",
+        "2": "PWR_OK"
+      }
+    },
+    {
+      "ref": "R4",
+      "kind": "R",
+      "value": "10k 5%",
+      "role": "書込要求を未接続時に解除",
+      "pins": {
+        "1": "VCC",
+        "2": "PWE_n"
+      }
+    },
+    {
+      "ref": "R5",
+      "kind": "R",
+      "value": "10k 5%",
+      "role": "未接続時は読出し",
+      "pins": {
+        "1": "VCC",
+        "2": "LOE_n"
+      }
+    },
+    {
+      "ref": "R6",
+      "kind": "R",
+      "value": "4.7k 5%",
+      "role": "SRAM からローダへの待ち",
+      "pins": {
+        "1": "OE_n",
+        "2": "R_REL"
+      }
+    },
+    {
+      "ref": "R7",
+      "kind": "R",
+      "value": "4.7k 5%",
+      "role": "ローダから SRAM への待ち",
+      "pins": {
+        "1": "LBUF_n",
+        "2": "L_REL"
+      }
+    },
+    {
+      "ref": "R8",
+      "kind": "R",
+      "value": "47k 5%",
+      "role": "保持時の非選択",
+      "pins": {
+        "1": "CE2",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R9",
+      "kind": "R",
+      "value": "47k 5%",
+      "role": "保持時の選択解除を補助",
+      "pins": {
+        "1": "VCC_SRAM",
+        "2": "CE_n"
+      }
+    },
+    {
+      "ref": "R10",
+      "kind": "R",
+      "value": "220 5%",
+      "role": "電池側の突入制限",
+      "pins": {
+        "1": "BAT_POS",
+        "2": "BAT_R"
+      }
+    },
+    {
+      "ref": "R11",
+      "kind": "R",
+      "value": "2k 5%",
+      "role": "U10.16 のオープンドレイン出力を主電源へ引く",
+      "pins": {
+        "1": "VCC",
+        "2": "POR"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C3",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U4のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C5",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U5のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C6",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U6のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C7",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U7のパスコン",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C8",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U8のパスコン",
+      "pins": {
+        "1": "VCC_SRAM",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C9",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U9のパスコン",
+      "pins": {
+        "1": "VCC_SRAM",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C10",
+      "kind": "CP",
+      "value": "47u/16V",
+      "role": "J1近くの電源平滑",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C11",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U10 の主電源",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C12",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U11 の主電源",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C13",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U12 の主電源",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C14",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U13 の主電源",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C15",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U14 の主電源",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C16",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U10 の出力側",
+      "pins": {
+        "1": "VCC_SRAM",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C17",
+      "kind": "C",
+      "value": "1n 10%",
+      "role": "R6 と組で解放を待つ",
+      "pins": {
+        "1": "R_REL",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C18",
+      "kind": "C",
+      "value": "1n 10%",
+      "role": "R7 と組で解放を待つ",
+      "pins": {
+        "1": "L_REL",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "BT1",
+      "kind": "BT",
+      "value": "3x NiMH",
+      "role": "外付け 3 直列パック用極性付き接続、1 番が正",
+      "pins": {
+        "1": "BAT_POS",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "D25",
+      "kind": "DIODE",
+      "value": "1N4148",
+      "role": "電池への逆流を抑制、1 番 K を VBAT へ",
+      "pins": {
+        "1": "VBAT",
+        "2": "BAT_R"
+      }
+    },
+    {
+      "ref": "D1",
+      "kind": "LED",
+      "value": "Yellow PA0",
+      "role": "PA0がHで点灯",
+      "pins": {
+        "1": "PAK0",
+        "2": "LPA0_A"
+      }
+    },
+    {
+      "ref": "D2",
+      "kind": "LED",
+      "value": "Yellow PA1",
+      "role": "PA1がHで点灯",
+      "pins": {
+        "1": "PAK1",
+        "2": "LPA1_A"
+      }
+    },
+    {
+      "ref": "D3",
+      "kind": "LED",
+      "value": "Yellow PA2",
+      "role": "PA2がHで点灯",
+      "pins": {
+        "1": "PAK2",
+        "2": "LPA2_A"
+      }
+    },
+    {
+      "ref": "D4",
+      "kind": "LED",
+      "value": "Yellow PA3",
+      "role": "PA3がHで点灯",
+      "pins": {
+        "1": "PAK3",
+        "2": "LPA3_A"
+      }
+    },
+    {
+      "ref": "D5",
+      "kind": "LED",
+      "value": "Yellow PA4",
+      "role": "PA4がHで点灯",
+      "pins": {
+        "1": "PAK4",
+        "2": "LPA4_A"
+      }
+    },
+    {
+      "ref": "D6",
+      "kind": "LED",
+      "value": "Yellow PA5",
+      "role": "PA5がHで点灯",
+      "pins": {
+        "1": "PAK5",
+        "2": "LPA5_A"
+      }
+    },
+    {
+      "ref": "D7",
+      "kind": "LED",
+      "value": "Yellow PA6",
+      "role": "PA6がHで点灯",
+      "pins": {
+        "1": "PAK6",
+        "2": "LPA6_A"
+      }
+    },
+    {
+      "ref": "D8",
+      "kind": "LED",
+      "value": "Yellow PA7",
+      "role": "PA7がHで点灯",
+      "pins": {
+        "1": "PAK7",
+        "2": "LPA7_A"
+      }
+    },
+    {
+      "ref": "D9",
+      "kind": "LED",
+      "value": "Yellow IR0",
+      "role": "IR0がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR0_K",
+        "2": "IRA0"
+      }
+    },
+    {
+      "ref": "D10",
+      "kind": "LED",
+      "value": "Yellow IR1",
+      "role": "IR1がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR1_K",
+        "2": "IRA1"
+      }
+    },
+    {
+      "ref": "D11",
+      "kind": "LED",
+      "value": "Yellow IR2",
+      "role": "IR2がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR2_K",
+        "2": "IRA2"
+      }
+    },
+    {
+      "ref": "D12",
+      "kind": "LED",
+      "value": "Yellow IR3",
+      "role": "IR3がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR3_K",
+        "2": "IRA3"
+      }
+    },
+    {
+      "ref": "D13",
+      "kind": "LED",
+      "value": "Yellow IR4",
+      "role": "IR4がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR4_K",
+        "2": "IRA4"
+      }
+    },
+    {
+      "ref": "D14",
+      "kind": "LED",
+      "value": "Yellow IR5",
+      "role": "IR5がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR5_K",
+        "2": "IRA5"
+      }
+    },
+    {
+      "ref": "D15",
+      "kind": "LED",
+      "value": "Yellow IR6",
+      "role": "IR6がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR6_K",
+        "2": "IRA6"
+      }
+    },
+    {
+      "ref": "D16",
+      "kind": "LED",
+      "value": "Yellow IR7",
+      "role": "IR7がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR7_K",
+        "2": "IRA7"
+      }
+    },
+    {
+      "ref": "D17",
+      "kind": "LED",
+      "value": "Yellow IR8",
+      "role": "IR8がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR8_K",
+        "2": "IRA8"
+      }
+    },
+    {
+      "ref": "D18",
+      "kind": "LED",
+      "value": "Yellow IR9",
+      "role": "IR9がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR9_K",
+        "2": "IRA9"
+      }
+    },
+    {
+      "ref": "D19",
+      "kind": "LED",
+      "value": "Yellow IR10",
+      "role": "IR10がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR10_K",
+        "2": "IRA10"
+      }
+    },
+    {
+      "ref": "D20",
+      "kind": "LED",
+      "value": "Yellow IR11",
+      "role": "IR11がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR11_K",
+        "2": "IRA11"
+      }
+    },
+    {
+      "ref": "D21",
+      "kind": "LED",
+      "value": "Yellow IR12",
+      "role": "IR12がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR12_K",
+        "2": "IRA12"
+      }
+    },
+    {
+      "ref": "D22",
+      "kind": "LED",
+      "value": "Yellow IR13",
+      "role": "IR13がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR13_K",
+        "2": "IRA13"
+      }
+    },
+    {
+      "ref": "D23",
+      "kind": "LED",
+      "value": "Yellow IR14",
+      "role": "IR14がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR14_K",
+        "2": "IRA14"
+      }
+    },
+    {
+      "ref": "D24",
+      "kind": "LED",
+      "value": "Yellow IR15",
+      "role": "IR15がHで点灯（反転バッファの吸込み）",
+      "pins": {
+        "1": "LIR15_K",
+        "2": "IRA15"
+      }
+    },
+    {
+      "ref": "D26",
+      "kind": "DIODE",
+      "value": "1N4148",
+      "role": "復帰待ち中に RESET_SW を H にし、手動操作から U10 を分離",
+      "pins": {
+        "1": "RESET_SW",
+        "2": "POR"
+      }
+    }
+  ]
+}

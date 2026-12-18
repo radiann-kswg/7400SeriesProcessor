@@ -1,0 +1,28 @@
+{
+  "title": "pmem カード設計資料",
+  "subtitle": "7400sCCP8　命令語の記憶、ローダと電源の切替",
+  "status": "draft　配線と整定後の論理を照合。電源過渡、実機と目視 DR は未了",
+  "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 書込許可の検証",
+  "note": "正本は hw/cards/pmem/card.json と hw/system.json。J1・電池・R1 は暫定。",
+  "chapters": [
+    {
+      "num": "1",
+      "md": "hw/cards/pmem/DESIGN.md"
+    },
+    {
+      "num": "2",
+      "title": "回路図",
+      "schematic": "hw/cards/pmem/svg/pmem.svg",
+      "note": "U1〜7 は選択・駆動・表示、U8 と U9 は下位・上位の記憶、U10 は給電と監視、U11〜14 は切替と書込保護を担当する。"
+    },
+    {
+      "num": "3",
+      "md": "hw/cards/pmem/WIRING.md"
+    },
+    {
+      "num": "付録 A",
+      "title": "ローダとの排他と復電後の保護",
+      "code": "hw/cards/pmem/verify.wl"
+    }
+  ]
+}
