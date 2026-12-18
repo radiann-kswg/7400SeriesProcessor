@@ -35,11 +35,12 @@ POWER_NETS = {"power": "VCC", "ground": "GND"}
 KICAD_PIN_TYPE = {
     "input": "input", "output": "output", "tri_state": "tri_state",
     "open_collector": "open_collector", "bidirectional": "bidirectional",
-    "nc": "no_connect", "power": "power_in", "ground": "power_in", "passive": "passive",
+    "nc": "no_connect", "power": "power_in", "power_out": "power_out",
+    "ground": "power_in", "passive": "passive",
 }
 # 受動部品の種類 → (1 番の名前, 2 番の名前)。CP は有極性コンデンサで 1 番が +
 PASSIVES = {"R": ("1", "2"), "C": ("1", "2"), "CP": ("+", "-"), "LED": ("K", "A"),
-            "SW": ("1", "2")}
+            "SW": ("1", "2"), "BT": ("+", "-"), "DIODE": ("K", "A")}
 MULTIPIN = {"RGB": ("A", "R", "G", "B"), "TAP": ("2", "OUT", "16", "OUT", "64", "OUT", "256", "OUT")}
 NETWORKS = {"RN"}  # 共通端子型の集合抵抗。1 番が共通端子
 DEFAULT_CLI = r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
@@ -99,6 +100,7 @@ def net_purposes(data: dict) -> dict[str, str]:
 def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]:
     """定義を検証し、(部品リスト, ネット→接続先, 警告) を返す。"""
     comps, nets, dirs, warnings = [], {}, {}, []
+    supplies = set()
     refs = [c["ref"] for c in data["components"]]
     if data.get("connector"):
         refs.append(data["connector"]["ref"])
@@ -120,12 +122,19 @@ def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]
         for num, pin in pins.items():
             net, at = comp["pins"][num], f"{comp['ref']} ピン {num}（{pin['name']}）"
             want = POWER_NETS.get(pin["dir"])
+            if pin["dir"] == "power" and "supply" in comp:
+                want = comp["supply"]
+                if not want or want in (*POWER_NETS.values(), NC):
+                    raise CardError(f"{at}の専用電源名が不正")
+                supplies.add(want)
+            if pin["dir"] == "power_out" and net == NC:
+                raise CardError(f"{at}の電源出力が未接続")
             if want and net != want:
                 raise CardError(f"{at}は {want} に接続する")
             if not want and net in POWER_NETS.values() and pin["dir"] not in ("input", "passive"):
                 raise CardError(f"{at}・{pin['dir']} を {net} に直結している")
             if net == NC:
-                if pin["dir"] == "input":
+                if pin["dir"] == "input" and "float_disables_watchdog" not in pin.get("attr", []):
                     warnings.append(f"{at}は入力なのに未接続")
                 if not why.get(num):
                     warnings.append(f"{at}の未接続に理由（nc）が無い")
@@ -138,6 +147,11 @@ def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]
             warnings.append(f"コネクタ信号 {sig} はどの IC にも接続されていない")
         nets.setdefault(sig, []).append(f"{data['connector']['ref']}（コネクタ）")
         dirs.setdefault(sig, []).append("connector")
+    for net in supplies | {n for n, d in dirs.items() if "power_out" in d}:
+        d = dirs[net]
+        if net not in supplies or d.count("power_out") != 1 or any(
+                t in d for t in ("connector", "output", "tri_state", "bidirectional", "open_collector")):
+            raise CardError(f"専用電源 {net} の供給元・負荷が不正")
     resistor_paths = {}
     for c in comps:
         d = c["def"]
@@ -148,7 +162,7 @@ def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]
                     continue
                 resistor_paths.setdefault(a, set()).add(b)
                 resistor_paths.setdefault(b, set()).add(a)
-    driven = set(POWER_NETS.values())
+    driven = set(POWER_NETS.values()) | supplies
     driven.update(net for net, d in dirs.items() if any(x in ("output", "connector") for x in d))
     purpose = net_purposes(data)
     for net, ends in sorted(nets.items()):
@@ -287,6 +301,7 @@ def write_schematic(card: str, data: dict, comps) -> Path:
     libs, body = [], []
     conn = data.get("connector")
     lamps = [c for c in comps if c["def"].get("kind") == "LED"]
+    tall = bool(conn and len(conn["signals"]) > 48)
     big = bool(lamps) or sum("kind" not in c["def"] for c in comps) > 2
     paper, col_w, row_h, per_row = ("A3", 88.9, 114.3, 4) if big else ("A4", 88.9, 114.3, 2)
     x0 = 127.0 if conn else 63.5
@@ -328,7 +343,7 @@ def write_schematic(card: str, data: dict, comps) -> Path:
         name = f"CONN_{len(right)}"
         sym, pos, half_h = _lib_symbol(name, "J", [], right)
         libs.append(sym)
-        place(name, conn["ref"], conn.get("value", name), pos, half_h, 50.8, 101.6,
+        place(name, conn["ref"], conn.get("value", name), pos, half_h, 50.8, 107.95 if tall else 101.6,
               {str(i): s for i, s in enumerate(conn["signals"], 1)})
 
     done = set()
@@ -337,6 +352,10 @@ def write_schematic(card: str, data: dict, comps) -> Path:
     compact = len(ics) >= 4
     if compact:
         x0, col_w, row_h = 111.76, 83.82, 55.88
+    # 3 段以上の IC と 2 段の表示器・注記を同じ紙面に置く。
+    large = len(ics) > 8 or tall
+    if large:
+        paper, per_row, col_w = "A2", 5, 96.52
     top_y = 45.72 if compact else 101.6
     for idx, c in enumerate(ics):
         d, spec = c["def"], c["spec"]
@@ -356,11 +375,13 @@ def write_schematic(card: str, data: dict, comps) -> Path:
 
     # 受動部品は IC の下。LED はその下の独立した行にビット順で置く。
     y = top_y + ((len(ics) - 1) // per_row) * row_h + (38.1 if compact else 50.8)
+    if tall:
+        y = max(y, 218.44)
     others = [c for c in comps if "kind" in c["def"] and c["def"]["kind"] != "LED"]
     for i, c in enumerate(others + lamps):
         d, pins = c["def"], c["spec"]["pins"]
         name = f"{d['kind']}{len(pins)}" if d["kind"] in NETWORKS else d["kind"]
-        prefix = {"LED": "D", "RN": "RN", "RGB": "D", "TAP": "JP", "SW": "SW"}.get(d["kind"], name[0])
+        prefix = {"LED": "D", "RN": "RN", "RGB": "D", "TAP": "JP", "SW": "SW", "BT": "BT"}.get(d["kind"], name[0])
         right = [(k, pins[k]["name"], "passive") for k in sorted(pins, key=int) if k != "1"]
         left = [("1", pins["1"]["name"], "passive")]
         if name == "TAP":
@@ -373,12 +394,19 @@ def write_schematic(card: str, data: dict, comps) -> Path:
         if name == "LED":
             j = i - len(others)
             if j % 8 == 0:
-                y = max(y + 30.48, 172.72) if compact else y + 30.48
-            x = 50.8 + (j % 8) * 43.18
+                y = max(y + (20.32 if tall else 30.48), 172.72) if compact else y + 30.48
+            x = 50.8 + (j % 8) * (66.04 if large else 43.18)
+        elif tall:
+            if i and i % 11 == 0:
+                y += 20.32
+            x = 38.1 + (i % 11) * 50.8
         elif compact:
             if i and i % 8 == 0:
                 y += 22.86
-            x = 38.1 + (i % 8) * 48.26 if y >= 139.7 else x0 + (i % 8) * 38.1
+            if large:
+                x = 38.1 + (i % 8) * 66.04
+            else:
+                x = 38.1 + (i % 8) * 48.26 if y >= 139.7 else x0 + (i % 8) * 38.1
         else:
             x = x0 + i * 38.1
         place(name, d["ref"], d.get("value", ""), pos, half_h, x, y, d["pins"])
@@ -389,7 +417,7 @@ def write_schematic(card: str, data: dict, comps) -> Path:
         names = sorted(purpose)[start:start + rows]
         note = "Nets:\n" + "\n".join(f"{n}: {purpose[n]}" for n in names)
         uid = _uid(card, "nets", str(start)) if start else _uid(card, "nets")
-        nx = 12.7 + (start // rows) * 111.76
+        nx = 12.7 + (start // rows) * (139.7 if large else 111.76)
         ny = y + (15.24 if compact else 25.4)
         body.append(f'  (text {_q(note).replace(chr(10), chr(92) + "n")} (exclude_from_sim no) '
                     f'(at {_f(nx)} {_f(ny)} 0) (effects (font (face "Yu Gothic") (size 1.27 1.27)) '
