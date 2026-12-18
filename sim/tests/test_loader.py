@@ -122,6 +122,24 @@ class ProgramInterfaceTests(unittest.TestCase):
         clock.eval(run_sw=self.request)
         self.assertEqual(clock.eval(step=1, run_sw=self.request)["RUN"], 1)
 
+    def test_edges_before_panel_ready_keep_stop(self):
+        from sim.clock import ClockCard
+        # D34 の直し方によらず守る性質。READ を確かめる前の CK4↑ は何回来ても命令を始めない。
+        clock = ClockCard()
+        clock.eval(reset=1)
+        self.step(rst_n=0, want_run=True)
+        for _ in range(8):
+            clock.eval(run_sw=self.request)
+            n = clock.eval(step=1, run_sw=self.request)
+            self.assertEqual((n["RUN"], n["T0_n"]), (0, 0))
+        self.step(want_run=True)
+        self.step(want_run=True)
+        clock.eval(run_sw=self.request)
+        n = clock.eval(step=1, run_sw=self.request)
+        self.assertEqual((n["RUN"], n["T0_n"]), (1, 0))
+        clock.eval(run_sw=self.request)
+        self.assertEqual(clock.eval(step=1, run_sw=self.request)["T0_n"], 1)
+
     def test_conflict_during_wi_retains_address_for_readback(self):
         for conflict in ("MULTI", "AS", "RI", "RD", 0):
             with self.subTest(conflict=conflict):
