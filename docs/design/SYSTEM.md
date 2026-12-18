@@ -20,7 +20,7 @@
 
 > v0.10（2026-12-17）で [rsel](../../hw/cards/rsel/DESIGN.md) と [clk](../../hw/cards/clk/DESIGN.md) の草案を反映。命令・位相は不変。清書図も同日に更新した（`arch_phase.png`・`arch_leds.png`・`ccp_family.png` と、両カードの内部構成・J1）。
 
-> v0.11（2026-12-18）で [ctrl](../../hw/cards/ctrl/DESIGN.md) の選択・更新回路と表示を反映。A VALID は試作。命令・位相は不変。制御図と LED 一覧の清書は更新待ち。
+> v0.11（2026-12-18）で [ctrl](../../hw/cards/ctrl/DESIGN.md) の選択・更新回路と表示を反映。A VALID は試作。命令・位相は不変。制御図と LED 一覧の清書は v0.12 と同じ日に更新した。
 
 > v0.12（2026-12-18）で [pmem](../../hw/cards/pmem/DESIGN.md) と ctrl の TTL 版 A VALID を反映。core 10 枚はすべて draft。LOE_n と PWE_n は要求、LBUF_n はローダへの許可。復帰まで RESET_SW を保持する。
 

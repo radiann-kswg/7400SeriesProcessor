@@ -53,7 +53,7 @@
 
 ## 図面、資料の版、関連設計
 
-- [生成図](design/generated/README.md)は正本から作る。[清書図の一覧](design/images/README.md)には対応する章と書き出し日がある。PC-B の経路は更新済みの [データ](design/generated/fig_data.svg)・[制御](design/generated/fig_ctrl.svg)・[クロック](design/generated/fig_clock.svg) を参照。ctrl の制御・表示、pmem の番地選択・ローダ許可・リセットは清書図の更新待ち。
+- [生成図](design/generated/README.md)は正本から作る。[清書図の一覧](design/images/README.md)には対応する章と書き出し日がある。PC-B の経路は更新済みの [データ](design/generated/fig_data.svg)・[制御](design/generated/fig_ctrl.svg)・[クロック](design/generated/fig_clock.svg) を参照。ctrl の制御・表示、pmem の番地選択・ローダ許可・リセットの清書図は 2026-12-18 に更新した。
 - [PDF の構成と組み方](handouts/README.md)では 8 bit 版の全体資料とカード別の冊子を分けている。16 bit 版は現時点では[初版の要件と詳細設計案](design/7400sCCP16.md)を参照する。
 - [ND712Mk00](../hw/reference/nd712mk00/README.md) は既存の 7 桁ニキシー駆動基板の実績。8 桁の CPU 接続は未検証。[X5Y2DP との連携案](design/BIQUINARY_CPU_PROPOSAL.md)は、8 bit 版の拡張ポートを接点とする独立設計（D47）。
 - [作業記録](../work-in-progress/)は日付ごとの判断と当時の未了項目を残す。現在の仕様は各正本を優先する。[ライセンスと適用範囲](../README.md#ライセンス)も参照。

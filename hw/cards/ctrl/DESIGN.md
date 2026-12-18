@@ -1,5 +1,7 @@
 # 命令デコード・フラグ・制御信号と表示
 
+> 清書図（Claude Design で作図。正本と食い違ったら正本を正とする）: [つながるカードと中の構成](../../../docs/design/images/ctrl_context.png)・[接続口 J1](../../../docs/design/images/ctrl_j1.png)。
+
 ## 1. 役割
 
 7400sCCP8 の ctrl は、命令語の上位 8 本から演算と分岐を選び、T2 で書き込み、T3 終端で状態を更新する。C と Z はカード内で保持する。[制御表](../../../docs/design/SYSTEM.md)の命令と位相を変えず、[配線の正本](card.json)を作成した。実型番、抵抗、J1 は目視 DR 前の候補。

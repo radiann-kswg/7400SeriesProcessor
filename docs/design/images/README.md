@@ -36,9 +36,13 @@
 | `rsel_j1.png` | rsel カードの接続口 J1（暫定 40 極。信号 27・GND 11・VCC 2）の番号順の並び | `hw/cards/rsel/card.json`、`hw/cards/rsel/DESIGN.md` |
 | `clk_context.png` | clk カード（手動・自動クロック、4 位相と停止保持）とつながる操作と中の構成。発振 SN74S124N → 分周 SN74LS393N → JP1、U8（SN74ALS05AN）の反転、DEB（SN74HC132N）の NAND 選択で CK4・RST_n、PHASE（SN74ALS74AN）・PH-HOLD（SN74F157AN）・RUNSYNC（SN74F109N）・PHDEC（SN74LS139AN）と EN、赤・緑の位相 LED | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
 | `clk_j1.png` | clk カードの接続口 J1（暫定 22 極。信号 10・GND 10・VCC 2）の番号順の並び | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
+| `ctrl_context.png` | ctrl カード（命令デコード・フラグ・制御信号と表示）とつながるカードと中の構成。IR8..15、T0_n・T2_n・T3_n、COUT_n・ZERO_n・EXTC5..7 を受け、74x154（CD74HCT154E）・74x151 ×2（SN74AS151N・SN74ALS151N）・グルー 6 個で M・CN_n・SEL_MUL・IN・書き込みと PC の制御を作る。C・Z は 74x74（U4）、A VALID は 74x74（U13）で保持し、赤 8 灯・緑 5 灯を 74x241・74x05 で点ける | `hw/cards/ctrl/card.json`、`hw/cards/ctrl/DESIGN.md` |
+| `ctrl_j1.png` | ctrl カードの接続口 J1（暫定 40 極。入力 18・出力 11）の番号順の並び。CCK・ZCK と A_VALID はカードの外へ出さない | `hw/cards/ctrl/card.json`、`hw/cards/ctrl/WIRING.md` |
+| `pmem_context.png` | pmem カード（命令語の記憶、ローダと電源の切替）とつながるカードと中の構成。PC とローダ番地を 74x157 ×2 で選び、SRAM（AS6C6264）×2 の 16 bit を 74x244 ×2 で IR へ出す。PM-GUARD（74x132・74x32・74x74・74x11）が LOE_n・PWE_n の要求を停止 T0 だけ LBUF_n・WE_n として許可し、MAX691A と電池で電源断の保持と復電後の書き込み拒否を行う。番地 8 灯（74x541）と命令語 16 灯（74x240 ×2） | `hw/cards/pmem/card.json`、`hw/cards/pmem/DESIGN.md` |
+| `pmem_j1.png` | pmem カードの接続口 J1（暫定 74 極）の番号順の並び | `hw/cards/pmem/card.json`、`hw/cards/pmem/WIRING.md` |
 | `reg8_574_context.png` | reg8_574 カード（74x574 の 8bit レジスタ）とつながるカード。既定の構成では io 基板の出力ポート 0 で、A0..7 を OSTB0_n の H に戻る縁で取り込み、OUT0..7 で LED と端子へ出す | `hw/cards/reg8_574/card.json`、`hw/system.json` の OUTPORT・OSTB0_n・OUT0..7、`SYSTEM.md` 10 章 9・14 項 |
 | `reg8_574_j1.png` | reg8_574 カードの接続口 J1（暫定 20 極。GND 1 本）の番号順の並び | `hw/cards/reg8_574/card.json` の connector、`WIRING.md` |
-| `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 23 種＋システム定義 18 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
+| `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 31 種＋システム定義 10 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
 | `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
 | `ccp16_datapath.png` | 比較モデル v0.1 専用。SN74S181 × 4 と SN74S182 × 1 の 16 bit 演算部（C4・C8・C12 の並列生成、C16 から C） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章 |
@@ -90,6 +94,8 @@
 
 2026-12-16 から、書き出した PNG は 64 色に減色して保存している（見た目の差は出ない範囲で、大きさは約 4 分の 1）。
 
+
+`ctrl_*.png`・`pmem_*.png` の 4 枚は 2026-12-18 に `hw/cards/ctrl`・`hw/cards/pmem` の `card.json` と `DESIGN.md`（draft）から作図し、書き出した（キャンバスの頁「ctrl カード」の CtrlContext・CtrlJ1、頁「pmem カード」の PmemContext・PmemJ1）。J1 は回路図の記号に合わせて番号順に並べた。同日、`SYSTEM.md` v0.12（`hw/system.json` 0.11-draft）に合わせて次の 7 枚を書き出し直した。`arch_control.png` は IR11 を GLUE へ、分岐条件を IR8..10 とし、COND への G_n と、ACK・RST_n で動く A VALID を足した。`arch_leds.png` は 86 灯とし、草案のあるカードの駆動 IC を実型番にして、ctrl の緑に A VALID と停止（HLT）を足した。`arch_loader.png` は LGLUE からの LOE_n の矢印を PM-GUARD からの LBUF_n（停止 T0 だけ）に替え、ローダ線を 29 本とした。`arch_boards.png` は ctrl・pmem の部品と 29 本のリボンケーブルを直した。`arch_phase.png` は RESET の復帰経路と、復電後は READ と WI の解除まで書き込みを拒むことを書いた。`pc_pmem_stop.png` は LOE_n・PWE_n の要求、LBUF_n・WE_n の許可と再開の保留を足した。`ccp_family.png` は ctrl・pmem の草案化に合わせ、8 bit 欄の内訳を草案 31 種＋システム定義 10 種に直した（41 種は変わらない）。`arch_datapath.png` は v0.12 と食い違いが無いので書き出し直していない。
 ## 図の約束（2026-12-11 から）
 
 - 緑の地が基板、白い字と線がシルク、黒い箱が IC、四隅の金の輪が取付穴。線の色は、金がデータ、水色が制御。LED は実物の色で描く。
