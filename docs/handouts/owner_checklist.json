@@ -1,0 +1,18 @@
+{
+  "title": "7400sCCP8　所有者の判断チェックリスト",
+  "subtitle": "2026-12-20 版 A・図面照合・PANEL_OK 審査案の時点",
+  "status": "Phase 2（詳細設計）。15 定義とも draft。所有者の目視 DR は未了",
+  "contents": "1 章　決めること　　2 章　図だけで見る目視 DR　　3 章　実物と測定で見る項目　　4 章　年内の完了判定に残る項目",
+  "note": "各項目の根拠は J1 割当の資料（3 章 PANEL_OK 審査案、付録 A 版 A の回路図照合）と Issue #7・#9・#13。この冊は判断の入口で、正本は各 Markdown と hw/*.json。チェック欄は印刷して手で付けるためのもの。",
+  "chapters": [
+    {"num": "1", "md": "docs/handouts/owner_checklist/decisions.md",
+     "source_label": "書き下ろし（docs/design/PANEL_OK.md・docs/REQUIREMENTS.md・Issue #9・#13 から）"},
+    {"num": "2", "md": "docs/handouts/owner_checklist/visual_dr.md",
+     "source_label": "書き下ろし（work-in-progress/2026-12-20_rev_a_dr.md から）",
+     "figure_before": {"src": "docs/design/images/rev_a_dr.png", "caption": "図 2-1　版 A の図面照合の要約（清書図）"}},
+    {"num": "3", "md": "docs/handouts/owner_checklist/measure.md",
+     "source_label": "書き下ろし（work-in-progress/2026-12-20_rev_a_dr.md から）"},
+    {"num": "4", "md": "docs/handouts/owner_checklist/remaining.md",
+     "source_label": "書き下ろし（Issue #7・#9・#13 から）"}
+  ]
+}
