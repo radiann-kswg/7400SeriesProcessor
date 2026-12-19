@@ -28,6 +28,29 @@ def prepare_flags(card, c, z):
 
 
 class TestCtrl(unittest.TestCase):
+    def test_csel_current_margin(self):
+        # 台帳の実型番ごとの試験点。表示側 W は別出力。
+        ctrl, alu = load_card("ctrl"), load_card("alu8")
+        self.assertEqual(ctrl["connector"]["signals"][26], "CN_n")
+        self.assertEqual(alu["connector"]["signals"][27], "CN_n")
+        ends = [(board["card"], c["ref"], pin) for board in (ctrl, alu)
+                for c in board["components"] for pin, net in c["pins"].items() if net == "CN_n"]
+        self.assertCountEqual(ends, [("ctrl", "U2", "5"), ("alu8", "U1", "7"), ("alu8", "U3", "13")])
+        devices = {c["ref"]: c["device"] for c in alu["components"] if "device" in c}
+        low, high = 0, 0
+        for ref, name in (("U1", "SN74S181"), ("U3", "SN74S182")):
+            self.assertTrue(devices[ref].startswith(name))
+            spec = json.loads((ROOT / f"hw/elec/{name}.json").read_text(encoding="utf-8"))
+            load = next(g for g in spec["inputs"] if "Cn" in g["pins"])
+            low -= load["IIL_mA"]
+            high += load["IIH_uA"]
+        driver = next(c for c in ctrl["components"] if c["ref"] == "U2")
+        self.assertEqual(driver["pins"]["6"], "CN_POS")
+        part = driver["device"].removesuffix("N")
+        out = json.loads((ROOT / f"hw/elec/{part}.json").read_text(encoding="utf-8"))["output"]
+        self.assertAlmostEqual(out["IOL_mA"] - low, 8)
+        self.assertAlmostEqual(-out["IOH_mA"] - high / 1000, 0.7)
+
     def test_control_drive_and_reset_budget(self):
         chips = {c["ref"]: c for c in load_card("ctrl")["components"] if "device" in c}
         self.assertEqual(chips["U13"]["device"], "SN74ALS74AN")
