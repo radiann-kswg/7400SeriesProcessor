@@ -1,0 +1,36 @@
+{
+  "part": "74x574",
+  "package_pins": 20,
+  "source": {
+    "doc_id": "SCBS191F",
+    "page": "1",
+    "table": "N package (top view)",
+    "checked": "2026-12-19",
+    "method": "TI SCBS191F 1 頁の N パッケージ上面図を画像で照合（2026-12-19）。資料の名称は 1D〜8D・1Q〜8Q で、この表は card.json のネットに合わせて D0〜D7・Q0〜Q7 と書く（2 番 = 1D = D0、19 番 = 1Q = Q0）。2026-11-23 の card.json の照合記録とも一致。",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74abt574a.pdf"
+  },
+  "note": "SN74ABT574A。OE は L で出力許可。CLK の立ち上がりで取り込む。D0..7 が 2..9 番、Q7..0 が 12..19 番の直線配置（573 と同じ並びで、11 番が LE ではなく CLK）。",
+  "pins": {
+    "1": { "name": "OE", "dir": "input", "attr": ["active_low"] },
+    "2": { "name": "D0", "dir": "input" },
+    "3": { "name": "D1", "dir": "input" },
+    "4": { "name": "D2", "dir": "input" },
+    "5": { "name": "D3", "dir": "input" },
+    "6": { "name": "D4", "dir": "input" },
+    "7": { "name": "D5", "dir": "input" },
+    "8": { "name": "D6", "dir": "input" },
+    "9": { "name": "D7", "dir": "input" },
+    "10": { "name": "GND", "dir": "ground" },
+    "11": { "name": "CLK", "dir": "input", "attr": ["clock"] },
+    "12": { "name": "Q7", "dir": "tri_state" },
+    "13": { "name": "Q6", "dir": "tri_state" },
+    "14": { "name": "Q5", "dir": "tri_state" },
+    "15": { "name": "Q4", "dir": "tri_state" },
+    "16": { "name": "Q3", "dir": "tri_state" },
+    "17": { "name": "Q2", "dir": "tri_state" },
+    "18": { "name": "Q1", "dir": "tri_state" },
+    "19": { "name": "Q0", "dir": "tri_state" },
+    "20": { "name": "VCC", "dir": "power" }
+  }
+}
