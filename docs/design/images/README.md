@@ -44,8 +44,8 @@
 | `reg8_574_j1.png` | reg8_574 カードの接続口 J1（暫定 20 極。GND 1 本）の番号順の並び | `hw/cards/reg8_574/card.json` の connector、`WIRING.md` |
 | `exchange_plan.png` | 設計案（未採用。io の 8 番だけ D48 で確定）。換装計画の組む順（core 10 枚 → ローダ → I/O 基板 → 交換カード、並行して 16 の受入試験）、I/O 番号 0〜F の割り当て、最初の交換試験（8 bit 比較 CMP。15 と 14 で `IN 9` が 04h） | `docs/design/EXCHANGE.md` 1〜3 章 |
 | `loader_states.png` | 設計案（未採用）。ローダの 7 状態（LOCK・READ・SELECT・WRITE・PULSE・HOLD・RETURN）と 74x174 の状態符号、LOE_n・PWE_n の要求、状態ごとにできる操作、書込終了時の競合の分岐（番地を送らず RETURN）、PANEL_OK の合成（pmem 側の 2 入力 NOR 案）、174 の 6 ビット割付案、FF 番地へ A55A を書く正常の記録例と競合の記録例 | `docs/design/LOADER.md` 2・4 章（4.1 節） |
-| `io8_select.png` | 8 番の入出力基板（番号は D48 で確定。基板の回路は設計案）。74x138 2 個（PSEL-I・PSEL-O）による読出し・書込みの選択、74x244 のスイッチ入力と 74x574（reg8_574）の出力保持、IEN8_n・OSTB8_n の時刻 | `docs/design/IO8.md` 1〜3・6 章 |
-| `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 31 種＋システム定義 10 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
+| `io8_select.png` | 8 番の入出力基板（番号は D48 で確定。旧案。実型番・端子と SW9 は更新待ち）。74x138 2 個（PSEL-I・PSEL-O）による読出し・書込みの選択、74x244 のスイッチ入力と 74x574（reg8_574）の出力保持、IEN8_n・OSTB8_n の時刻 | `docs/design/IO8.md` 1〜3 章、`hw/cards/io/DESIGN.md` 2〜6 章 |
+| `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（図中は旧内訳。現行は草案 32 種＋システム定義のみ 9 種。74x138 の移動を図に反映待ち）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
 | `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
 | `ccp16_inherit.png` | 設計案（数量は未確定）。16 初版で 8 の役割を受け継ぐカード案。45 種（継承 41・別枠の 141・追加の 169・299・670）を 5 群の IC の札で示し、最初に試す 3 例（下位 8 bit の入出力、左右シフト、部分積の読戻し）を添える | `docs/design/INHERIT16.md` |

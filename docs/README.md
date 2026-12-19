@@ -2,15 +2,15 @@
 
 [リポジトリの概要](../README.md) · [デモを動かす](../README.md#まず試す) · [回路図の生成](../hw/README.md) · [試験の再現](../sim/README.md) · [PDF の構成](handouts/README.md)
 
-**2026-12-18 時点。** 7400sCCP8 はカードの詳細設計中。7400sCCP16 は 8 のロジック番号を受け継いで種類を増やす。初版の要件と、現在動く比較モデル v0.1 を分けて読む。両機とも基板製作と実機試験は未実施。
+**2026-12-19 時点。** 7400sCCP8 はカードの詳細設計中。7400sCCP16 は 8 のロジック番号を受け継いで種類を増やす。初版の要件と、現在動く比較モデル v0.1 を分けて読む。両機とも基板製作と実機試験は未実施。
 
-[換装計画と試験順序](design/EXCHANGE.md)から、[8 の手動ローダ](design/LOADER.md)、[8 番の入出力基板](design/IO8.md)、[16 の継承先と追加カード](design/INHERIT16.md)をたどれる。いずれも機能設計案。現行のカード配線と区別する。
+[換装計画と試験順序](design/EXCHANGE.md)から、[8 の手動ローダ](design/LOADER.md)、[8 番の入出力基板](design/IO8.md)、[16 の継承先と追加カード](design/INHERIT16.md)をたどれる。8 番は下記のカード定義まで進んだ。ローダと 16 は設計案。
 
 ## 両機の現在地
 
 | 調べたいこと | 7400sCCP8 | 7400sCCP16 |
 |---|---|---|
-| 仕様と根拠 | [決定事項 D1〜D47](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
+| 仕様と根拠 | [決定事項 D1〜D48](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
 | 命令を追う | [13 × 11 のプログラム](../sim/programs/mul_nixie.asm)・[命令モデル](../sim/machine.py) | [255 × 255 のプログラム](../sim/programs/ccp16_mul.asm)・[比較モデル v0.1](../sim/explore16.py) |
 | 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../hw/cards/pmem/DESIGN.md)の切り替え | [演算の入出力](design/7400sCCP16.md#3-演算の入出力)と[拡張命令の実行順](design/7400sCCP16.md#拡張命令の実行順) |
 | 決定の境界 | [未決事項](REQUIREMENTS.md#4-未決事項)・[リスク](REQUIREMENTS.md#5-リスク)・[段階計画](REQUIREMENTS.md#6-段階計画) | [ロジック番号の継承と追加](design/7400sCCP16.md#1-ロジック番号をどう増やすか)・[比較用 v0.1 の仕様](design/7400sCCP16_PROPOSAL.md) |
@@ -43,6 +43,8 @@
 | [pmem](../hw/cards/pmem/card.json) | [プログラムメモリ・電源監視・書込保護](../hw/cards/pmem/DESIGN.md) | [配線表](../hw/cards/pmem/WIRING.md)・[SVG](../hw/cards/pmem/svg/pmem.svg)・[KiCad](../hw/cards/pmem/pmem.kicad_sch) | [復帰手順と照合](../work-in-progress/2026-12-18_pmem.md) |
 
 [ローダと電源の検証](../sim/tests/test_pmem_card.py)は整定後の論理を扱う。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。
+
+[io](../hw/cards/io/card.json) は拡張ポートの 8 番（draft）。[設計](../hw/cards/io/DESIGN.md)・[配線表](../hw/cards/io/WIRING.md)・[SVG](../hw/cards/io/svg/io.svg)・[KiCad](../hw/cards/io/io.kicad_sch)・[検証](../work-in-progress/2026-12-19_io.md)。
 
 [reg8_574](../hw/cards/reg8_574/card.json) は io 基板の出力ポートに使う実証カード（D30、`draft`）。core とは別に数える。[配線表](../hw/cards/reg8_574/WIRING.md)・[SVG](../hw/cards/reg8_574/svg/reg8_574.svg)・[KiCad](../hw/cards/reg8_574/reg8_574.kicad_sch) があり、設計解説は未作成。
 

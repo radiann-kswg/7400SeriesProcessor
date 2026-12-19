@@ -70,7 +70,7 @@
 
 - **次のカード**　[要件](docs/REQUIREMENTS.md) 6 章と D28 の core 10 枚を [カード定義](hw/cards/)・構成・各 `status` と照合する。D30 の `reg8_574` は出力用。候補ごとに [システム設計](docs/design/SYSTEM.md) 10 章の未決事項と未照合の端子を調べて対象を絞る。資料のダウンロード・削除は依頼時のみ。未入手部品の資料は入手まで待つ。
 - **制御**　リセット直後の不定な A と LD 後の有効な `00` を区別する（D34、[A VALID 試験](sim/tests/test_a_valid.py)）。RAM・出力への T2 書き込みと、T3 終端の PC・A・C・Z の更新条件を別々に追う。停止・再開とローダの許可も試す。
-- **X5Y2DP 連携**　D41・D47 とシステム設計 7.4 節を使う。十進機本体を優先し、命令・クロック・カード・生成器は独立させる。拡張ポートの方向・極性・符号変換・TTL/HC 間のレベル・負荷・駆動期間を表にし、ポート番号と外部基板の D36 適用は U2・U3 の決定を待つ。
+- **X5Y2DP 連携**　D41・D47・D48 とシステム設計 7.4 節を使う。十進機本体を優先し、命令・クロック・カード・生成器は独立させる。拡張ポートの方向・極性・符号変換・TTL/HC 間のレベル・負荷・駆動期間を表にし、8 番は io、外部用は C〜F 番。物理端子は `hw/system.json` の `ports.expansion` を参照する。外部基板への D36 適用だけは U3 の決定を待つ。
 
 ## スキルとプラグイン
 
@@ -151,7 +151,7 @@ work-in-progress/         作業ログ YYYY-MM-DD_*.md
 | カードの論理の証明 | `hw/cards/<card>/verify.wl` を Wolfram で評価 | 全項目 True。誤配線の対照試験では反例が出る |
 | `docs/handouts/`、handout が取り込む文書 | `python3 scripts/build_handout.py <名前>` | PDF ができる（`include` の見出し・表・行が正本に残っている）。pandoc が無い環境では省き、省いたと書く |
 
-- [acc の再現手順](work-in-progress/2026-12-15_acc_card.md) に従い、KiCad XML と `card.json` の部品・ピン・ネットを J1 まで突き合わせる。カード間は `hw/system.json` と別に照合する。解析器の指摘と ERC を分け、`lib_symbol_issues` の除外は [生成規則](hw/README.md) の埋め込み専用カードに限る。
+- [acc の再現手順](work-in-progress/2026-12-15_acc_card.md) に従い、KiCad XML と `card.json` の部品・ピン・ネットを NC と全接続口まで突き合わせる。共通端子列は `scripts.gen_card.load_card` で展開し、通過線、同番導通と差し込み先の端子順も別に検査する。カード間は `hw/system.json` と別に照合する。解析器の指摘と ERC を分け、`lib_symbol_issues` の除外は [生成規則](hw/README.md) の埋め込み専用カードに限る。
 - Wolfram 系スキルとカーネルの有無を別々に調べる。公開可能な `.wl` 全文を接続済みの Wolfram Language 評価器に一括入力するか、ルートで `Get["sim/verify_control.wl"]` を評価する。検査式・評価器・入力範囲・一致件数を記録する。
 - 制御の再検査では [反例と乗算デモ](work-in-progress/2026-12-15_control_wolfram.md) を再現する。IN の `INRD_n` は T0〜次の T0 で H・L・L・L・H。RSEL は R を解放し、選択された入力ポートだけが L 期間に R を駆動する。旧式に戻した一時コピーで 64 条件が失敗する。
 - 制御式は `docs/design/SYSTEM.md` 4・5 章と `hw/system.json` に照らし、期待値は命令仕様から作る。`.wl` は設計式の転記なので、正本の変更時は対応する式も見直す。OP・FN・C・Z の全組と T0〜T3、次の T0 を調べ、反例は入力・信号・実際値・期待値を残す。未配線部分の仕様モデル、整定後の論理、タイミング、実測を区別する。
