@@ -1,0 +1,17 @@
+{
+  "card": "loader_port",
+  "title": "ローダ接続口（版 A）",
+  "roles": [],
+  "status": "draft",
+  "notes": [
+    "J1 は本体 J12 と同番。61 は開放。X1 は内部回路との境界。実装・部品表・基板から除外。"
+  ],
+  "interconnect": "boundary",
+  "connector": {
+    "ref": "J1",
+    "port": "loader",
+    "value": "LOADER",
+    "note": "ローダ接続口"
+  },
+  "components": []
+}

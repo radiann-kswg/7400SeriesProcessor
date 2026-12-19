@@ -1,0 +1,11 @@
+{
+  "card": "main",
+  "title": "本体のカード間配線（版 A）",
+  "roles": [],
+  "status": "draft",
+  "notes": [
+    "J1〜J13 のみ。給電部・支持部品は別途設計。J10.75 と J12.61 は個別に開放。"
+  ],
+  "interconnect": "motherboard",
+  "components": []
+}

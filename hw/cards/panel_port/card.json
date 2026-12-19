@@ -1,0 +1,17 @@
+{
+  "card": "panel_port",
+  "title": "本体操作部接続口（版 A）",
+  "roles": [],
+  "status": "draft",
+  "notes": [
+    "J1 は本体 J13 と同番。X1 は接点・ボリュームとの境界。実装・部品表・基板から除外。"
+  ],
+  "interconnect": "boundary",
+  "connector": {
+    "ref": "J1",
+    "port": "panel",
+    "value": "PANEL",
+    "note": "本体操作部接続口"
+  },
+  "components": []
+}

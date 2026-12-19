@@ -1,7 +1,7 @@
-# マザーボードの端子と結線候補
+# マザーボードの端子と結線　版 A
 
-[割当案](J1.md)用。`python -m scripts.j1_proposal` で生成。手編集しない。
-※「予約」は各端で独立した未接続。pmem 75・76 は追加案。
+[割当と検査条件](J1.md)。`python -m scripts.j1_proposal` で生成。手編集しない。
+NC は各端で独立した未接続。J11・J12 の偶数 28〜44 は GND 直結。
 
 ## 端子番号から探す
 
@@ -55,7 +55,7 @@
 | J10 | pmem | 49 | IR2 | IR3 | GND | IR4 | IR5 | IR6 | IR7 | GND |
 | J10 | pmem | 57 | IR8 | IR9 | IR10 | IR11 | GND | IR12 | IR13 | IR14 |
 | J10 | pmem | 65 | IR15 | GND | T0_n | RST_n | GND | LBUF_n | GND | VCC |
-| J10 | pmem | 73 | RESET_SW | GND | 予約 | GND | — | — | — | — |
+| J10 | pmem | 73 | RESET_SW | GND | NC | GND | — | — | — | — |
 | J11 | io | 1 | VCC | GND | VCC | GND | IR8 | GND | IR9 | GND |
 | J11 | io | 9 | IR10 | GND | IR11 | GND | INRD_n | GND | OSTB_n | GND |
 | J11 | io | 17 | A0 | GND | A1 | GND | A2 | GND | A3 | GND |
@@ -71,14 +71,30 @@
 | J12 | loader | 33 | PD4 | GND | PD5 | GND | PD6 | GND | PD7 | GND |
 | J12 | loader | 41 | PD8 | GND | PD9 | GND | PD10 | GND | PD11 | GND |
 | J12 | loader | 49 | PD12 | GND | PD13 | GND | PD14 | GND | PD15 | GND |
-| J12 | loader | 57 | RUN_SW | GND | RUN | GND | 予約 | GND | VCC | GND |
+| J12 | loader | 57 | RUN_SW | GND | RUN | GND | NC | GND | VCC | GND |
 | J13 | panel | 1 | VCC | GND | MAN | GND | STEP_SW | GND | RESET_SW | GND |
 | J13 | panel | 9 | FREQ | GND | — | — | — | — | — | — |
+
+## J11・J12 の予約用途
+
+版 A では全て GND。番号が 1 小さい奇数信号を観測するときの帰路とする。候補を駆動しない。
+
+| 偶数 | J11 帰路 | J11 改版時の候補と条件 | J12 帰路 | J12 改版時の候補と条件 |
+|---:|---|---|---|---|
+| 28 | A5 | 局種 ID0・先頭局の固定値 | PD1 | 機種 ID0・固定ストラップ |
+| 30 | A6 | 局種 ID1・識別表の確定後 | PD2 | 機種 ID1・識別表の確定後 |
+| 32 | A7 | 局種 ID2・未装着の符号を除く | PD3 | 機種 ID2・未装着の符号を除く |
+| 34 | R0 | 装着通知・末端局だけで検出 | PD4 | 装着通知・断線時は未装着 |
+| 36 | R1 | 異常通知・保護回路の試験後 | PD5 | 書込保護表示・保護回路は別系統 |
+| 38 | R2 | 保守要求・停止時の読取り専用 | PD6 | 操作中表示・WI 完了まで保持 |
+| 40 | R3 | 使用中・局選択との整合確認後 | PD7 | 読戻し一致・READ 整定後 |
+| 42 | R4 | 電源正常・逆給電防止後 | PD8 | 異常表示・解除条件の確定後 |
+| 44 | R5 | 自己試験結果・出力を禁止して試験 | PD9 | 保守要求・停止確認後だけ読む |
 
 ## 信号名から探す
 
 計 125 信号。J番号.端子番号は本体側。同じ端子の再掲は送受両用を表す。
-複数の送り元は同時駆動を意味しない。条件は割当案を参照。
+複数の送り元は同時駆動を意味しない。駆動条件は割当の本文を参照。
 
 | 信号 | 駆動元・接点 | 受け側 |
 |---|---|---|
