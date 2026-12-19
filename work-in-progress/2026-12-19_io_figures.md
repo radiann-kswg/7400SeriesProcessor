@@ -18,7 +18,8 @@
 ## 検証
 
 - `python -m unittest discover -s sim/tests -t .` 114 件、`python -m unittest sim.tests.test_structural` 3 件成功。
-- `python scripts/gen_system.py` はブロック 58・信号 84・74 シリーズ 69 個／41 種・LED 86・警告 0。`python scripts/gen_card.py io --svg --erc` は IC 3・受動部品 34・ネット 54・警告 0・ERC 違反 0。生成後に余分な差分は出ない。
+- `python scripts/gen_system.py` はブロック 58・信号 84・74 シリーズ 69 個／41 種・LED 86・警告 0。`gen_system.py` は余分な差分を出さない。
+- `python scripts/gen_card.py alu8 mul ram acc pc bsel rsel clk ctrl pmem reg8_574 io --svg --erc`（`e2827a5`）は 12 枚とも警告 0・ERC 違反 0（io は IC 3・受動部品 34・ネット 54）。SVG は再書き出しで日時の行などが変わるため、コミットせず元に戻した（card.json と回路図は変えていない）。
 - 清書図は PNG を目で見て、文字の重なり・はみ出し・書体の欠けが無いことを確かめた。io8_select の端子番号と信号は WIRING.md と 1 本ずつ照らした。
 
 ## 未了
