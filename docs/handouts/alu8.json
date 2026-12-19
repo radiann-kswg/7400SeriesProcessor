@@ -14,7 +14,7 @@
      "source_label": "hw/cards/alu8/svg/alu8.svg（scripts/gen_card.py の生成物）",
      "note": "KiCad の回路図（描いてある範囲を A3 横に拡大）。PDF は拡大して読めるベクタ。IC の箱は実物の DIP と同じピン並び（左列が 1 番から下へ、右列が下から上へ）。ピンごとの表は 5 章。"},
     {"num": "5", "md": "hw/cards/alu8/WIRING.md", "source_label": "hw/cards/alu8/WIRING.md（scripts/gen_card.py の生成物）",
-     "figure_before": {"src": "docs/design/images/alu8_j1.png", "caption": "図 5-1　接続口 J1 の並び（暫定。清書図）"}},
+     "figure_before": {"src": "docs/design/images/alu8_j1.png", "caption": "図 5-1　接続口 J1 の並び（版 A。清書図）"}},
     {"num": "付録 A", "title": "桁上げ先見の形式検証", "code": "hw/cards/alu8/verify.wl"},
     {"num": "付録 B", "title": "出典", "md": "docs/handouts/alu8/sources.md",
      "source_label": "書き下ろし（表は docs/design/SYSTEM.md 6.6 節から取り込み）"}

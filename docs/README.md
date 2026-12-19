@@ -10,7 +10,7 @@
 
 | 調べたいこと | 7400sCCP8 | 7400sCCP16 |
 |---|---|---|
-| 仕様と根拠 | [決定事項 D1〜D48](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
+| 仕様と根拠 | [決定事項 D1〜D49](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
 | 命令を追う | [13 × 11 のプログラム](../sim/programs/mul_nixie.asm)・[命令モデル](../sim/machine.py) | [255 × 255 のプログラム](../sim/programs/ccp16_mul.asm)・[比較モデル v0.1](../sim/explore16.py) |
 | 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../hw/cards/pmem/DESIGN.md)の切り替え | [演算の入出力](design/7400sCCP16.md#3-演算の入出力)と[拡張命令の実行順](design/7400sCCP16.md#拡張命令の実行順) |
 | 決定の境界 | [未決事項](REQUIREMENTS.md#4-未決事項)・[リスク](REQUIREMENTS.md#5-リスク)・[段階計画](REQUIREMENTS.md#6-段階計画) | [ロジック番号の継承と追加](design/7400sCCP16.md#1-ロジック番号をどう増やすか)・[比較用 v0.1 の仕様](design/7400sCCP16_PROPOSAL.md) |
@@ -24,7 +24,7 @@
 2. [システム設計](design/SYSTEM.md)の 4〜5 章で制御と位相、6 章で電気条件、7 章で基板境界、8〜10 章で検証結果と残る設計項目を確認する。
 3. [全体図](design/generated/README.md#全体図)で送受信元を探し、[信号辞書](design/generated/README.md#信号辞書)で極性と確定期限を確認する。カード間の正本は [system.json](../hw/system.json)。[スロット](../hw/slots.json)は役割、[既定構成](../hw/builds/default.json)は採用カードと実型番を示す。
 4. 下表からカードの解説、コネクタ J1 の配線表、回路図の順に読む。IC ごとの根拠は [端子定義](../hw/pinspec/)・[電気特性](../hw/elec/)・[74 系以外の部品](../hw/parts_non74.json)にある。
-5. 本体側の [J1 割当案](design/J1.md) と [端子順・信号別の結線候補](design/J1_PINS.md) を確認する。既存カードにない予約端子は未接続。
+5. [版 A の割当](design/J1.md) から [端子順・予約用途・結線先](design/J1_PINS.md) と [本体 J1〜J13 の回路図](../hw/cards/main/DESIGN.md) を確認する。J11・J12 の予約帰路は GND。未接続は本体 J10.75 と J12.61。
 
 ### カード別の資料
 

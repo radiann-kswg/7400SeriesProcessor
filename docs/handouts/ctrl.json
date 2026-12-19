@@ -4,7 +4,7 @@
   "cover_image": "docs/design/images/ctrl_context.png",
   "status": "draft　配線と論理を照合。外部負荷、保持時間、実機と目視 DR は未了",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 制御論理の検証",
-  "note": "正本は hw/cards/ctrl/card.json と hw/system.json。A VALID は試作。J1 と部品は暫定。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
+  "note": "正本は hw/cards/ctrl/card.json と hw/system.json。A VALID は試作。J1 は版 A。部品は暫定。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
     {
       "num": "1",
@@ -25,7 +25,7 @@
       "md": "hw/cards/ctrl/WIRING.md",
       "figure_before": {
         "src": "docs/design/images/ctrl_j1.png",
-        "caption": "図 3-1　接続口 J1 の並び（暫定。清書図）"
+        "caption": "図 3-1　接続口 J1 の並び（版 A。清書図）"
       }
     },
     {

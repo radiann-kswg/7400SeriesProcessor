@@ -1,13 +1,13 @@
 {
-  "title": "7400sCCP8　J1 割当案",
+  "title": "7400sCCP8　J1 割当",
   "subtitle": "本体側の接続口とカード間結線　2026-12-19 版 A",
-  "status": "固定候補　所有者の確認前。製作用ではありません",
+  "status": "端子順採用済み　目視 DR 前。製作用ではありません",
   "contents": "1 章　割当と向き　　2 章　端子順と信号別の結線先",
-  "note": "本体 J1〜J10 は各カード J1 と同番で接続。pmem の増設 2 極と J12・J13 は提案。予約 2 極は個別に未接続。清書図は Claude Design で作図したもので、本文や端子表と食い違ったら本文と端子表を正とする。",
+  "note": "本体 J1〜J10 は各カード J1 と同番で接続。pmem 76 極。J11・J12 の予約帰路は GND 直結、J10.75 と J12.61 は各々未接続。清書図は Claude Design で作図したもので、本文や端子表と食い違ったら本文と端子表を正とする。",
   "chapters": [
     {"num": "1", "md": "docs/design/J1.md",
-     "figure_before": {"src": "docs/design/images/mb_j1_map.png", "caption": "図 1-1　本体の接続口 J1〜J13 の割当案（清書図）"}},
+     "figure_before": {"src": "docs/design/images/mb_j1_map.png", "caption": "図 1-1　本体の接続口 J1〜J13 の割当（版 A。清書図）"}},
     {"num": "2", "md": "docs/design/J1_PINS.md",
-     "figure_before": {"src": "docs/design/images/mb_j12_loader.png", "caption": "図 2-1　ローダの接続口 J12 の並び（64 極案。清書図）"}}
+     "figure_before": {"src": "docs/design/images/mb_j12_loader.png", "caption": "図 2-1　ローダの接続口 J12 の並び（64 極。清書図）"}}
   ]
 }

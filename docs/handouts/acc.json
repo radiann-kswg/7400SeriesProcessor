@@ -18,14 +18,14 @@
       "num": "2",
       "title": "回路図",
       "schematic": "hw/cards/acc/svg/acc.svg",
-      "note": "U1 は A レジスタ、U2 は反転バッファ。D1〜D8 の左側が陰極、右側が陽極。J1 は暫定配置。"
+      "note": "U1 は A レジスタ、U2 は反転バッファ。D1〜D8 の左側が陰極、右側が陽極。J1 は版 A。"
     },
     {
       "num": "3",
       "md": "hw/cards/acc/WIRING.md",
       "figure_before": {
         "src": "docs/design/images/acc_j1.png",
-        "caption": "図 3-1　接続口 J1 の並び（暫定。清書図）"
+        "caption": "図 3-1　接続口 J1 の並び（版 A。清書図）"
       }
     }
   ]

@@ -27,7 +27,7 @@
       "source_label": "hw/cards/mul/WIRING.md（scripts/gen_card.py の生成物）",
       "figure_before": {
         "src": "docs/design/images/mul_j1.png",
-        "caption": "図 3-1　接続口 J1 の並び（暫定。清書図）"
+        "caption": "図 3-1　接続口 J1 の並び（版 A。清書図）"
       }
     }
   ]
