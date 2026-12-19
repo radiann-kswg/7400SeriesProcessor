@@ -43,10 +43,10 @@
 | 23 | A | input | `IR12` |
 | 24 | VCC | power | `VCC` |
 
-## U2 — 74x151（SN74AS151N）
+## U2 — 74x151（SN74F151BN）
 
 - 役割: CSEL　桁上げ入力の選択（Y=CN_n、W=CN_POS）
-- pinspec: `hw/pinspec/74x151.json`（D2661 / 照合日 2026-12-18 / 読み取り信頼度 95%）
+- pinspec: `hw/pinspec/74x151.json`（SDFS023A / 照合日 2026-12-19 / 読み取り信頼度 95%）
 
 | ピン | 名称 | 方向 | 接続ネット |
 |---:|---|---|---|

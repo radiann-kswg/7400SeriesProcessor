@@ -138,8 +138,8 @@
     {
       "ref": "U1",
       "part": "74x157",
-      "device": "CD74HCT157E",
-      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74hct157.pdf",
+      "device": "SN74HCT157N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hct157.pdf",
       "role": "PM-A　番地の下位（RUNでPC/ローダ切替）",
       "pins": {
         "1": "RUN",

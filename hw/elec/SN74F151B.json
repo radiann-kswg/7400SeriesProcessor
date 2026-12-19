@@ -1,0 +1,114 @@
+{
+  "device": "SN74F151BN",
+  "part": "74x151",
+  "package": "PDIP N 16",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74f151b.pdf",
+    "doc_id": "SDFS023A",
+    "revision": "1987-03 / 1993-10",
+    "page": "1, 4",
+    "table": "N package (top view), function table, recommended operating conditions, electrical characteristics, switching characteristics",
+    "checked": "2026-12-19",
+    "method": "メーカー原本の 1 頁（端子図・機能表）と 4 頁（SN74F151B の列）を画像で照合。文字層の値とも一致。",
+    "confidence": 95
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "VCC = 5.5 V, VI = 2.7 V",
+    "IIL_at": "VCC = 5.5 V, VI = 0.5 V",
+    "note": "II は VCC = 5.5 V、VI = 7 V で最大 0.1 mA。"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "A",
+        "B",
+        "C",
+        "D0",
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "G"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.6
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 20,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 20,
+        "V": 0.5
+      }
+    ],
+    "IOH_mA": -1,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -1,
+        "V": 2.5
+      }
+    ],
+    "note": "VCC = 4.5 V。VCC = 4.75 V、IOH = −1 mA では VOH 最小 2.7 V。推奨動作条件の IOL 最大は 24 mA だが、VOL の試験点は 20 mA。"
+  },
+  "icc_mA": {
+    "max": 21,
+    "note": "VCC = 5.5 V、VI = 4.5 V"
+  },
+  "delay_ns": {
+    "condition": "VCC = 4.5–5.5 V, TA = 0–70 °C, CL = 50 pF, RL = 500 Ω。両遷移のうち min は短い方、max は長い方。",
+    "paths": [
+      {
+        "from": "A, B, C",
+        "to": "Y",
+        "min": 3.6,
+        "max": 12
+      },
+      {
+        "from": "A, B, C",
+        "to": "W",
+        "min": 2.7,
+        "max": 9.5
+      },
+      {
+        "from": "D",
+        "to": "Y",
+        "min": 2.5,
+        "max": 7.5
+      },
+      {
+        "from": "D",
+        "to": "W",
+        "min": 1,
+        "max": 7
+      },
+      {
+        "from": "G",
+        "to": "Y",
+        "min": 3,
+        "max": 10.5
+      },
+      {
+        "from": "G",
+        "to": "W",
+        "min": 2.5,
+        "max": 7
+      }
+    ]
+  }
+}

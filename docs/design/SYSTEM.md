@@ -205,7 +205,7 @@ A バスは上表に LED-A と io 基板の出力ポートを足す。下位各�
 ここから決まること:
 
 - `IR8..11` を駆動する PM-B 上位は SN74ALS244CN。24 mA / 3 mA に対し、IR11 の残りは L 7.6 mA、H 2.52 mA。α はポートデコードと拡張端子など未算入の負荷。下位は SN74LS244N。
-- `CN_n` を作る CSEL は SN74AS151N の Y（IOL 48 mA）。F151A 級を駆動力の条件として選定した。M は SN74AS00N。U1 は TTL 入力の CD74HCT154E。A VALID の SN74ALS74AN と pmem を含めて RST_n は 3.803 mA / 223 µA。[ctrl 5 章](../../hw/cards/ctrl/DESIGN.md)参照。
+- `CN_n` を作る CSEL は SN74F151BN の Y（IOL 20 mA、負荷 12 mA）。F151 級を駆動力の条件として選定した（2026-12-19 に SN74AS151N から変更）。M は SN74AS00N。U1 は TTL 入力の CD74HCT154E。A VALID の SN74ALS74AN と pmem を含めて RST_n は 3.803 mA / 223 µA。[ctrl 5 章](../../hw/cards/ctrl/DESIGN.md)参照。
 - ACC は SN74ALS374AN（12 mA で VOL 最大 0.4 V）。BSEL は下位 SN74AS157N、上位 SN74F157AN。いずれも 20 mA で VOL 最大 0.5 V。LED-B は SN74ALS244CN。PM-B は常時許可。切替中の PD だけが解放される。
 - A バスの LED は LED-A（バッファ）を介して点け、A バスの負荷にはバッファの入力 1 つ分だけが加わる（6.4 節）。
 - ALU カードの内部（74S181 の出力 IOL 20 mA）は、P → CLA の P0 が 8 mA、G → G0 が 14 mA、CLA の Cn+x → 上位の Cn が 10 mA で、いずれも収まる。
@@ -231,7 +231,7 @@ bsel は [5.4 節](../../hw/cards/bsel/DESIGN.md)の上限試算で 110 mA。cor
 
 [rsel 5 章](../../hw/cards/rsel/DESIGN.md)は 124 mA、[clk 5 章](../../hw/cards/clk/DESIGN.md)は 235.22 + 42 mA。core 8 枚の静的な試算は 1,326.36 + 124 + 277.22 = 1,727.58 mA。原発振器は出力無効時の条件。発振中の増分、切替・充放電、残るカードと外部負荷は含まない。
 
-[ctrl 5 章](../../hw/cards/ctrl/DESIGN.md)は約 211 mA。[pmem 5.5 節](../../hw/cards/pmem/DESIGN.md)は約 342 mA。core 10 枚の試算は 1,727.58 + 211 + 342 ≈ 2,281 mA。各カードで点灯分は計上済み。ローダ・io、外部負荷、動的消費と同時切替を別に加える。
+[ctrl 5 章](../../hw/cards/ctrl/DESIGN.md)は約 202 mA。[pmem 5.5 節](../../hw/cards/pmem/DESIGN.md)は約 364 mA。core 10 枚の試算は 1,727.58 + 202 + 364 ≈ 2,294 mA。各カードで点灯分は計上済み。ローダ・io、外部負荷、動的消費と同時切替を別に加える。
 
 ### 6.4 LED の駆動（D39）
 
@@ -402,6 +402,6 @@ X5Y2DP の側から見た使い方（2×5 進の符号の載せ方など）は [
 
 18. A VALID の LED（Issue #6）。リセット後の A は不定（D34）。[ctrl](../../hw/cards/ctrl/DESIGN.md) に SN74ALS74AN を置き、D=H、CLK=ACK、CLR=RST_n とした。Q は LED-FLG を介して緑を点灯する。ACK と RST_n は各 1 入力増え、カード間の信号と A バスの保持は不変。初回の ACK↑ から有効な 00 を区別する。[比較した案](../../work-in-progress/2026-12-12_issue6_a_valid.md)と [試験](../../sim/tests/test_a_valid.py)を参照。
 
-19. pc と pmem・ctrl・clk の接続条件。PM-A は CD74HCT157E と CD74ACT157E。SRAM の tOH 最小 10 ns だけでは 1.4 ns 不足する。分岐と同時に STOP へ移るときも、PCK↑ から IR4..7 の変化までに 11.4 ns ＋配線差を確保する。共通クロックの認識時刻差、相手側の駆動電流・電圧、リセット解除も [pc 5〜6 章](../../hw/cards/pc/DESIGN.md) と突き合わせる。
+19. pc と pmem・ctrl・clk の接続条件。PM-A は SN74HCT157N と CD74ACT157E。SRAM の tOH 最小 10 ns だけでは 1.4 ns 不足する。分岐と同時に STOP へ移るときも、PCK↑ から IR4..7 の変化までに 11.4 ns ＋配線差を確保する。共通クロックの認識時刻差、相手側の駆動電流・電圧、リセット解除も [pc 5〜6 章](../../hw/cards/pc/DESIGN.md) と突き合わせる。
 
 [カード一覧](../README.md#カード別の資料)の core 10 枚がすべて `draft`。負荷、停止・再開時のタイミング、電源の過渡応答と目視 DR は未了。

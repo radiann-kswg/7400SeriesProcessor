@@ -43,6 +43,16 @@
       "checked": "2026-12-18",
       "method": "メーカー原本を画像で照合。挿入型の上面と該当品種の列を使用。",
       "confidence": 95
+    },
+    "SN74HCT157N": {
+      "url": "https://www.ti.com/lit/ds/symlink/sn74hct157.pdf",
+      "doc_id": "SCLS071D",
+      "revision": "1988-11 / 2003-10",
+      "page": "1–2",
+      "table": "N package top view, function table",
+      "checked": "2026-12-19",
+      "method": "メーカー原本の N 外形図と機能表を画像で照合。CD74HCT157E と同じ端子図。",
+      "confidence": 95
     }
   },
   "note": "SEL は A/B 選択。L で A、H で B。G が H なら Y は全て L。",

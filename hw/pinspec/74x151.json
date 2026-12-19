@@ -34,6 +34,16 @@
       "method": "TI 1986 ALS/AS Logic Data Book の N 外形図と機能表を画像で照合。SN74AS151 と SN74ALS151 は同じ端子図。",
       "confidence": 95,
       "url": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=168"
+    },
+    "SN74F151BN": {
+      "url": "https://www.ti.com/lit/ds/symlink/sn74f151b.pdf",
+      "doc_id": "SDFS023A",
+      "revision": "1987-03 / 1993-10",
+      "page": "1",
+      "table": "N package (top view), function table",
+      "checked": "2026-12-19",
+      "method": "メーカー原本の N 外形図と機能表を画像で照合。SN74AS151・SN74ALS151 と同じ端子図。",
+      "confidence": 95
     }
   },
   "note": "G = L で Y は CBA（A が最下位）で選んだ D の値、W はその反転。G = H で Y = L、W = H。",

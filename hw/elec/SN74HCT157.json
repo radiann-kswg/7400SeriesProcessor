@@ -1,0 +1,78 @@
+{
+  "device": "SN74HCT157N",
+  "part": "74x157",
+  "package": "PDIP N 16",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hct157.pdf",
+    "doc_id": "SCLS071D",
+    "revision": "1988-11 / 2003-10",
+    "page": "1–4",
+    "table": "N package top view, function table, recommended operating conditions, electrical and switching characteristics",
+    "checked": "2026-12-19",
+    "method": "メーカー原本の 1〜4 頁を画像で照合。N 外形の上面図と SN74HCT157 の列を使用。",
+    "confidence": 95
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": -40,
+    "max": 85
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "condition": "TTL, 4.5–5.5 V",
+    "leakage": "VI = VCC or 0、VCC = 5.5 V で ±1 µA",
+    "transition_max_ns": 500
+  },
+  "inputs": [
+    {
+      "pins": [
+        "SEL",
+        "1A",
+        "1B",
+        "2A",
+        "2B",
+        "3B",
+        "3A",
+        "4B",
+        "4A",
+        "G"
+      ],
+      "IIH_uA": 1,
+      "IIL_mA": -0.001
+    }
+  ],
+  "output": {
+    "type": "totem_pole",
+    "IOL_mA": 6,
+    "IOH_mA": -6,
+    "VOL_max_V": [
+      {
+        "IOL_mA": 6,
+        "V": 0.33
+      }
+    ],
+    "VOH_min_V": [
+      {
+        "IOH_mA": -6,
+        "V": 3.84
+      }
+    ],
+    "condition": "4.5 V"
+  },
+  "icc_mA": {
+    "static_max": 0.08,
+    "delta_max": 2.9,
+    "note": "ΔICC は 0.5 V か 2.4 V の入力 1 本あたりの増分（VCC = 5.5 V、SN74 の列）。"
+  },
+  "delay_ns": {
+    "condition": "4.5 V, 50 pF, −40…85 °C",
+    "data_max": 35,
+    "select_max": 40,
+    "enable_max": 33
+  }
+}

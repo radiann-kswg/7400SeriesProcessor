@@ -151,7 +151,7 @@
       "parts": [
         "74x151"
       ],
-      "device": "SN74AS151N"
+      "device": "SN74F151BN"
     },
     {
       "slot": "COND",
@@ -197,7 +197,7 @@
         "74x157",
         "74x157"
       ],
-      "device": "CD74HCT157E / CD74ACT157E"
+      "device": "SN74HCT157N / CD74ACT157E"
     },
     {
       "slot": "PMM",

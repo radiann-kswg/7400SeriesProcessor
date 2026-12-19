@@ -147,8 +147,8 @@
     {
       "ref": "U2",
       "part": "74x151",
-      "device": "SN74AS151N",
-      "datasheet": "https://ftpmirror.your.org/pub/misc/bitsavers/components/ti/_dataBooks/1986_TI_ALS_AS_Logic_Data_Book.pdf#page=168",
+      "device": "SN74F151BN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74f151b.pdf",
       "role": "CSEL　桁上げ入力の選択（Y=CN_n、W=CN_POS）",
       "pins": {
         "1": "C_n",
