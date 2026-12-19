@@ -2,6 +2,8 @@
 
 [カード定義](card.json) ・ [配線表](WIRING.md) ・ [回路図](svg/io.svg) ・ [操作例](../../../docs/design/IO8.md) ・ [検証記録](../../../work-in-progress/2026-12-19_io.md)
 
+> 清書図（Claude Design で作図。正本と食い違ったら正本を正とする）: [つながる基板と中の構成](../../../docs/design/images/io8_select.png)・[接続口 J1・J2](../../../docs/design/images/io_j1.png)。
+
 ## 1. 役割
 
 D41・D48 の `IN 8` と `OUT 8` を受け持つ。io 上に IOSEL と INPORT、J3 に [reg8_574](../reg8_574/card.json)（OUTPORT）を挿す。外せば入力接点と出力保持がなくなり、ほかに局のない `IN 8` は本体のプルアップで FFh を読む。後段を使うなら本体へ直結し直す。製作時期は本体と分ける。状態は draft。

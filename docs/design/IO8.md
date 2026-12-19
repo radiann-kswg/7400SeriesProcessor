@@ -36,6 +36,6 @@
 
 ## 3. 回路と試験
 
-- 入力は SN74F138N と SN74ALS244CN、出力選択は SN74ALS138AN。どちらも TTL 信号を直接受ける。旧 [選択図](images/io8_select.png) の HC 例と「実型番・端子未決」は設計初期の記述。現行の配線は [KiCad 回路図](../../hw/cards/io/svg/io.svg)を参照。
+- 入力は SN74F138N と SN74ALS244CN、出力選択は SN74ALS138AN。どちらも TTL 信号を直接受ける。[選択図](images/io8_select.png) と [接続口の図](images/io_j1.png) はこの型番と端子に合わせてある。配線の正本は [KiCad 回路図](../../hw/cards/io/svg/io.svg)。
 - `IN 8 → OUT 8` で 00h、A5h、FFh を書く。A5h は SW1・3・6・8 を開き、ほかを閉じる。D1・3・6・8 が点灯し、対応する J4 の出力が H。続く `IN 9`（9 番なし）は FFh、`OUT 0` で 8 番の表示は変わらない。
 - [配線モデル](../../sim/io8.py)と[試験](../../sim/tests/test_io8.py)は整定後の選択と保持を扱う。FN は IN の T1 前に確定する。[タイミングと実測項目](../../hw/cards/io/DESIGN.md#6-タイミング)に従って R の受け渡し、ACK と ZCK、J3 の CLK を点検する。

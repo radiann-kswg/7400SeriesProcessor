@@ -4,11 +4,15 @@
   "cover_image": "docs/design/images/arch_io.png",
   "status": "draft　整定後の論理を確認。実測と目視 DR は未了",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 保持と遅延の検証",
-  "note": "正本は hw/cards/io/card.json と hw/system.json。J3 に挿す reg8_574 は別冊。",
+  "note": "正本は hw/cards/io/card.json と hw/system.json。J3 に挿す reg8_574 は別冊。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
     {
       "num": "1",
-      "md": "hw/cards/io/DESIGN.md"
+      "md": "hw/cards/io/DESIGN.md",
+      "figure_before": {
+        "src": "docs/design/images/io8_select.png",
+        "caption": "図 1-1　io とつながる基板と中の構成（清書図）"
+      }
     },
     {
       "num": "2",
@@ -18,7 +22,11 @@
     },
     {
       "num": "3",
-      "md": "hw/cards/io/WIRING.md"
+      "md": "hw/cards/io/WIRING.md",
+      "figure_before": {
+        "src": "docs/design/images/io_j1.png",
+        "caption": "図 3-1　接続口 J1・J2 の並び（拡張ポート 60 極。清書図）"
+      }
     },
     {
       "num": "付録 A",

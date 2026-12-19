@@ -6,7 +6,7 @@
 
 ![7400sCCP8 から 7400sCCP16 へ番号を受け継ぐ](docs/design/images/ccp_family.png)
 
-[8 bit 版のカード草案](docs/README.md#カード別の資料)は [8 番の入出力](hw/cards/io/DESIGN.md) と出力用を含む 12 枚で 32 種。システム定義だけの 9 種を合わせた計 41 種は変わらない。上図は追加前の内訳で、74x138 がカード草案へ移った。
+[8 bit 版のカード草案](docs/README.md#カード別の資料)は [8 番の入出力](hw/cards/io/DESIGN.md) と出力用を含む 12 枚で 32 種。システム定義だけの 9 種を合わせた計 41 種は変わらない。io の追加で 74x138 がカード草案へ移った。
 
 ![7400sCCP8 このリポジトリでできること](docs/design/images/repo_overview.png)
 
