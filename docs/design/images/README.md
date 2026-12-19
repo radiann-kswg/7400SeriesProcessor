@@ -15,7 +15,7 @@
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
 | `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC・PH-HOLD） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
-| `arch_io.png` | io 基板の中の流れ（ポート選択・出力ポート 0・入力ポート 0 と、本体の PM-B・GLUE・RSEL・ZDET・ACC・COND） | `hw/system.json` の io 基板の信号、`SYSTEM.md` 7.4 節、D31・D41 |
+| `arch_io.png` | io 基板の中の流れ（ポート選択・出力ポート 8・入力ポート 8 と、本体の PM-B・GLUE・RSEL・ZDET・ACC・COND） | `hw/system.json` の io 基板の信号、`SYSTEM.md` 7.4 節、D31・D41 |
 | `repo_overview.png` | このリポジトリでできること（設計を読む・エミュレータで動かす・回路図を生成する・資料を組む、の入口と、デモプログラムの結果） | `README.md`、`sim/programs/mul_nixie.asm`、`python -m sim.run` の出力 |
 | `dev_phases.png` | 開発の段階（Phase 0〜4 の内容と完了の条件、いまの段階） | `docs/REQUIREMENTS.md` 6 章 |
 | `alu8_context.png` | alu8 カードとつながるカード（信号と確定期限） | `hw/cards/alu8/DESIGN.md` 1 章・6 章、`hw/system.json` の signals |
@@ -36,15 +36,15 @@
 | `rsel_j1.png` | rsel カードの接続口 J1（暫定 40 極。信号 27・GND 11・VCC 2）の番号順の並び | `hw/cards/rsel/card.json`、`hw/cards/rsel/DESIGN.md` |
 | `clk_context.png` | clk カード（手動・自動クロック、4 位相と停止保持）とつながる操作と中の構成。発振 SN74S124N → 分周 SN74LS393N → JP1、U8（SN74ALS05AN）の反転、DEB（SN74HC132N）の NAND 選択で CK4・RST_n、PHASE（SN74ALS74AN）・PH-HOLD（SN74F157AN）・RUNSYNC（SN74F109N）・PHDEC（SN74LS139AN）と EN、赤・緑の位相 LED | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
 | `clk_j1.png` | clk カードの接続口 J1（暫定 22 極。信号 10・GND 10・VCC 2）の番号順の並び | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
-| `ctrl_context.png` | ctrl カード（命令デコード・フラグ・制御信号と表示）とつながるカードと中の構成。IR8..15、T0_n・T2_n・T3_n、COUT_n・ZERO_n・EXTC5..7 を受け、74x154（CD74HCT154E）・74x151 ×2（SN74AS151N・SN74ALS151N）・グルー 6 個で M・CN_n・SEL_MUL・IN・書き込みと PC の制御を作る。C・Z は 74x74（U4）、A VALID は 74x74（U13）で保持し、赤 8 灯・緑 5 灯を 74x241・74x05 で点ける | `hw/cards/ctrl/card.json`、`hw/cards/ctrl/DESIGN.md` |
+| `ctrl_context.png` | ctrl カード（命令デコード・フラグ・制御信号と表示）とつながるカードと中の構成。IR8..15、T0_n・T2_n・T3_n、COUT_n・ZERO_n・EXTC5..7 を受け、74x154（CD74HCT154E）・74x151 ×2（SN74F151BN・SN74ALS151N）・グルー 6 個で M・CN_n・SEL_MUL・IN・書き込みと PC の制御を作る。C・Z は 74x74（U4）、A VALID は 74x74（U13）で保持し、赤 8 灯・緑 5 灯を 74x241・74x05 で点ける | `hw/cards/ctrl/card.json`、`hw/cards/ctrl/DESIGN.md` |
 | `ctrl_j1.png` | ctrl カードの接続口 J1（暫定 40 極。入力 18・出力 11）の番号順の並び。CCK・ZCK と A_VALID はカードの外へ出さない | `hw/cards/ctrl/card.json`、`hw/cards/ctrl/WIRING.md` |
 | `pmem_context.png` | pmem カード（命令語の記憶、ローダと電源の切替）とつながるカードと中の構成。PC とローダ番地を 74x157 ×2 で選び、SRAM（AS6C6264）×2 の 16 bit を 74x244 ×2 で IR へ出す。PM-GUARD（74x132・74x32・74x74・74x11）が LOE_n・PWE_n の要求を停止 T0 だけ LBUF_n・WE_n として許可し、MAX691A と電池で電源断の保持と復電後の書き込み拒否を行う。番地 8 灯（74x541）と命令語 16 灯（74x240 ×2） | `hw/cards/pmem/card.json`、`hw/cards/pmem/DESIGN.md` |
 | `pmem_j1.png` | pmem カードの接続口 J1（暫定 74 極）の番号順の並び | `hw/cards/pmem/card.json`、`hw/cards/pmem/WIRING.md` |
-| `reg8_574_context.png` | reg8_574 カード（74x574 の 8bit レジスタ）とつながるカード。既定の構成では io 基板の出力ポート 0 で、A0..7 を OSTB0_n の H に戻る縁で取り込み、OUT0..7 で LED と端子へ出す | `hw/cards/reg8_574/card.json`、`hw/system.json` の OUTPORT・OSTB0_n・OUT0..7、`SYSTEM.md` 10 章 9・14 項 |
+| `reg8_574_context.png` | reg8_574 カード（74x574 の 8bit レジスタ）とつながるカード。既定の構成では io 基板の出力ポート 8 で、A0..7 を OSTB8_n の H に戻る縁で取り込み、OUT0..7 で LED と端子へ出す | `hw/cards/reg8_574/card.json`、`hw/system.json` の OUTPORT・OSTB8_n・OUT0..7、`SYSTEM.md` 10 章 9・14 項 |
 | `reg8_574_j1.png` | reg8_574 カードの接続口 J1（暫定 20 極。GND 1 本）の番号順の並び | `hw/cards/reg8_574/card.json` の connector、`WIRING.md` |
-| `exchange_plan.png` | 設計案（未採用）。換装計画の組む順（core 10 枚 → ローダ → I/O 基板 → 交換カード、並行して 16 の受入試験）、I/O 番号 0〜F の割り当て、最初の交換試験（8 bit 比較 CMP。15 と 14 で `IN 9` が 04h） | `docs/design/EXCHANGE.md` 1〜3 章 |
+| `exchange_plan.png` | 設計案（未採用。io の 8 番だけ D48 で確定）。換装計画の組む順（core 10 枚 → ローダ → I/O 基板 → 交換カード、並行して 16 の受入試験）、I/O 番号 0〜F の割り当て、最初の交換試験（8 bit 比較 CMP。15 と 14 で `IN 9` が 04h） | `docs/design/EXCHANGE.md` 1〜3 章 |
 | `loader_states.png` | 設計案（未採用）。ローダの 7 状態（LOCK・READ・SELECT・WRITE・PULSE・HOLD・RETURN）と 74x174 の状態符号、LOE_n・PWE_n の要求、状態ごとにできる操作、書込終了時の競合の分岐（番地を送らず RETURN）、PANEL_OK の合成（pmem 側の 2 入力 NOR 案）、174 の 6 ビット割付案、FF 番地へ A55A を書く正常の記録例と競合の記録例 | `docs/design/LOADER.md` 2・4 章（4.1 節） |
-| `io8_select.png` | 設計案（未採用）。8 番の入出力基板。74x138 2 個（PSEL-I・PSEL-O）による読出し・書込みの選択、74x244 のスイッチ入力と 74x574（reg8_574）の出力保持、IEN8_n・OSTB8_n の時刻。現行のシステム定義の io は 0 番 | `docs/design/IO8.md` 1〜3・6 章 |
+| `io8_select.png` | 8 番の入出力基板（番号は D48 で確定。基板の回路は設計案）。74x138 2 個（PSEL-I・PSEL-O）による読出し・書込みの選択、74x244 のスイッチ入力と 74x574（reg8_574）の出力保持、IEN8_n・OSTB8_n の時刻 | `docs/design/IO8.md` 1〜3・6 章 |
 | `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（草案 31 種＋システム定義 10 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
 | `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
@@ -104,6 +104,8 @@
 `exchange_plan.png`・`loader_states.png`・`io8_select.png`・`ccp16_inherit.png` の 4 枚は 2026-12-18 に、同日の機能設計案（`docs/design/EXCHANGE.md`・`LOADER.md`・`IO8.md`・`INHERIT16.md`、基準 `c5c50ce`）から作図し、書き出した（キャンバス「7400sCCP8 アーキテクチャ図」の頁「換装計画・ローダの状態・8 番 I/O（設計案）」の ExchangePlan・LoaderStates・Io8Select、キャンバス「7400sCCP16 図解」の頁「8 から受け継ぐカード案」の Inherit16）。どれも `hw/system.json` に入っていない案なので、図の右上に「設計案」の札を付けた。現行の構成を描いた `arch_loader.png`・`arch_io.png`・`reg8_574_context.png` は変えていない。案を採用して正本を変えるときに、この 4 枚と合わせて直す。個数の内訳（8 の 41 種＋別枠 1 種）は変わらないので `ccp_family.png` は書き出し直していない。
 
 `loader_states.png` は 2026-12-19 に、`docs/design/LOADER.md` の 4 章と 4.1 節（基準 `a8294c3`）に合わせて書き出し直した。PULSE から HOLD へ進む条件を「全キー解放または競合の検出」にし、競合なら HOLD で番地を送らずに必ず RETURN へ進む分岐、各状態の 74x174 の符号（LOCK＝000・READ＝001・RETURN＝010・SELECT＝100・WRITE＝101・PULSE＝110・HOLD＝111）、6 ビットの割付案（1Q がバス要求を兼ねる、4Q＝PULSE、5Q＝全キー解放、6Q＝再開許可）と、FF で WI から別のキーへ移る競合の記録例を足した。高さは 1216 から 1600 に変わった。まだ `hw/system.json` に入っていない案なので「設計案」の札は残し、`arch_loader.png` は変えていない。
+
+次の 11 枚は 2026-12-19 に、`hw/system.json` 0.12-draft・`SYSTEM.md` v0.13 に合わせて文字だけを直し、書き出し直した（配置は変えていない）。ポート番号の帯分け（D48）で io 基板が 8 番になったので、`arch_io.png`・`arch_boards.png`・`arch_leds.png`・`reg8_574_context.png`・`reg8_574_j1.png` の出力ポート・入力ポートを 8 番に、`OSTB0_n`・`IEN0_n` を `OSTB8_n`・`IEN8_n` にした。`io8_select.png` は札を「番号は D48 で確定・回路は設計案」に替え、`exchange_plan.png` は冒頭の説明だけを直した（札は設計案のまま）。`ctrl_context.png` は U2 を SN74F151BN に、`pmem_context.png` は U1 を SN74HCT157N にし、`ctrl_j1.png`・`pmem_j1.png` は電源の試算を約 202 mA・約 364 mA にした（キャンバスの Io・Boards・Leds・Reg8Context・Reg8J1・Io8Select・ExchangePlan・CtrlContext・CtrlJ1・PmemContext・PmemJ1）。
 
 ## 図の約束（2026-12-11 から）
 
