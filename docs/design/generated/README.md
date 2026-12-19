@@ -2,7 +2,7 @@
 
 > `scripts/gen_system.py` による生成物。手で編集せず `hw/system.json` を直して再生成する。
 
-- 正本: `hw/system.json`（版 0.11-draft）。実型番は `hw/builds/default.json` から引く
+- 正本: `hw/system.json`（版 0.12-draft）。実型番は `hw/builds/default.json` から引く
 - 解説: [`../SYSTEM.md`](../SYSTEM.md)
 - 電源: DC ジャック + 5 V の AC アダプタ（D43）。アダプタの容量は全素子の消費電流を照合してから決める。見積もりは docs/design/SYSTEM.md の 6.3〜6.5 節
 
@@ -225,7 +225,7 @@ flowchart LR
 
 ### io 基板
 
-拡張ポートの先。出力ポート 0 と入力ポート 0。
+拡張ポートの先。出力ポート 8 と入力ポート 8（D48）。
 
 SVG: [`fig_io.svg`](fig_io.svg)
 
@@ -246,8 +246,8 @@ flowchart LR
   RSEL == "R0..7" ==> ACC
   INPORT == "R0..7" ==> ACC
   GLUE -- "INRD_n / OSTB_n" --> PSEL
-  PSEL -- "OSTB0_n" --> OUTPORT
-  PSEL -- "IEN0_n" --> INPORT
+  PSEL -- "OSTB8_n" --> OUTPORT
+  PSEL -- "IEN8_n" --> INPORT
   INSW == "INSW0..7" ==> INPORT
   OUTPORT == "OUT0..7" ==> OUTDEV
 ```
@@ -303,9 +303,9 @@ flowchart LR
 | LBUF-L / LBUF-H | 74x245 | 2 |  | LBUF_n=L のときに入力レジスタを PD へ出す | `loader` | ローダ基板 | プログラムの書き込み | 無 |
 | LADDR-L / LADDR-H | 74x193 | 2 |  | ローダの番地カウンタ（設定・加算・減算） | `loader` | ローダ基板 | 書き込み・読み出し番地の指定 | 有 |
 | LGLUE | 74x00 / 74x10 | 2 |  | ローダの許可条件（停止中かつ書き込みモード）の合成。LOE_nとPWE_nの生成に反転2つ＋NAND 2種が要る（2026-12-17承認） | `loader` | ローダ基板 | 実行中の誤書き込み防止 | 有 |
-| PSEL-O / PSEL-I | 74x138 | 2 |  | ポート番号（IR8..11）とストローブから、ポート 0 の書き込み・読み出し信号を作る（2 個目はファミリ違いにする（D36）） | `io` | io 基板 | ポートの選択 | 有 |
-| OUTPORT | 74x574 | 1 | SN74ABT574A | 出力ポート 0。OUT 命令の A を保持し、LED を直接点ける（io 基板の出力ポートの位置。実装は hw/cards/reg8_574（D30）） | `io` | io 基板 | OUT 命令 | 有 |
-| INPORT | 74x244 | 1 |  | 入力ポート 0。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31） | `io` | io 基板 | IN 命令 | 有 |
+| PSEL-O / PSEL-I | 74x138 | 2 |  | ポート番号（IR8..11）とストローブから、ポート 8 の書き込み・読み出し信号を作る（IR11 = H、IR8..10 = 0。D48）（2 個目はファミリ違いにする（D36）） | `io` | io 基板 | ポートの選択 | 有 |
+| OUTPORT | 74x574 | 1 | SN74ABT574A | 出力ポート 8。OUT 命令の A を保持し、LED を直接点ける（io 基板の出力ポートの位置。実装は hw/cards/reg8_574（D30）） | `io` | io 基板 | OUT 命令 | 有 |
+| INPORT | 74x244 | 1 |  | 入力ポート 8。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31） | `io` | io 基板 | IN 命令 | 有 |
 
 74 シリーズは 69 個（本体 52 個、ローダ基板 13 個、io 基板 4 個）、汎用型番で 41 種。pinspec の無い型番: 74x221、74x245。
 
@@ -451,10 +451,10 @@ LED は合計 86 個（フルカラーは 1 個と数える）。
 | `WRITE` | 1 | 正 | スイッチ（RUN/STOP・WRITE/READ） | LGLUE | カード内 | — | H で書き込みモード |
 | `PWE_n` | 1 | 負 | LGLUE | PM-GUARD | カード間 | — | ローダからの書込要求。SRAM の WE_n は PM-GUARD が生成 |
 | `LOE_n` | 1 | 負 | LGLUE | PM-GUARD | カード間 | — | ローダからの PD 駆動要求。LBUF は PM-GUARD が解放を待って許可する |
-| `OSTB0_n` | 1 | 負 | PSEL-O / PSEL-I | OUTPORT | カード内 | T2 だけ L | ポート 0 の書き込み。H に戻る縁で A を取り込む |
-| `IEN0_n` | 1 | 負 | PSEL-O / PSEL-I | INPORT | カード内 | T3 の終わり | ポート 0 の読み出し（INRD_n と IR8..11 = 0）。L の間 R バスを駆動する |
+| `OSTB8_n` | 1 | 負 | PSEL-O / PSEL-I | OUTPORT | カード内 | T2 だけ L | ポート 8 の書き込み（OSTB_n と IR8..11 = 8）。H に戻る縁で A を取り込む |
+| `IEN8_n` | 1 | 負 | PSEL-O / PSEL-I | INPORT | カード内 | T3 の終わり | ポート 8 の読み出し（INRD_n と IR8..11 = 8）。L の間 R バスを駆動する |
 | `INSW0..7` | 8 | 正・プルアップつき | 入力スイッチ 8 個 | INPORT | カード間 | — | 入力スイッチ |
-| `OUT0..7` | 8 | 正 | OUTPORT | 出力ポートの LED と端子 | カード間 | — | 出力ポート 0 の値 |
+| `OUT0..7` | 8 | 正 | OUTPORT | 出力ポートの LED と端子 | カード間 | — | 出力ポート 8 の値 |
 | `G_n` | 1 | 負 | GLUE | COND | カード内 | T3 終端の PC 取り込み前 | OP=F かつ IR11=L のときだけ分岐条件を許可 |
 | `CN_POS` | 1 | 正 | CSEL | LED-CTL | カード内 | — | CN_n の反転。表示専用 |
 | `A_VALID` | 1 | 正 | A-VALID | LED-FLG | カード内 | — | RST_n=L で消灯し、最初の ACK↑ で点灯。A の出力は遮断しない |

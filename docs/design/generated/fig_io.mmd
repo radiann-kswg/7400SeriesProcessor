@@ -14,7 +14,7 @@ flowchart LR
   RSEL == "R0..7" ==> ACC
   INPORT == "R0..7" ==> ACC
   GLUE -- "INRD_n / OSTB_n" --> PSEL
-  PSEL -- "OSTB0_n" --> OUTPORT
-  PSEL -- "IEN0_n" --> INPORT
+  PSEL -- "OSTB8_n" --> OUTPORT
+  PSEL -- "IEN8_n" --> INPORT
   INSW == "INSW0..7" ==> INPORT
   OUTPORT == "OUT0..7" ==> OUTDEV

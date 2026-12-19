@@ -1,5 +1,5 @@
 {
-  "version": "0.11-draft",
+  "version": "0.12-draft",
   "note": "システム階層の正本。基板・カード・ブロック（IC のまとまり）とブロック間の信号を書く。scripts/gen_system.py が docs/design/generated/ に全体図・IC 一覧・基板とカード・LED 一覧・接続口の信号数・信号辞書を生成する。解説は docs/design/SYSTEM.md。blocks の card は「どの役割カードの位置に載るか」で、そこに挿す実装（hw/cards/ のカード定義）と実型番は hw/builds/default.json が決める。slot を持つブロックの実型番は builds から引き、ここには書かない。fig_extra は、別の図に属する信号のうち、その図にも描く受け先を指定する。kind が led_driver のブロックは LED を点けるためのバッファで、cards の leds から参照する。signals で図に指定した接続は描く。",
   "power": {
     "input": "DC ジャック + 5 V の AC アダプタ（D43）",
@@ -239,7 +239,7 @@
     {
       "id": "io",
       "title": "io 基板",
-      "note": "拡張ポートの先。出力ポート 0 と入力ポート 0。"
+      "note": "拡張ポートの先。出力ポート 8 と入力ポート 8（D48）。"
     }
   ],
   "fig_extra": {
@@ -771,7 +771,7 @@
       "refs": "PSEL-O / PSEL-I",
       "part": "74x138",
       "count": 2,
-      "role": "ポート番号（IR8..11）とストローブから、ポート 0 の書き込み・読み出し信号を作る",
+      "role": "ポート番号（IR8..11）とストローブから、ポート 8 の書き込み・読み出し信号を作る（IR11 = H、IR8..10 = 0。D48）",
       "card": "io",
       "lacks": "ポートの選択",
       "note": "2 個目はファミリ違いにする（D36）"
@@ -782,7 +782,7 @@
       "part": "74x574",
       "count": 1,
       "slot": "OUTPORT",
-      "role": "出力ポート 0。OUT 命令の A を保持し、LED を直接点ける",
+      "role": "出力ポート 8。OUT 命令の A を保持し、LED を直接点ける",
       "card": "io",
       "lacks": "OUT 命令",
       "note": "io 基板の出力ポートの位置。実装は hw/cards/reg8_574（D30）"
@@ -792,7 +792,7 @@
       "refs": "INPORT",
       "part": "74x244",
       "count": 1,
-      "role": "入力ポート 0。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31）",
+      "role": "入力ポート 8。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31）",
       "card": "io",
       "lacks": "IN 命令"
     },
@@ -2024,7 +2024,7 @@
       "desc": "ローダからの PD 駆動要求。LBUF は PM-GUARD が解放を待って許可する"
     },
     {
-      "name": "OSTB0_n",
+      "name": "OSTB8_n",
       "width": 1,
       "polarity": "負",
       "from": [
@@ -2036,10 +2036,10 @@
       "fig": "io",
       "scope": "カード内",
       "deadline": "T2 だけ L",
-      "desc": "ポート 0 の書き込み。H に戻る縁で A を取り込む"
+      "desc": "ポート 8 の書き込み（OSTB_n と IR8..11 = 8）。H に戻る縁で A を取り込む"
     },
     {
-      "name": "IEN0_n",
+      "name": "IEN8_n",
       "width": 1,
       "polarity": "負",
       "from": [
@@ -2051,7 +2051,7 @@
       "fig": "io",
       "scope": "カード内",
       "deadline": "T3 の終わり",
-      "desc": "ポート 0 の読み出し（INRD_n と IR8..11 = 0）。L の間 R バスを駆動する"
+      "desc": "ポート 8 の読み出し（INRD_n と IR8..11 = 8）。L の間 R バスを駆動する"
     },
     {
       "name": "INSW0..7",
@@ -2081,7 +2081,7 @@
       "fig": "io",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "出力ポート 0 の値"
+      "desc": "出力ポート 8 の値"
     },
     {
       "name": "G_n",

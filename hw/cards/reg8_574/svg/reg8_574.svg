@@ -10792,8 +10792,8 @@ stroke:#0000C2; stroke-width:0.1524; stroke-opacity:1;
 stroke-linecap:round; stroke-linejoin:round;">
 <text x="12.7000" y="180.6755"
 textLength="63.1828" font-size="1.6933" lengthAdjust="spacingAndGlyphs"
-text-anchor="start" opacity="0" stroke-opacity="0">CLK: 取り込みクロック（立ち上がりで D を取り込む）。io 基板では OSTB0_n</text>
-<g class="stroked-text"><desc>CLK: 取り込みクロック（立ち上がりで D を取り込む）。io 基板では OSTB0_n</desc>
+text-anchor="start" opacity="0" stroke-opacity="0">CLK: 取り込みクロック（立ち上がりで D を取り込む）。io 基板では OSTB8_n</text>
+<g class="stroked-text"><desc>CLK: 取り込みクロック（立ち上がりで D を取り込む）。io 基板では OSTB8_n</desc>
 <path style="fill:#0000C2; fill-opacity:1.0000; stroke:none;fill-rule:evenodd;"
 d="M 13.8121,179.6769
 13.6967,179.7126

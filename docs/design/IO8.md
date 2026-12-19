@@ -2,7 +2,7 @@
 
 **2026-12-18　論理設計。** [#13](https://github.com/radiann-kswg/7400SeriesProcessor/issues/13) の区分で `IN 8` はスイッチを読み、`OUT 8` は A を黄 LED と出力端子に保持する。表示の `OUT 0` と共存させる。実装済みの部分は出力用 [reg8_574 の草案](../../hw/cards/reg8_574/card.json)。io 全体のカード定義、端子の確定、生成回路図と DR はこれから。
 
-基準は `c5c50ce` の [システム定義](../../hw/system.json) v0.11-draft と [要件](../REQUIREMENTS.md) D13・D30・D31・D36・D39・D41。基準版の io は 0 番。8 番への移行箇所は末尾に示す。命令の符号と ctrl のストローブは維持する。
+基準は `c5c50ce` の [システム定義](../../hw/system.json) v0.11-draft と [要件](../REQUIREMENTS.md) D13・D30・D31・D36・D39・D41。基準版の io は 0 番。8 番への移行箇所は末尾に示す。**2026-12-19 に D48 で 8 番が決まり、`hw/system.json` 0.12-draft と SYSTEM v0.13 の io を 8 番に直した（`OSTB8_n`・`IEN8_n`）。io 全体のカード定義と拡張ポートの物理ピンは未決のまま。**命令の符号と ctrl のストローブは維持する。
 
 ## 1. 役割と接点
 
