@@ -247,13 +247,16 @@ class System:
                 way = "双方向" if len(src) > 1 else f"{self.boards[src.pop()]['title']} から"
                 rows.append(f"| `{s['name']}` | {s['width']} | {way} |")
             rows.append("")
-        port = self.doc["ports"]["expansion"]
-        pins = port["signals"]
-        rows += ["### 拡張ポートの端子", "", port["note"], "",
-                 "| 奇数 | 信号 | 偶数 | 信号 |", "|---:|---|---:|---|"]
-        for i in range(0, len(pins), 2):
-            rows.append(f"| {i+1} | `{pins[i]}` | {i+2} | `{pins[i+1]}` |")
-        rows.append("")
+        for key, title in (("expansion", "拡張ポート"), ("loader", "ローダ接続口"), ("panel", "本体操作部")):
+            port = self.doc["ports"][key]
+            pins = port["signals"]
+            rows += [f"### {title}の端子", "", port["note"], ""]
+            if "reserve" in port:
+                rows += ["偶数 28〜44 は GND 直結。[改版時の候補](../J1_PINS.md#j11j12-の予約用途)を駆動しない。", ""]
+            rows += ["| 奇数 | 信号 | 偶数 | 信号 |", "|---:|---|---:|---|"]
+            for i in range(0, len(pins), 2):
+                rows.append(f"| {i+1} | `{pins[i]}` | {i+2} | `{pins[i+1]}` |")
+            rows.append("")
         return rows
 
     def signal_rows(self) -> list[str]:
@@ -310,7 +313,7 @@ def main() -> int:
            f"pinspec の無い型番: {'、'.join(sorted(stat['missing'], key=lambda p: int(p[3:]))) or 'なし'}。", "",
            "## 基板とカード", "", *sy.board_rows(), "",
            "## LED 一覧", "", *leds, "", f"LED は合計 {led_total} 個（フルカラーは 1 個と数える）。", "",
-           "## 基板をまたぐ信号", "", "ローダ基板と io 基板は本体と接続口でつながる。接続口のピン数は、この信号数に電源と GND を足して決める。", "",
+           "## 基板をまたぐ信号", "", "本体と各基板を結ぶ極数は信号と電源、GND、独立 NC の合計。版 A のローダは 29 + 2 + 32 + 1 = 64 極。", "",
            *sy.crossing_rows(),
            "## 信号辞書", "", *sy.signal_rows(), "", "## 検査結果", ""]
     if stale:

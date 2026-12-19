@@ -2,7 +2,7 @@
 
 > `scripts/gen_system.py` による生成物。手で編集せず `hw/system.json` を直して再生成する。
 
-- 正本: `hw/system.json`（版 0.13-draft）。実型番は `hw/builds/default.json` から引く
+- 正本: `hw/system.json`（版 0.14-draft）。実型番は `hw/builds/default.json` から引く
 - 解説: [`../SYSTEM.md`](../SYSTEM.md)
 - 電源: DC ジャック + 5 V の AC アダプタ（D43）。アダプタの容量は全素子の消費電流を照合してから決める。見積もりは docs/design/SYSTEM.md の 6.3〜6.5 節
 
@@ -113,7 +113,7 @@ flowchart LR
 
 ### クロック・位相・停止
 
-clk カード。RUN はローダ基板の RUN/STOP スイッチから来る。
+clk カード。ローダの RUN_SW を RUNSYNC が取り込み、RUN を出す。
 
 SVG: [`fig_clock.svg`](fig_clock.svg)
 
@@ -351,7 +351,7 @@ LED は合計 86 個（フルカラーは 1 個と数える）。
 
 ## 基板をまたぐ信号
 
-ローダ基板と io 基板は本体と接続口でつながる。接続口のピン数は、この信号数に電源と GND を足して決める。
+本体と各基板を結ぶ極数は信号と電源、GND、独立 NC の合計。版 A のローダは 29 + 2 + 32 + 1 = 64 極。
 
 ### 本体 ↔ ローダ基板（信号 29 本 + 電源）
 
@@ -379,6 +379,8 @@ LED は合計 86 個（フルカラーは 1 個と数える）。
 ### 拡張ポートの端子
 
 D41・D47・D48。2×30、ピン番号順。本体と io J1・J2 に共通。
+
+偶数 28〜44 は GND 直結。[改版時の候補](../J1_PINS.md#j11j12-の予約用途)を駆動しない。
 
 | 奇数 | 信号 | 偶数 | 信号 |
 |---:|---|---:|---|
@@ -412,6 +414,59 @@ D41・D47・D48。2×30、ピン番号順。本体と io J1・J2 に共通。
 | 55 | `VCC` | 56 | `GND` |
 | 57 | `VCC` | 58 | `GND` |
 | 59 | `VCC` | 60 | `GND` |
+
+### ローダ接続口の端子
+
+D40・D49。本体 J12 とローダ J1 は同番。61 は両基板とも未接続。
+
+偶数 28〜44 は GND 直結。[改版時の候補](../J1_PINS.md#j11j12-の予約用途)を駆動しない。
+
+| 奇数 | 信号 | 偶数 | 信号 |
+|---:|---|---:|---|
+| 1 | `VCC` | 2 | `GND` |
+| 3 | `LA0` | 4 | `GND` |
+| 5 | `LA1` | 6 | `GND` |
+| 7 | `LA2` | 8 | `GND` |
+| 9 | `LA3` | 10 | `GND` |
+| 11 | `LA4` | 12 | `GND` |
+| 13 | `LA5` | 14 | `GND` |
+| 15 | `LA6` | 16 | `GND` |
+| 17 | `LA7` | 18 | `GND` |
+| 19 | `LOE_n` | 20 | `GND` |
+| 21 | `PWE_n` | 22 | `GND` |
+| 23 | `LBUF_n` | 24 | `GND` |
+| 25 | `PD0` | 26 | `GND` |
+| 27 | `PD1` | 28 | `GND` |
+| 29 | `PD2` | 30 | `GND` |
+| 31 | `PD3` | 32 | `GND` |
+| 33 | `PD4` | 34 | `GND` |
+| 35 | `PD5` | 36 | `GND` |
+| 37 | `PD6` | 38 | `GND` |
+| 39 | `PD7` | 40 | `GND` |
+| 41 | `PD8` | 42 | `GND` |
+| 43 | `PD9` | 44 | `GND` |
+| 45 | `PD10` | 46 | `GND` |
+| 47 | `PD11` | 48 | `GND` |
+| 49 | `PD12` | 50 | `GND` |
+| 51 | `PD13` | 52 | `GND` |
+| 53 | `PD14` | 54 | `GND` |
+| 55 | `PD15` | 56 | `GND` |
+| 57 | `RUN_SW` | 58 | `GND` |
+| 59 | `RUN` | 60 | `GND` |
+| 61 | `NC` | 62 | `GND` |
+| 63 | `VCC` | 64 | `GND` |
+
+### 本体操作部の端子
+
+D49。本体 J13 と操作部 J1 は同番。本体内の低圧操作部専用。
+
+| 奇数 | 信号 | 偶数 | 信号 |
+|---:|---|---:|---|
+| 1 | `VCC` | 2 | `GND` |
+| 3 | `MAN` | 4 | `GND` |
+| 5 | `STEP_SW` | 6 | `GND` |
+| 7 | `RESET_SW` | 8 | `GND` |
+| 9 | `FREQ` | 10 | `GND` |
 
 ## 信号辞書
 
@@ -467,12 +522,12 @@ D41・D47・D48。2×30、ピン番号順。本体と io J1・J2 に共通。
 | `DIV_OUT` | 1 | — | DIV | LED-PH | カード内 | — | ジャンパで選んだ分周出力 |
 | `DIV_I / AUTO` | 2 | 反転 | LED-PH | DEB | カード内 | — | DIV_OUT と MAN を反転。OC のプルアップで HC 入力の H を確保 |
 | `CK4` | 1 | 立ち上がりで位相が進む | DEB | PHASE、RUNSYNC | カード内 | — | AUTO は DIV_OUT の下降、MANUAL は STEP 押下で 1 位相。停止中の最初の縁は RUN の取込のみ |
-| `RUN_SW` | 1 | 正 | スイッチ（RUN/STOP・WRITE/READ） | PH-HOLD | カード間 | — | RUN/STOP スイッチの状態 |
-| `RUN` | 1 | 正 | RUNSYNC | PHDEC、PM-A、LGLUE、KS-OSC、KS-DEB、LED-FLG、PM-GUARD | カード間 | — | H で実行。命令の切れ目でだけ変わる。L の間は位相が T0 に留まり、番地はローダ側になり、ローダの操作（キーの取り込み・番地の操作・書き込み）を受け付ける |
+| `RUN_SW` | 1 | 正 | スイッチ（RUN/STOP・WRITE/READ） | PH-HOLD | カード間 | — | ローダからの実行要求。装着時は READ 整定まで L を保つ |
+| `RUN` | 1 | 正 | RUNSYNC | PHDEC、PM-A、LGLUE、KS-OSC、KS-DEB、LED-FLG、PM-GUARD | カード間 | — | H で実行、L でローダ番地を選択。L 単独は操作許可にならない。停止 T0 と電源・保護条件も必要 |
 | `EN` | 1 | 正 | PHDEC | PH-HOLD | カード内 | CK4 の立ち上がり前 | 停止中または T3 で H。PHDEC の 2Y3 が T3_n と RUN の NAND |
 | `D1 / D2` | 2 | 各線は説明参照 | PH-HOLD | PHASE | カード内 | CK4 の立ち上がり前 | EN=L で Q2_n と Q1、H で 00。T3 の次も停止中も T0 |
 | `J / K_n` | 2 | 各線は説明参照 | PH-HOLD | RUNSYNC | カード内 | CK4 の立ち上がり前 | EN=L で 0 と 1（保持）、H で両方に RUN_SW を渡す |
-| `RST_n` | 1 | 負 | DEB | PC-B、FLAGS、PHASE、RUNSYNC、A-VALID、PM-GUARD | カード間 | — | リセット。PC = 0、C = 0、Z = 0、A VALID 消灯、位相 = T0、RUN = 停止（D34）。解除後の最初の CK4 で RUN/STOP スイッチの状態を取り込む |
+| `RST_n` | 1 | 負 | DEB | PC-B、FLAGS、PHASE、RUNSYNC、A-VALID、PM-GUARD | カード間 | — | リセット。PC = C = Z = 0、A VALID 消灯、T0、停止。ローダ装着時は解除・READ 確認後の最初の CK4↑ で RUN_SW を取り込む（D34） |
 | `PH_R_n / PH_G_n` | 2 | 負 | LED-PH | clk 上の位相表示 LED（共通陽極） | カード内 | — | 位相 LED の抵抗を介した吸込み。PH_R_n = NOT Q1、PH_G_n = NOT Q2。T0 消灯、T1 赤、T2 黄（赤 + 緑）、T3 緑 |
 | `KROW0..3_n` | 4 | 負・オープンコレクタ | KS-ROW | 16 進キー（4 × 4 行列） | カード間 | — | 走査中の行だけ L |
 | `KCOL0..3_n` | 4 | 負・プルアップつき | 16 進キー（4 × 4 行列） | KS-COL | カード間 | — | 押されたキーの列が L |

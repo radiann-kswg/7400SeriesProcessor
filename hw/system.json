@@ -1,8 +1,34 @@
 {
-  "version": "0.13-draft",
+  "version": "0.14-draft",
+  "motherboard": [
+    {"ref": "J1", "mate": "alu8"},
+    {"ref": "J2", "mate": "mul"},
+    {"ref": "J3", "mate": "ram"},
+    {"ref": "J4", "mate": "acc"},
+    {"ref": "J5", "mate": "bsel"},
+    {"ref": "J6", "mate": "rsel"},
+    {"ref": "J7", "mate": "ctrl"},
+    {"ref": "J8", "mate": "pc"},
+    {"ref": "J9", "mate": "clk"},
+    {"ref": "J10", "mate": "pmem"},
+    {"ref": "J11", "mate": "io", "port": "expansion"},
+    {"ref": "J12", "mate": "loader", "port": "loader"},
+    {"ref": "J13", "mate": "panel", "port": "panel"}
+  ],
   "ports": {
     "expansion": {
       "note": "D41・D47・D48。2×30、ピン番号順。本体と io J1・J2 に共通。",
+      "reserve": {
+        "28": "局種 ID0・先頭局の固定値",
+        "30": "局種 ID1・識別表の確定後",
+        "32": "局種 ID2・未装着の符号を除く",
+        "34": "装着通知・末端局だけで検出",
+        "36": "異常通知・保護回路の試験後",
+        "38": "保守要求・停止時の読取り専用",
+        "40": "使用中・局選択との整合確認後",
+        "42": "電源正常・逆給電防止後",
+        "44": "自己試験結果・出力を禁止して試験"
+      },
       "signals": [
         "VCC",
         "GND",
@@ -64,6 +90,65 @@
         "GND",
         "VCC",
         "GND"
+      ]
+    },
+    "loader": {
+      "note": "D40・D49。本体 J12 とローダ J1 は同番。61 は両基板とも未接続。",
+      "nc": {"61": "PANEL_OK の候補。許可回路未実装のため開放"},
+      "reserve": {
+        "28": "機種 ID0・固定ストラップ",
+        "30": "機種 ID1・識別表の確定後",
+        "32": "機種 ID2・未装着の符号を除く",
+        "34": "装着通知・断線時は未装着",
+        "36": "書込保護表示・保護回路は別系統",
+        "38": "操作中表示・WI 完了まで保持",
+        "40": "読戻し一致・READ 整定後",
+        "42": "異常表示・解除条件の確定後",
+        "44": "保守要求・停止確認後だけ読む"
+      },
+      "signals": [
+        "VCC", "GND",
+        "LA0", "GND",
+        "LA1", "GND",
+        "LA2", "GND",
+        "LA3", "GND",
+        "LA4", "GND",
+        "LA5", "GND",
+        "LA6", "GND",
+        "LA7", "GND",
+        "LOE_n", "GND",
+        "PWE_n", "GND",
+        "LBUF_n", "GND",
+        "PD0", "GND",
+        "PD1", "GND",
+        "PD2", "GND",
+        "PD3", "GND",
+        "PD4", "GND",
+        "PD5", "GND",
+        "PD6", "GND",
+        "PD7", "GND",
+        "PD8", "GND",
+        "PD9", "GND",
+        "PD10", "GND",
+        "PD11", "GND",
+        "PD12", "GND",
+        "PD13", "GND",
+        "PD14", "GND",
+        "PD15", "GND",
+        "RUN_SW", "GND",
+        "RUN", "GND",
+        "NC", "GND",
+        "VCC", "GND"
+      ]
+    },
+    "panel": {
+      "note": "D49。本体 J13 と操作部 J1 は同番。本体内の低圧操作部専用。",
+      "signals": [
+        "VCC", "GND",
+        "MAN", "GND",
+        "STEP_SW", "GND",
+        "RESET_SW", "GND",
+        "FREQ", "GND"
       ]
     }
   },
@@ -296,7 +381,7 @@
     {
       "id": "clock",
       "title": "クロック・位相・停止",
-      "note": "clk カード。RUN はローダ基板の RUN/STOP スイッチから来る。"
+      "note": "clk カード。ローダの RUN_SW を RUNSYNC が取り込み、RUN を出す。"
     },
     {
       "id": "loader",
@@ -1765,7 +1850,7 @@
       "fig": "clock",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "RUN/STOP スイッチの状態"
+      "desc": "ローダからの実行要求。装着時は READ 整定まで L を保つ"
     },
     {
       "name": "RUN",
@@ -1786,7 +1871,7 @@
       "fig": "clock",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "H で実行。命令の切れ目でだけ変わる。L の間は位相が T0 に留まり、番地はローダ側になり、ローダの操作（キーの取り込み・番地の操作・書き込み）を受け付ける"
+      "desc": "H で実行、L でローダ番地を選択。L 単独は操作許可にならない。停止 T0 と電源・保護条件も必要"
     },
     {
       "name": "EN",
@@ -1851,7 +1936,7 @@
       "fig": "clock",
       "scope": "カード間",
       "deadline": "—",
-      "desc": "リセット。PC = 0、C = 0、Z = 0、A VALID 消灯、位相 = T0、RUN = 停止（D34）。解除後の最初の CK4 で RUN/STOP スイッチの状態を取り込む"
+      "desc": "リセット。PC = C = Z = 0、A VALID 消灯、T0、停止。ローダ装着時は解除・READ 確認後の最初の CK4↑ で RUN_SW を取り込む（D34）"
     },
     {
       "name": "PH_R_n / PH_G_n",

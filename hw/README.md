@@ -63,6 +63,8 @@ KiCad プロジェクトと `sym-lib-table` を置き、ライブラリ `card` �
 
 複数の接続口は `connector` と `extra_connectors` に分ける。共通配列は `port` で `system.json` の `ports` を参照し、同じ接続口に `signals` を重ねない。検査・試験は `scripts.gen_card.load_card` で展開する。`pass_through` は部品に入らず 2 接続口間だけを渡る線に限る。例は [io](cards/io/card.json)。[試験](../sim/tests/test_io8.py)では J1/J2 の順番、J3 のカード同士の向き、J4 と出力の対応、両群の解放を照合する。
 
+[版 A](../docs/design/J1.md) の本体 `main` は `interconnect: motherboard`。`system.json` の `motherboard` 順に core の J1 と共通ポートを展開する。`loader_port` と `panel_port` は `interconnect: boundary`。内部を表す X1 は実装しない。3 図とも役割スロット外であり、IC や部品を足して実際のカードにするときは境界図の扱いを外す。`nc` は NC の理由、`reserve` は GND 専用の改版時候補。`python -m scripts.j1_proposal` は採用後も同名で端子表を生成する。
+
 - `components`: IC は `part`（汎用型番。pinspec を引く）・`device`（採用実型番）・`datasheet`（URL。回路図の Datasheet 属性になる）・`pins`・`nc`（未接続ピン → 理由）。受動部品は `kind`（`R` / `C` / `CP` / `LED`。CP は 1 番が +）・`value`・`pins`（1・2 番）。集合抵抗は `kind` が `RN`（共通端子型。1 番が共通端子、2 番以降が各素子で、ピン数は `pins` の数）。`SW` は 2 端子の接点、`TAP` は 2 列 4 組の分周タップ、`RGB` は共通陽極・赤・緑・青の機能順。実品の足順は選定後に照合する。`BT` は電池端子（1 番が正）、`DIODE` は 1 番が K、2 番が A。
 - `nets`: ネット → 用途の一文。`"A0..7"` のように範囲で書ける。配線表と回路図に出る。
 
@@ -71,7 +73,7 @@ KiCad プロジェクトと `sym-lib-table` を置き、ライブラリ `card` �
 - [カード一覧](../docs/README.md#カード別の資料)で core と io 基板を区別する。状態の正本は各 `card.json` の `status`。[設計審査の完了条件](../docs/DESIGN_DOCS.md#6-完了条件)に沿って確認する。
 - 生成器は [hw/pinspec](pinspec/) を先に探し、無い型番は `collection/pcb-demo/_carrier/pinspec/` を参照する。出力カード `reg8_574` の [74x574](pinspec/74x574.json) と io の [74x138](pinspec/74x138.json) は本リポジトリにある。
 - [pc](cards/pc/DESIGN.md) では共通の pinspec にある `device_sources` を使って実型番別の出典を配線表に載せる。74x573 の OE を GND に直結した場合は通常出力として駆動元と競合を検査する。
-- 生成器は IC・受動部品・集合抵抗・LED・コネクタ・ネットの用途を扱う。`hw/system.json` の信号とカードのコネクタ信号の突き合わせ、電気特性（`hw/elec/`）による電流・レベルの計算は未対応。
+- 生成器は IC・受動部品・集合抵抗・LED・コネクタ・ネットの用途を扱う。[J1 試験](../sim/tests/test_j1.py) で本体を通る信号と辞書の送受信者を照合する。電気特性（`hw/elec/`）による電流・レベルの一括計算は未対応。
 - `sim/netlist.py` は `card.json` の配線どおりに IC モデルをつないで評価する（74x181 / 74x182 / 74x284 / 74x285 / 74x157 / 74x240 / 74x244 / 74x257 / 74x521 / 74x760、透過時の 74x573、記憶を持つ 74x89 / 74x189 / 74x374 / 74x161、3 ステートの Hi-Z とプルアップに対応）。[clk の配線モデル](../sim/clock.py)は RC 整形後と原発振の値を入力し、分周と共通の縁での状態更新を扱う。`sim/tests/test_pc.py` は J1 の信号とシステム側の送受信元も照合する。
 - [ctrl の配線モデル](../sim/ctrl.py)は正本のピンからゲートの順を決め、C・Z・A VALID を同時に更新する。[試験](../sim/tests/test_ctrl.py)では接続口と位相、表示、分岐を照合する。
 - [pmem の配線モデル](../sim/pmem_card.py)は U8・9 の 2 バイトと待機確認を保持する。[試験](../sim/tests/test_pmem_card.py)で J1、電源、表示、書き込みとフェッチを照合する。U10 の WDI は開放で無効になるため、専用の属性と NC の理由を記す。

@@ -70,14 +70,36 @@ def load_card(card: str) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if data.get("card") != card:
         raise CardError(f"{card}: card.json の card がフォルダ名と一致しない")
-    shared = [c for c in connectors(data) if "port" in c]
-    if shared:
+    if data.get("interconnect") or any("port" in c for c in connectors(data)):
         system = json.loads((ROOT / "hw/system.json").read_text(encoding="utf-8"))
-        for conn in shared:
+        if data.get("interconnect") == "motherboard":
+            jacks = system["motherboard"]
+            for j in jacks:
+                if "port" not in j:
+                    if j["mate"] == card:
+                        raise CardError("本体を本体に挿すことはできない")
+                    face = load_card(j["mate"])["connector"]
+                    j["signals"] = face["signals"]
+                    if "nc" in face:
+                        j["nc"] = face["nc"]
+                j["value"] = j["mate"]
+                j["note"] = j["mate"] + " J1 と同番"
+            data["connector"], data["extra_connectors"] = jacks[0], jacks[1:]
+        for conn in connectors(data):
+            if "port" not in conn:
+                continue
             port = system.get("ports", {}).get(conn["port"])
-            if "signals" in conn or not port or not port.get("signals"):
+            if {"signals", "nc", "reserve"} & conn.keys() or not port or not port.get("signals"):
                 raise CardError(f"{conn['ref']}: port は system.json の定義だけを参照する")
-            conn["signals"] = list(port["signals"])
+            for key in ("signals", "nc", "reserve"):
+                if key in port:
+                    conn[key] = port[key].copy()
+        if data.get("interconnect"):
+            used = {n for j in connectors(data) for n in j["signals"]}
+            groups = {s["name"]: s["desc"] for s in system["signals"]
+                      if s["scope"] == "カード間" and expand_bus(s["name"]) & used}
+            data["nets"] = {n: desc for bus, desc in groups.items() for n in sorted(expand_bus(bus) & used)}
+            data["net_groups"] = groups
     return data
 
 
@@ -107,6 +129,21 @@ def net_purposes(data: dict) -> dict[str, str]:
         m = re.fullmatch(r"(.*?)(\d+)\.\.(\d+)(.*)", key)
         out.update(dict.fromkeys([f"{m[1]}{i}{m[4]}" for i in range(int(m[2]), int(m[3]) + 1)] if m else [key], text))
     return out
+
+
+def expand_bus(bus: str) -> set[str]:
+    if bus == "CSWIN":
+        return {"MAN", "STEP_SW", "FREQ"}
+    return set(net_purposes({"nets": dict.fromkeys(bus.split(" / "), "")}))
+
+
+def interface_pins(data: dict) -> dict[str, str]:
+    """境界図の内部ブロック X1。信号ごとに J1 の最初の同名端子番号を使う。"""
+    pins = {}
+    for i, name in enumerate(data["connector"]["signals"], 1):
+        if name != NC and name not in pins.values():
+            pins[str(i)] = name
+    return pins
 
 
 def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]:
@@ -155,13 +192,28 @@ def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]
         comps.append({"def": comp, "spec": spec, "spec_path": spec_path})
     onboard = set(nets)
     through = set(data.get("pass_through", []))
+    link = data.get("interconnect")
+    if link and (link not in ("motherboard", "boundary") or comps or through
+                 or (link == "boundary" and len(connectors(data)) != 1)):
+        raise CardError("本体配線・境界図は接続口専用")
     for conn in connectors(data):
+        nc = conn.get("nc", {})
+        if set(nc) != {str(i) for i, s in enumerate(conn["signals"], 1) if s == NC} or not all(nc.values()):
+            raise CardError(f"{conn['ref']}: NC と未接続理由の対応が不正")
+        for pin, reason in conn.get("reserve", {}).items():
+            if not reason or not 1 <= int(pin) <= len(conn["signals"]) or conn["signals"][int(pin)-1] != "GND":
+                raise CardError(f"{conn['ref']}.{pin}: 版 A の予約帰路は GND に直結する")
         for i, sig in enumerate(conn["signals"], 1):
-            if sig not in onboard and sig not in through:
+            if sig == NC:
+                continue
+            if not link and sig not in onboard and sig not in through:
                 warnings.append(f"コネクタ信号 {sig} はどの部品にも接続されていない")
-            pin = f".{i}" if data.get("extra_connectors") else ""
+            pin = f".{i}" if data.get("extra_connectors") or link else ""
             nets.setdefault(sig, []).append(f"{conn['ref']}{pin}（コネクタ）")
             dirs.setdefault(sig, []).append("connector")
+    if link == "boundary":
+        for pin, sig in interface_pins(data).items():
+            nets[sig].append(f"X1.{pin}（内部回路との境界）")
     for sig in sorted(through):
         if sig in onboard or sum(sig in c["signals"] for c in connectors(data)) != 2:
             raise CardError(f"{sig}: 通過線は二つのコネクタ間だけに接続する")
@@ -214,7 +266,7 @@ def write_wiring(card: str, data: dict, comps, nets, warnings) -> Path:
     out = [f"# {card} 配線表", "",
            "> `scripts/gen_card.py` による生成物。手で編集せず `card.json` を直して再生成する。", "",
            f"- 名称: {data.get('title', '')}",
-           f"- 実装する役割: {', '.join(data.get('roles', []))}",
+           f"- 実装する役割: {', '.join(data.get('roles', [])) or '接続口のみ（役割カード外）'}",
            f"- 状態: {data.get('status', 'draft')}"]
     out += [f"- 回路図: [`{card}.kicad_sch`]({card}.kicad_sch) / [`svg/{card}.svg`](svg/{card}.svg)"]
     if data.get("notes"):
@@ -258,7 +310,11 @@ def write_wiring(card: str, data: dict, comps, nets, warnings) -> Path:
     for conn in connectors(data):
         out += ["", f"## {conn['ref']} — カードコネクタ（{conn.get('note', '')}）", "",
                 "| 端子 | 信号 |", "|---:|---|"]
-        out += [f"| {i} | `{s}` |" for i, s in enumerate(conn["signals"], 1)]
+        for i, s in enumerate(conn["signals"], 1):
+            note = conn.get("nc", {}).get(str(i), "")
+            if str(i) in conn.get("reserve", {}):
+                note = "版 A は直結。改版時の候補 " + conn["reserve"][str(i)]
+            out.append(f"| {i} | `{s}`{' ' + note if note else ''} |")
     purpose = {"VCC": "5 V 電源", "GND": "グラウンド", **net_purposes(data)}
     out += ["", "## ネット一覧", "", "| ネット | 用途 | 接続先 |", "|---|---|---|"]
     out += [f"| `{n}` | {purpose.get(n, '')} | {'、'.join(ends)} |" for n, ends in sorted(nets.items())]
@@ -317,17 +373,19 @@ def write_schematic(card: str, data: dict, comps) -> Path:
     root_uuid = _uid(card, "root")
     libs, body = [], []
     conn = data.get("connector")
+    link = data.get("interconnect")
     lamps = [c for c in comps if c["def"].get("kind") == "LED"]
     tall = bool(conn and len(conn["signals"]) > 48)
     big = bool(lamps) or sum("kind" not in c["def"] for c in comps) > 2
     paper, col_w, row_h, per_row = ("A3", 88.9, 114.3, 4) if big else ("A4", 88.9, 114.3, 2)
     x0 = 127.0 if conn else 63.5
 
-    def place(lib_name, ref, value, pos, half_h, cx, cy, nets_by_pin, datasheet="", mpn=""):
+    def place(lib_name, ref, value, pos, half_h, cx, cy, nets_by_pin, datasheet="", mpn="", virtual=False):
         hide = f'(at {_f(cx)} {_f(cy)} 0) (effects (font (size 1.27 1.27)) hide)'
+        fit = "no" if virtual else "yes"
         body.append("\n".join([
             f'  (symbol (lib_id {_q("card:" + lib_name)}) (at {_f(cx)} {_f(cy)} 0) (unit 1)',
-            '    (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)',
+            f'    (exclude_from_sim {"yes" if virtual else "no"}) (in_bom {fit}) (on_board {fit}) (dnp no)',
             f'    (uuid {_q(_uid(card, ref))})',
             f'    (property "Reference" {_q(ref)} (at {_f(cx)} {_f(cy - half_h - 1.27)} 0) {FONT})',
             f'    (property "Value" {_q(value)} (at {_f(cx)} {_f(cy + half_h + 1.27)} 0) {FONT})',
@@ -356,14 +414,27 @@ def write_schematic(card: str, data: dict, comps) -> Path:
     for index, jack in enumerate(conns):
         right = []
         for i, sig in enumerate(jack["signals"], 1):
-            ptype = "power_out" if index == 0 and sig in POWER_NETS.values() and sig not in seen else "passive"
+            ptype = "power_out" if not link and index == 0 and sig in POWER_NETS.values() and sig not in seen else "passive"
             seen.add(sig)
-            right.append((str(i), sig, ptype))
+            pname = "GND*" if str(i) in jack.get("reserve", {}) else sig
+            right.append((str(i), pname, ptype))
         name = f"CONN_{len(right)}" + ("_" + jack["ref"] if index else "")
         sym, pos, half_h = _lib_symbol(name, "J", [], right)
         libs.append(sym)
-        place(name, jack["ref"], jack.get("value", name), pos, half_h, 50.8 + index * 68.58,
-              107.95 if tall else 101.6, {str(i): s for i, s in enumerate(jack["signals"], 1)})
+        x, y = 50.8 + index * 68.58, 107.95 if tall else 101.6
+        if link == "motherboard":
+            # 版 A 上段 J1〜7、下段 J8〜13。下段最大 76 極。
+            x, y = 50.8 + index % 7 * 78.74, 76.2 if index < 7 else 251.46
+        elif len(right) == 76:
+            y = 113.03
+        place(name, jack["ref"], jack.get("value", name), pos, half_h, x, y,
+              {str(i): s for i, s in enumerate(jack["signals"], 1)})
+
+    if link == "boundary":
+        inside = interface_pins(data)
+        sym, pos, half_h = _lib_symbol("INTERFACE", "X", [(k, n, "passive") for k, n in inside.items()], [])
+        libs.append(sym)
+        place("INTERFACE", "X1", "INTERNAL (NOT FITTED)", pos, half_h, 177.8, 101.6, inside, virtual=True)
 
     done = set()
     ics = [c for c in comps if "kind" not in c["def"]]
@@ -399,7 +470,8 @@ def write_schematic(card: str, data: dict, comps) -> Path:
     # 受動部品は IC の下。LED はその下の独立した行にビット順で置く。
     y = top_y + ((len(ics) - 1) // per_row) * row_h + (38.1 if compact else 50.8)
     if tall:
-        y = max(y, 218.44)
+        # コネクタの下端と集合抵抗の上端の間に、双方の値・参照名の余白を取る。
+        y = max(y, 228.6 if len(conn["signals"]) == 76 else 218.44)
     others = [c for c in comps if "kind" in c["def"] and c["def"]["kind"] != "LED"]
     for i, c in enumerate(others + lamps):
         d, pins = c["def"], c["spec"]["pins"]
@@ -434,14 +506,29 @@ def write_schematic(card: str, data: dict, comps) -> Path:
             x = x0 + i * 38.1
         place(name, d["ref"], d.get("value", ""), pos, half_h, x, y, d["pins"])
 
-    purpose = data.get("nets", {})
+    purpose = data.get("net_groups", data.get("nets", {}))
+    if link or any(c.get("reserve") for c in conns):
+        note = "REV A   " + ("PORT ONLY   " if link == "boundary" else "")
+        if any(c.get("reserve") for c in conns):
+            note += "GND* = GND (even 28-44). No external drive.   "
+        if link:
+            note += "NC = keep open. See J1.md."
+        x, y_note = (25.4, 139.7) if link == "motherboard" else (86.36, 30.48) if link else (25.4, 195.58)
+        body.append(f'  (text {_q(note)} (exclude_from_sim no) (at {_f(x)} {_f(y_note)} 0) '
+                    f'(effects (font (size 1.5 1.5)) (justify left top)) (uuid {_q(_uid(card, "revA"))}))')
     rows = 16 if compact else max(len(purpose), 1)
+    if link == "motherboard":
+        rows = 12
     for start in range(0, len(purpose), rows):
         names = sorted(purpose)[start:start + rows]
         note = "Nets:\n" + "\n".join(f"{n}: {purpose[n]}" for n in names)
         uid = _uid(card, "nets", str(start)) if start else _uid(card, "nets")
         nx = 12.7 + (start // rows) * (139.7 if large else 111.76)
         ny = y + (15.24 if compact else 25.4)
+        if link == "motherboard":
+            nx, ny = 19.05 + (start // rows) * 187.96, 354.33
+        elif link == "boundary":
+            nx, ny = 88.9, 152.4 if tall else 132.08
         body.append(f'  (text {_q(note).replace(chr(10), chr(92) + "n")} (exclude_from_sim no) '
                     f'(at {_f(nx)} {_f(ny)} 0) (effects (font (face "Yu Gothic") (size 1.27 1.27)) '
                     f'(justify left top)) (uuid {_q(uid)}))')
