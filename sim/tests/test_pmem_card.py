@@ -116,7 +116,7 @@ class TestProgramCard(unittest.TestCase):
                 else:
                     nets[s["name"]] = ""
         self.assertCountEqual(load_card("pmem")["connector"]["signals"],
-                              list(net_purposes({"nets": nets})) + ["GND"]*17 + ["VCC"]*2)
+                              list(net_purposes({"nets": nets})) + ["GND"]*18 + ["VCC"]*2 + ["NC"])
         for pin in ("1", "2", "21", "23", "24", "25"):
             for u in ("U8", "U9"):
                 self.assertEqual(card.pin[u][pin], "NC" if pin == "1" else "GND")
