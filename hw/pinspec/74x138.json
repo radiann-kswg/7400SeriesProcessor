@@ -1,0 +1,132 @@
+{
+  "part": "74x138",
+  "package_pins": 16,
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74f138.pdf",
+    "doc_id": "SDFS051B",
+    "revision": "1996-07",
+    "page": "1–2, 4–5",
+    "table": "N top view, function table, SN74 electrical and switching characteristics",
+    "checked": "2026-12-19",
+    "method": "TI の N 外形、真理値表、SN74 の全温度範囲の列を画像で目視照合。",
+    "confidence": 95
+  },
+  "device_sources": {
+    "SN74F138N": {
+      "url": "https://www.ti.com/lit/ds/symlink/sn74f138.pdf",
+      "doc_id": "SDFS051B",
+      "revision": "1996-07",
+      "page": "1–2, 4–5",
+      "table": "N top view, function table, SN74 electrical and switching characteristics",
+      "checked": "2026-12-19",
+      "method": "TI の N 外形、真理値表、SN74 の全温度範囲の列を画像で目視照合。",
+      "confidence": 95
+    },
+    "SN74ALS138AN": {
+      "url": "https://www.ti.com/lit/ds/symlink/sn74als138a.pdf",
+      "doc_id": "SDAS055E",
+      "revision": "1996-07",
+      "page": "1–2, 4",
+      "table": "N top view, function table, SN74 electrical and switching characteristics",
+      "checked": "2026-12-19",
+      "method": "TI の N 外形、真理値表、SN74 の全温度範囲の列を画像で目視照合。",
+      "confidence": 95
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "A",
+      "dir": "input"
+    },
+    "2": {
+      "name": "B",
+      "dir": "input"
+    },
+    "3": {
+      "name": "C",
+      "dir": "input"
+    },
+    "4": {
+      "name": "G2A",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "5": {
+      "name": "G2B",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "6": {
+      "name": "G1",
+      "dir": "input"
+    },
+    "7": {
+      "name": "Y7",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "Y6",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "10": {
+      "name": "Y5",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "11": {
+      "name": "Y4",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "12": {
+      "name": "Y3",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "13": {
+      "name": "Y2",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "14": {
+      "name": "Y1",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "15": {
+      "name": "Y0",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

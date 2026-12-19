@@ -1,0 +1,107 @@
+{
+  "device": "SN74F138N",
+  "part": "74x138",
+  "package": "PDIP N 16",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74f138.pdf",
+    "doc_id": "SDFS051B",
+    "revision": "1996-07",
+    "page": "1–2, 4–5",
+    "table": "N top view, function table, SN74 electrical and switching characteristics",
+    "checked": "2026-12-19",
+    "method": "TI の N 外形、真理値表、SN74 の全温度範囲の列を画像で目視照合。",
+    "confidence": 95
+  },
+  "vcc_V": {
+    "min": 4.5,
+    "nom": 5,
+    "max": 5.5
+  },
+  "ta_C": {
+    "min": 0,
+    "max": 70
+  },
+  "input": {
+    "VIH_min_V": 2,
+    "VIL_max_V": 0.8,
+    "IIH_at": "5.5 V, VI = 2.7 V",
+    "IIL_at": "5.5 V, VI = 0.5 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "A",
+        "B",
+        "C",
+        "G2A",
+        "G2B",
+        "G1"
+      ],
+      "IIH_uA": 20,
+      "IIL_mA": -0.6
+    }
+  ],
+  "output": {
+    "type": "push_pull",
+    "IOH_mA": -1,
+    "IOL_mA": 20,
+    "VOH_min_V": [
+      {
+        "IOH_mA": -1,
+        "V": 2.5
+      }
+    ],
+    "VOL_max_V": [
+      {
+        "IOL_mA": 20,
+        "V": 0.5
+      }
+    ],
+    "condition": "4.5 V"
+  },
+  "icc_mA": {
+    "max": 20,
+    "note": "VCC = 5.5 V"
+  },
+  "delay_ns": {
+    "condition": "4.5–5.5 V, 0–70 °C, 50 pF, 500 Ω",
+    "paths": [
+      {
+        "from": "ABC",
+        "to": "Y↑",
+        "min": 2.7,
+        "max": 8.5
+      },
+      {
+        "from": "ABC",
+        "to": "Y↓",
+        "min": 3.2,
+        "max": 9
+      },
+      {
+        "from": "G2A/G2B",
+        "to": "Y↑",
+        "min": 2.7,
+        "max": 8
+      },
+      {
+        "from": "G2A/G2B",
+        "to": "Y↓",
+        "min": 2.2,
+        "max": 7.5
+      },
+      {
+        "from": "G1",
+        "to": "Y↑",
+        "min": 3.2,
+        "max": 9
+      },
+      {
+        "from": "G1",
+        "to": "Y↓",
+        "min": 2.7,
+        "max": 8.5
+      }
+    ]
+  }
+}
