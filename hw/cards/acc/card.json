@@ -17,7 +17,7 @@
   },
   "connector": {
     "ref": "J1",
-    "note": "暫定 22 極。ACK の両隣は GND",
+    "note": "版 A、22 極。ACK の両隣は GND",
     "signals": [
       "VCC",
       "GND",

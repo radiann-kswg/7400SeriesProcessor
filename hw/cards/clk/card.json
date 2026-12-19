@@ -61,7 +61,7 @@
   },
   "connector": {
     "ref": "J1",
-    "note": "暫定 22 極。VCC 2 本、GND 10 本",
+    "note": "版 A、22 極。VCC 2 本、GND 10 本",
     "signals": [
       "VCC",
       "GND",

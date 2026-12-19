@@ -48,7 +48,7 @@ D2661 の 151（U3）と SDAD001B は 1986 年版 ALS/AS Logic Data Book。U2 �
 
 ## 3. 配線の要点
 
-- J1 は暫定 40 極。入力 18 本、出力 11 本、GND 9 本、VCC 2 本。1 番と 40 番が VCC。37 番が ACK、38 番が PCK。CCK・ZCK と A_VALID は外へ出さない。C1〜13 は各 IC に 0.1 µF、C14 は J1 に 47 µF / 16 V。
+- J1 は版 A の 40 極。入力 18 本、出力 11 本、GND 9 本、VCC 2 本。1 番と 40 番が VCC。37 番が ACK、38 番が PCK。CCK・ZCK と A_VALID は外へ出さない。C1〜13 は各 IC に 0.1 µF、C14 は J1 に 47 µF / 16 V。
 - U1.12 は GND、13 は Y11_n、18 と 19 は GND。U2.5 は CN_n、6 は CN_POS、15 は D4=L、14 は D5=H。U3.6 が PC_LD_n。151 の選択線は A が最下位。
 - U11.1=L、19=H で両組を常時許可。D1〜8 は M、CN_POS、SEL_MUL、IN、WR_n、A_LD、C_LD、Z_LD。H で点灯。D2 は桁上げありで点灯し、D5 は書き込み中に消える。陰極は RN1 を介して GND。
 - D9〜13 は C、Z、RUN、A VALID、HLT。陽極は RN2 を介して VCC、陰極は U12 のオープンコレクタ（OC）へ。各陰極を RN3 でも VCC に引く。停止は U12.9→8 と 13→12 の 2 段を使い、途中の HLT を R4 で引き上げる。PC_EN=L で D13 が点灯する。

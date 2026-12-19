@@ -24,7 +24,7 @@
   },
   "connector": {
     "ref": "J1",
-    "note": "暫定 26 極",
+    "note": "版 A、26 極",
     "signals": [
       "VCC",
       "GND",

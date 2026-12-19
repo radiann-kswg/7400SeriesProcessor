@@ -18,7 +18,7 @@
   },
   "connector": {
     "ref": "J1",
-    "note": "暫定 36 極。IR12 の前後と各 4 ビットの間に GND",
+    "note": "版 A、36 極。IR12 の前後と各 4 ビットの間に GND",
     "signals": [
       "VCC",
       "GND",
