@@ -104,7 +104,7 @@ NIXIE: 00065025
 | [scripts/](scripts/) | 全体図・回路図の生成、資料の組版、役割の集計 |
 | [work-in-progress/](work-in-progress/) | 日付ごとの判断、検証結果、未了事項 |
 | `collection/` | サブモジュール: [7400SeriesCollection](https://github.com/radiann-kswg/7400SeriesCollection)（チートシート・pinspec・データシート出典。入手と購入の記録 `getstarting/` は Git 管理外で、含まれない） |
-| `structures/` | サブモジュール: [7400SeriesStructures](https://github.com/radiann-kswg/7400SeriesStructures)（回路構造資料） |
+| `structures/` | サブモジュール: [7400SeriesStructure](https://github.com/radiann-kswg/7400SeriesStructure)（回路構造資料） |
 
 全カードの再生成には `collection/` の pinspec が必要。参照権限がある場合は `git submodule update --init collection structures` で取得する。
 `collection/` 内の入れ子サブモジュール（`collection/structures`）は初期化しない（直下の `structures/` を使う）。

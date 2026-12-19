@@ -119,7 +119,7 @@ hw/reference/<名前>/      既存の製作物の参考資料（手描きの回�
 sim/                      IC 動作モデル（ic74/）、エミュレータ、アセンブラ、テスト
 scripts/                  gen_system.py（全体図・一覧の生成）、gen_card.py（回路図生成）、build_handout.py（handout の PDF 組版）、role_coverage.py（役割カバレッジ。ローカル専用）
 collection/               サブモジュール: 7400SeriesCollection（非公開）
-structures/               サブモジュール: 7400SeriesStructures
+structures/               サブモジュール: 7400SeriesStructure
 work-in-progress/         作業ログ YYYY-MM-DD_*.md
 ```
 
