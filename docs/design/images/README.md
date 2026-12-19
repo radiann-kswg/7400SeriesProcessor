@@ -20,34 +20,34 @@
 | `dev_phases.png` | 開発の段階（Phase 0〜4 の内容と完了の条件、いまの段階） | `docs/REQUIREMENTS.md` 6 章 |
 | `alu8_context.png` | alu8 カードとつながるカード（信号と確定期限） | `hw/cards/alu8/DESIGN.md` 1 章・6 章、`hw/system.json` の signals |
 | `alu8_carry.png` | alu8 の中の桁上げの流れ（U1 → U3 → U2、ピン番号つき） | `hw/cards/alu8/card.json`、`DESIGN.md` 2〜4 章 |
-| `alu8_j1.png` | alu8 の接続口 J1（暫定）の並び | `hw/cards/alu8/card.json` の connector、`DESIGN.md` 3 章 |
+| `alu8_j1.png` | alu8 の接続口 J1（版 A）の並び | `hw/cards/alu8/card.json` の connector、`DESIGN.md` 3 章 |
 | `mul_context.png` | mul カードとつながるカード、中の構成（U1・U2 に同じ 2 語、RN1 のプルアップ） | `hw/cards/mul/card.json`、`DESIGN.md` 1〜3 章・6 章 |
-| `mul_j1.png` | mul の接続口 J1（暫定）の並び | `hw/cards/mul/card.json` の connector、`DESIGN.md` 3 章 |
+| `mul_j1.png` | mul の接続口 J1（版 A）の並び | `hw/cards/mul/card.json` の connector、`DESIGN.md` 3 章 |
 | `ram_context.png` | ram カードとつながるカード、中の構成（U1・U2 に同じ番地、RN1 の素子を 4 個ずつ使うプルアップ、U3 の戻し） | `hw/cards/ram/card.json`、`DESIGN.md` 1〜3 章・6 章 |
-| `ram_j1.png` | ram の接続口 J1（暫定）の並び | `hw/cards/ram/card.json` の connector、`DESIGN.md` 3 章 |
+| `ram_j1.png` | ram の接続口 J1（版 A）の並び | `hw/cards/ram/card.json` の connector、`DESIGN.md` 3 章 |
 | `acc_context.png` | acc カードとつながるカード、中の構成（R → U1（ACK の立ち上がり）→ A、U2 → 黄 LED 8 灯と RN1） | `hw/cards/acc/card.json`、`DESIGN.md` 1〜3 章・5 章 |
-| `acc_j1.png` | acc の接続口 J1（暫定 22 極）の並び | `hw/cards/acc/card.json` の connector、`DESIGN.md` 3 章・5.4 節 |
+| `acc_j1.png` | acc の接続口 J1（版 A、22 極）の並び | `hw/cards/acc/card.json` の connector、`DESIGN.md` 3 章・5.4 節 |
 | `pc_context.png` | pc カードとつながるカード、中の構成（U3 PC-B が IR0..3 と制御 4 本を受けて両段へ配る、U1 の RCO → U2 の ENT、IR4..7 は U2 へ直結） | `hw/cards/pc/card.json`、`DESIGN.md` 1〜3 章 |
-| `pc_j1.png` | pc の接続口 J1（暫定 26 極）の並び | `hw/cards/pc/card.json` の connector、`WIRING.md` |
+| `pc_j1.png` | pc の接続口 J1（版 A、26 極）の並び | `hw/cards/pc/card.json` の connector、`WIRING.md` |
 | `pc_pmem_stop.png` | 飛んだ先で止めて再開するときの PC・PM の動き（JP A5 → 停止中のローダ書き込み → 再開 → HLT） | `sim/tests/test_pc.py` の `test_branch_then_stop_and_resume`、`sim/pmem.py` |
 | `bsel_context.png` | bsel カード（ALU・乗算器の B 入力選択）とつながるカード。IR0..7 と RAM の DO0..7 を IR12 で選ぶ 74x157 の 2 段（下位 SN74AS157N・上位 SN74F157AN）、ALU・乗算器への B0..7、B を表示する LED-B（SN74ALS244CN、非反転）と RN1 | `hw/cards/bsel/card.json`、`hw/cards/bsel/DESIGN.md` |
-| `bsel_j1.png` | bsel カードの接続口 J1（暫定 36 極。信号 25・GND 9・VCC 2）の番号順の並び | `hw/cards/bsel/card.json`、`hw/cards/bsel/DESIGN.md` |
+| `bsel_j1.png` | bsel カードの接続口 J1（版 A、36 極。信号 25・GND 9・VCC 2）の番号順の並び | `hw/cards/bsel/card.json`、`hw/cards/bsel/DESIGN.md` |
 | `rsel_context.png` | rsel カード（演算結果の選択とゼロ検出）とつながるカード。ALU の F0..7 と乗算器の P0..7 を SEL_MUL で選ぶ 74x257 の 2 段（下位 SN74ALS257AN・上位 SN74F257N）、IN で両方を解放して入力ポートが R を駆動する流れ、RN1 の FFh、ZDET（SN74ALS521N）の ZERO_n、R を 0 で点灯する黄 LED の LED-R（SN74ALS760N）と RN2・RN3 | `hw/cards/rsel/card.json`、`hw/cards/rsel/DESIGN.md` |
-| `rsel_j1.png` | rsel カードの接続口 J1（暫定 40 極。信号 27・GND 11・VCC 2）の番号順の並び | `hw/cards/rsel/card.json`、`hw/cards/rsel/DESIGN.md` |
+| `rsel_j1.png` | rsel カードの接続口 J1（版 A、40 極。信号 27・GND 11・VCC 2）の番号順の並び | `hw/cards/rsel/card.json`、`hw/cards/rsel/DESIGN.md` |
 | `clk_context.png` | clk カード（手動・自動クロック、4 位相と停止保持）とつながる操作と中の構成。発振 SN74S124N → 分周 SN74LS393N → JP1、U8（SN74ALS05AN）の反転、DEB（SN74HC132N）の NAND 選択で CK4・RST_n、PHASE（SN74ALS74AN）・PH-HOLD（SN74F157AN）・RUNSYNC（SN74F109N）・PHDEC（SN74LS139AN）と EN、赤・緑の位相 LED | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
-| `clk_j1.png` | clk カードの接続口 J1（暫定 22 極。信号 10・GND 10・VCC 2）の番号順の並び | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
+| `clk_j1.png` | clk カードの接続口 J1（版 A、22 極。信号 10・GND 10・VCC 2）の番号順の並び | `hw/cards/clk/card.json`、`hw/cards/clk/DESIGN.md` |
 | `ctrl_context.png` | ctrl カード（命令デコード・フラグ・制御信号と表示）とつながるカードと中の構成。IR8..15、T0_n・T2_n・T3_n、COUT_n・ZERO_n・EXTC5..7 を受け、74x154（CD74HCT154E）・74x151 ×2（SN74F151BN・SN74ALS151N）・グルー 6 個で M・CN_n・SEL_MUL・IN・書き込みと PC の制御を作る。C・Z は 74x74（U4）、A VALID は 74x74（U13）で保持し、赤 8 灯・緑 5 灯を 74x241・74x05 で点ける | `hw/cards/ctrl/card.json`、`hw/cards/ctrl/DESIGN.md` |
-| `ctrl_j1.png` | ctrl カードの接続口 J1（暫定 40 極。入力 18・出力 11）の番号順の並び。CCK・ZCK と A_VALID はカードの外へ出さない | `hw/cards/ctrl/card.json`、`hw/cards/ctrl/WIRING.md` |
+| `ctrl_j1.png` | ctrl カードの接続口 J1（版 A、40 極。入力 18・出力 11）の番号順の並び。CCK・ZCK と A_VALID はカードの外へ出さない | `hw/cards/ctrl/card.json`、`hw/cards/ctrl/WIRING.md` |
 | `pmem_context.png` | pmem カード（命令語の記憶、ローダと電源の切替）とつながるカードと中の構成。PC とローダ番地を 74x157 ×2 で選び、SRAM（AS6C6264）×2 の 16 bit を 74x244 ×2 で IR へ出す。PM-GUARD（74x132・74x32・74x74・74x11）が LOE_n・PWE_n の要求を停止 T0 だけ LBUF_n・WE_n として許可し、MAX691A と電池で電源断の保持と復電後の書き込み拒否を行う。番地 8 灯（74x541）と命令語 16 灯（74x240 ×2） | `hw/cards/pmem/card.json`、`hw/cards/pmem/DESIGN.md` |
-| `pmem_j1.png` | pmem カードの接続口 J1（暫定 74 極）の番号順の並び | `hw/cards/pmem/card.json`、`hw/cards/pmem/WIRING.md` |
+| `pmem_j1.png` | pmem カードの接続口 J1（版 A、76 極。75 番 NC・76 番 GND）の番号順の並び | `hw/cards/pmem/card.json`、`hw/cards/pmem/WIRING.md` |
 | `reg8_574_context.png` | reg8_574 カード（74x574 の 8bit レジスタ）とつながるカード。既定の構成では io 基板の出力ポート 8 で、A0..7 を OSTB8_n の H に戻る縁で取り込み、OUT0..7 で LED と端子へ出す | `hw/cards/reg8_574/card.json`、`hw/system.json` の OUTPORT・OSTB8_n・OUT0..7、`SYSTEM.md` 10 章 9・14 項 |
 | `reg8_574_j1.png` | reg8_574 カードの接続口 J1（暫定 20 極。GND 1 本）の番号順の並び | `hw/cards/reg8_574/card.json` の connector、`WIRING.md` |
 | `exchange_plan.png` | 設計案（未採用。io の 8 番だけ D48 で確定）。換装計画の組む順（core 10 枚 → ローダ → I/O 基板 → 交換カード、並行して 16 の受入試験）、I/O 番号 0〜F の割り当て、最初の交換試験（8 bit 比較 CMP。15 と 14 で `IN 9` が 04h） | `docs/design/EXCHANGE.md` 1〜3 章 |
 | `loader_states.png` | 設計案（未採用）。ローダの 7 状態（LOCK・READ・SELECT・WRITE・PULSE・HOLD・RETURN）と 74x174 の状態符号、LOE_n・PWE_n の要求、状態ごとにできる操作、書込終了時の競合の分岐（番地を送らず RETURN）、PANEL_OK の合成（pmem 側の 2 入力 NOR 案）、174 の 6 ビット割付案、FF 番地へ A55A を書く正常の記録例と競合の記録例 | `docs/design/LOADER.md` 2・4 章（4.1 節） |
 | `io8_select.png` | 8 番の入出力基板 io（カード定義 draft）。本体側の PM-B・ctrl・ACC と J1（拡張ポート 60 極）、U1 SN74F138N（PSEL-I）・U2 SN74ALS138AN（PSEL-O）による読出し・書込みの選択、U3 SN74ALS244CN のスイッチ入力（SW1〜8）、J3 に挿す reg8_574 の出力保持と黄 LED・観測用の J4、SW9 による出力の許可、IEN8_n・OSTB8_n の時刻 | `hw/cards/io/card.json`、`hw/cards/io/DESIGN.md` 2〜6 章、`docs/design/IO8.md` 1〜3 章 |
-| `io_j1.png` | io カードの接続口 J1・J2（拡張ポート 60 極、2 × 30）の番号順の並び。奇数番に信号 25 本と +5 V 5 本、偶数番は全部 GND。J3（reg8_574 用 20 極）・J4（観測用 16 極）の要点 | `hw/system.json` の `ports.expansion`、`hw/cards/io/card.json`、`hw/cards/io/WIRING.md` |
-| `mb_j1_map.png` | 本体の接続口 J1〜J13 の割当案（版 A、固定候補）。相手のカード、極数と内訳（信号・5 V・GND・予約）、電流の試算、同じ極数で取り違えやすい組、番号の向き、採用の前に見る点 | `docs/design/J1.md`、`docs/design/J1_PINS.md` |
-| `mb_j12_loader.png` | ローダの接続口 J12（64 極案、2 × 32）の番号順の並びと信号の向き。予約端子（J10 の 75 番と J12 の 61 番）の扱い、64 極にした理由、操作部 J13（10 極案）の要点 | `docs/design/J1.md`「ローダの予約と結線」、`docs/design/J1_PINS.md` |
+| `io_j1.png` | io カードの接続口 J1・J2（拡張ポート 60 極、2 × 30）の番号順の並び。奇数番に信号 25 本と +5 V 5 本、偶数番は全部 GND（28〜44 の 9 本は測定帰路の `GND*`）。J3（reg8_574 用 20 極）・J4（観測用 16 極）の要点 | `hw/system.json` の `ports.expansion`、`hw/cards/io/card.json`、`hw/cards/io/WIRING.md` |
+| `mb_j1_map.png` | 本体の接続口 J1〜J13（版 A、D49 で採用・目視 DR 前）。相手のカード、極数と内訳（信号・5 V・GND・NC）、電流の試算、同じ極数で取り違えやすい組、番号の向き、採用の前に見る点 | `docs/design/J1.md`、`docs/design/J1_PINS.md` |
+| `mb_j12_loader.png` | ローダの接続口 J12（64 極、2 × 32）の番号順の並びと信号の向き。NC（J10 の 75 番と J12 の 61 番は別々）と `GND*`（28〜44 の偶数）の扱い、64 極にした理由、操作部 J13（10 極）、RUN_SW と RUN の約束 | `docs/design/J1.md`「ローダの予約と結線」、`docs/design/J1_PINS.md` |
 | `ccp_family.png` | 両機の入口。8 の設計に登場する 41 種（カード草案 32 種＋システム定義のみ 9 種）と別枠の換装候補 141 を 16 が受け継ぎ、追加候補 169・299・670 に役割を与える（45 種は全候補採用時の目標値） | `docs/design/7400sCCP16.md` 1 章、`docs/REQUIREMENTS.md` 16-D01 |
 | `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
@@ -113,6 +113,8 @@
 次の 5 枚は 2026-12-19 に、`hw/system.json` 0.13-draft・`SYSTEM.md` v0.14（拡張ポート 60 極と 8 番の io カード、基準 `fedba69`）に合わせて書き出した。`io8_select.png` は `hw/cards/io/card.json` と `DESIGN.md`（draft）から描き直し、HC の例と「実型番・端子未決」の注記を外して、実型番（SN74F138N・SN74ALS138AN・SN74ALS244CN、J3 に reg8_574）、J1 の端子番号、SW9、J4、J2 を入れた。札は「カード定義 draft」。高さは 1204 から 1224 に変わった。`io_j1.png` は新規で、J1・J2 の 60 極を番号順に並べ、J3・J4 の要点を添えた。`arch_io.png` は脚注に、`arch_boards.png` は拡張ポートの箱と線のラベルに「60 極（2 × 30）。信号 25 本、+5 V 5 本、GND 30 本」を補った（配置は変えていない）。`ccp_family.png` は io の草案化で 74x138 がカード草案へ移ったのに合わせ、8 bit 欄の内訳を草案 32 種＋システム定義 9 種に直した（41 種は変わらない）。キャンバス「7400sCCP8 アーキテクチャ図」に頁「io カード」を足して Io8Select を移し、IoJ1 を置いた（頁「換装計画・ローダの状態（設計案）」は ExchangePlan・LoaderStates の 2 枚になった）。Io・Boards は頁「基板の構成と io・ローダ」、`ccp_family.png` はキャンバス「7400sCCP16 図解」の Main。
 
 次の 3 枚は 2026-12-19 に、J1 割当案（版 A。`docs/design/J1.md`・`J1_PINS.md`、基準 `064a047`）に合わせて書き出した。`mb_j1_map.png` は新規で、本体の接続口 J1〜J13 を極数の帯（信号・5 V・GND・予約の内訳）で並べ、同じ極数で取り違えやすい組（40 極の J1・J6・J7、22 極の J4・J9）、番号の向き、採用の前に見る点を添えた。`mb_j12_loader.png` は新規で、ローダの接続口 J12 の 64 極を番号順に並べ、予約端子（J10 の 75 番と J12 の 61 番は別々の未接続）、64 極にした理由、操作部 J13 の 10 極を添えた。どちらも所有者の確認前の案なので、図の右上に「固定候補　確認前」の札を付けた。`arch_boards.png` はローダ接続口の箱の「34 ピン案」を「初期案 34 ピン／割当案 64 極」に直した（配置は変えていない。`SYSTEM.md` 7.1 節の記述に合わせた）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「基板の構成と io・ローダ」に MbJ1Map・MbJ12 を置いた。`arch_loader.png` と各カードの `*_j1.png` は変えていない。版 A を採用して正本を変えるときに、この 2 枚と合わせて直す。
+
+次の 15 枚は 2026-12-19 に、版 A の採用（D49。`hw/system.json` 0.14-draft・`SYSTEM.md` v0.15・`docs/design/J1_PINS.md`、基準 `55c2a5b`）に合わせて書き出し直した。`mb_j1_map.png` は札を「版 A 採用　目視 DR 前」にし、本体の接続口 13 口・488 極（信号 309・VCC 27・GND 150・NC 2）を NC 込みの帯で示した。J10 は 76 極、J11・J12 には「GND* 9 本」の札を付け、試作の前に確かめる点（取り違え・NC・`GND*`・旧 74 極と混用しない・電流）を添えた。高さは 1526 から 1636 に変わった。`mb_j12_loader.png` は 64 極の並びで 28〜44 の偶数を `GND*`、61 番を NC にし、NC の約束、64 極にした理由（34 極の初期案は撤回）、操作部 J13、運転の約束（RUN_SW は READ の確認まで L、RUN は clk の RUNSYNC が返す状態、RUN=L だけでは許可にならない）を添えた。高さは 1190 から 1282 に変わった。`arch_boards.png` はローダ接続口を「J12　64 極（2 × 32）」、拡張ポートを J11 にし、ケーブルの添え字を信号と電源・GND・NC の内訳に直した。`arch_loader.png` は脚注を 64 極・61 番 NC・`GND*`・RUN_SW と RUN の約束に直した。`pmem_j1.png` は 76 極（75 番 NC、76 番 GND）にし、高さは 1294 から 1322 に変わった。`io_j1.png` は 28〜44 の偶数を `GND*` で示し、高さは 1134 から 1200 に変わった。core 9 枚の `*_j1.png`（alu8・mul・ram・acc・bsel・rsel・ctrl・pc・clk）は題を「版 A」にし、「決めること（DR）」の書き出しを「端子の並びは版 A（D49）で固定」にした。端子の並びは変えていない。キャンバス「7400sCCP8 アーキテクチャ図」の版 1797656871-5ed1。
 
 ## 図の約束（2026-12-11 から）
 
