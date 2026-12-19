@@ -1,5 +1,72 @@
 {
-  "version": "0.12-draft",
+  "version": "0.13-draft",
+  "ports": {
+    "expansion": {
+      "note": "D41・D47・D48。2×30、ピン番号順。本体と io J1・J2 に共通。",
+      "signals": [
+        "VCC",
+        "GND",
+        "VCC",
+        "GND",
+        "IR8",
+        "GND",
+        "IR9",
+        "GND",
+        "IR10",
+        "GND",
+        "IR11",
+        "GND",
+        "INRD_n",
+        "GND",
+        "OSTB_n",
+        "GND",
+        "A0",
+        "GND",
+        "A1",
+        "GND",
+        "A2",
+        "GND",
+        "A3",
+        "GND",
+        "A4",
+        "GND",
+        "A5",
+        "GND",
+        "A6",
+        "GND",
+        "A7",
+        "GND",
+        "R0",
+        "GND",
+        "R1",
+        "GND",
+        "R2",
+        "GND",
+        "R3",
+        "GND",
+        "R4",
+        "GND",
+        "R5",
+        "GND",
+        "R6",
+        "GND",
+        "R7",
+        "GND",
+        "EXTC5",
+        "GND",
+        "EXTC6",
+        "GND",
+        "EXTC7",
+        "GND",
+        "VCC",
+        "GND",
+        "VCC",
+        "GND",
+        "VCC",
+        "GND"
+      ]
+    }
+  },
   "note": "システム階層の正本。基板・カード・ブロック（IC のまとまり）とブロック間の信号を書く。scripts/gen_system.py が docs/design/generated/ に全体図・IC 一覧・基板とカード・LED 一覧・接続口の信号数・信号辞書を生成する。解説は docs/design/SYSTEM.md。blocks の card は「どの役割カードの位置に載るか」で、そこに挿す実装（hw/cards/ のカード定義）と実型番は hw/builds/default.json が決める。slot を持つブロックの実型番は builds から引き、ここには書かない。fig_extra は、別の図に属する信号のうち、その図にも描く受け先を指定する。kind が led_driver のブロックは LED を点けるためのバッファで、cards の leds から参照する。signals で図に指定した接続は描く。",
   "power": {
     "input": "DC ジャック + 5 V の AC アダプタ（D43）",
@@ -769,12 +836,13 @@
     {
       "id": "PSEL",
       "refs": "PSEL-O / PSEL-I",
+      "slot": "IOSEL",
       "part": "74x138",
       "count": 2,
       "role": "ポート番号（IR8..11）とストローブから、ポート 8 の書き込み・読み出し信号を作る（IR11 = H、IR8..10 = 0。D48）",
       "card": "io",
       "lacks": "ポートの選択",
-      "note": "2 個目はファミリ違いにする（D36）"
+      "note": "入力は F、出力は ALS（D36）"
     },
     {
       "id": "OUTPORT",
@@ -790,6 +858,7 @@
     {
       "id": "INPORT",
       "refs": "INPORT",
+      "slot": "INPORT",
       "part": "74x244",
       "count": 1,
       "role": "入力ポート 8。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31）",
@@ -873,7 +942,7 @@
       ],
       "fig": "data",
       "scope": "カード内",
-      "deadline": "T2 の初め",
+      "deadline": "実行時は T1 前に PD の読出し時間を確保",
       "desc": "プログラムメモリの番地（実行中は PC、停止中はローダの番地）"
     },
     {
@@ -890,7 +959,7 @@
       ],
       "fig": "data",
       "scope": "カード間",
-      "deadline": "T2 の初め",
+      "deadline": "実行時は T1 前に OP と FN の伝搬時間を確保",
       "desc": "プログラムメモリのデータ線。読み出しは PM-M、書き込みは LBUF が駆動",
       "shared": "3state"
     },
@@ -945,7 +1014,7 @@
       ],
       "fig": "ctrl",
       "scope": "カード間",
-      "deadline": "T2 の初め",
+      "deadline": "IN は T1 前、その他は T2 の初めまで",
       "desc": "命令語の FN。ALU の機能選択、分岐条件、ポート番号"
     },
     {
@@ -968,7 +1037,7 @@
       ],
       "fig": "ctrl",
       "scope": "カード間",
-      "deadline": "T2 の初め",
+      "deadline": "T1 前に IN 判定と RSEL 切替を完了できる時点",
       "desc": "命令語の OP"
     },
     {
@@ -1144,7 +1213,7 @@
       ],
       "fig": "ctrl",
       "scope": "カード内",
-      "deadline": "T2 の初め",
+      "deadline": "Y14_n は T1 前に IN 判定と RSEL 切替、他は T2 の初めまで",
       "desc": "OP = k のとき Yk_n だけ L"
     },
     {
@@ -1365,7 +1434,7 @@
       ],
       "fig": "ctrl",
       "scope": "カード間",
-      "deadline": "T3 の終わり",
+      "deadline": "T1 前に RSEL 切替を完了し T3 終端まで保持",
       "desc": "IN 命令。RSEL の出力を切る（組み合わせ回路で、命令が変わるとすぐ追従する）"
     },
     {
@@ -2050,7 +2119,7 @@
       ],
       "fig": "io",
       "scope": "カード内",
-      "deadline": "T3 の終わり",
+      "deadline": "IN 8 の T1〜T3 だけ L",
       "desc": "ポート 8 の読み出し（INRD_n と IR8..11 = 8）。L の間 R バスを駆動する"
     },
     {

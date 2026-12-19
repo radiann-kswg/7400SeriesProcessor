@@ -247,6 +247,13 @@ class System:
                 way = "双方向" if len(src) > 1 else f"{self.boards[src.pop()]['title']} から"
                 rows.append(f"| `{s['name']}` | {s['width']} | {way} |")
             rows.append("")
+        port = self.doc["ports"]["expansion"]
+        pins = port["signals"]
+        rows += ["### 拡張ポートの端子", "", port["note"], "",
+                 "| 奇数 | 信号 | 偶数 | 信号 |", "|---:|---|---:|---|"]
+        for i in range(0, len(pins), 2):
+            rows.append(f"| {i+1} | `{pins[i]}` | {i+2} | `{pins[i+1]}` |")
+        rows.append("")
         return rows
 
     def signal_rows(self) -> list[str]:

@@ -70,7 +70,8 @@ python -m unittest sim.tests.test_pc sim.tests.test_structural sim.tests.test_ex
 | 確認すること | 実装と試験 | 限界 |
 |---|---|---|
 | IC と命令の動作 | [IC モデル](ic74/)・[機能表](tests/test_ic74.py)・[命令と表示](tests/test_machine.py) | 電源、波形、伝搬遅延は対象外 |
-| 8 bit の制御 | [信号モデル](structural.py)・[命令ごとの照合](tests/test_structural.py)・[A VALID の試案](tests/test_a_valid.py) | 書込みと更新の順序を比較。A VALID の採用は未決 |
+| 8 bit の制御 | [信号モデル](structural.py)・[命令ごとの照合](tests/test_structural.py)・[A VALID](tests/test_a_valid.py) | 書込みと更新の順序を比較。ctrl の U13 は実機確認前 |
+| 8 番の入出力 | [配線モデル](io8.py)・[端子と全値の照合](tests/test_io8.py)・[選択式](verify_io8.wl)・[保持と電流](../hw/cards/io/verify.wl) | J3 に reg8_574 を挿す。SW9 開で出力を解放。ケーブルの遅延やバウンスは未検証 |
 | カード配線 | [配線モデル](netlist.py)・[4 枚のカード](tests/test_cards.py)・[B 選択と表示](tests/test_bsel.py)・[結果選択と外部入力](tests/test_rsel.py)・[分周と停止](tests/test_clk.py)・[制御と表示](tests/test_ctrl.py)・[PC と pmem](tests/test_pc.py)・[SRAM と書込許可](tests/test_pmem_card.py)・[生成時の検査](tests/test_gen_card.py) | [クロック](clock.py)は原発振と接点の整形後を入力する。[仕様](pmem.py)と[実配線](pmem_card.py)は整定後の値を扱う。CE2 と PWR_OK は外から与える。切替時の保持時間と電池電圧は未検証 |
 | 比較モデル v0.1 | [演算、RAM、入出力](tests/test_explore16.py)・[PC 接続](tests/test_pc.py) | 16 bit の C・Z を 8 bit の制御モデルに渡す。16 bit の全カード配線は未設計 |
 

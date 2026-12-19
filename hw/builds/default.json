@@ -246,6 +246,23 @@
       "note": "74x141 そのものへの換装を前提にカードを設計する（D26）"
     },
     {
+      "slot": "IOSEL",
+      "card": "io",
+      "parts": [
+        "74x138",
+        "74x138"
+      ],
+      "device": "SN74ALS138AN / SN74F138N"
+    },
+    {
+      "slot": "INPORT",
+      "card": "io",
+      "parts": [
+        "74x244"
+      ],
+      "device": "SN74ALS244CN"
+    },
+    {
       "slot": "OUTPORT",
       "card": "reg8_574",
       "parts": [

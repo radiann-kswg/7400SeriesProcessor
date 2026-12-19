@@ -1,6 +1,6 @@
-(* 7400sCCP8, proposed port 8. Settled T0, T1, T2, T3, T0 only. *)
+(* 7400sCCP8, D48 port 8. Settled T0, T1, T2, T3, T0 only. *)
 Module[{y0, eq, seq, check, rows, bad, wrong, first, ok},
-  (* HC138 Y0 with active-low G2B grounded and G2A driven by the strobe. *)
+  (* F138 / ALS138A Y0 with active-low G2B grounded and G2A driven by the strobe. *)
   y0[a_, b_, c_, g1_, g2a_] := 1 - (1 - a) (1 - b) (1 - c) g1 (1 - g2a);
   eq = TautologyQ[Equivalent[
     Not[And[hi, Not[strobe], Not[c], Not[b], Not[a]]],

@@ -1,0 +1,29 @@
+{
+  "title": "io カード設計資料",
+  "subtitle": "7400sCCP8　8 番の入出力と拡張ポート",
+  "cover_image": "docs/design/images/arch_io.png",
+  "status": "draft　整定後の論理を確認。実測と目視 DR は未了",
+  "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 保持と遅延の検証",
+  "note": "正本は hw/cards/io/card.json と hw/system.json。J3 に挿す reg8_574 は別冊。",
+  "chapters": [
+    {
+      "num": "1",
+      "md": "hw/cards/io/DESIGN.md"
+    },
+    {
+      "num": "2",
+      "title": "回路図",
+      "schematic": "hw/cards/io/svg/io.svg",
+      "note": "J1 は本体側、J2 は次段へ。J3 は出力カード、J4 は観測用。U1 が入力、U2 が出力を選択する。"
+    },
+    {
+      "num": "3",
+      "md": "hw/cards/io/WIRING.md"
+    },
+    {
+      "num": "付録 A",
+      "title": "出力の保持と電流・遅延の照合",
+      "code": "hw/cards/io/verify.wl"
+    }
+  ]
+}

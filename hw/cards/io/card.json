@@ -1,0 +1,550 @@
+{
+  "card": "io",
+  "title": "入出力 8 番（拡張ポート）",
+  "roles": [
+    "IOSEL",
+    "INPORT"
+  ],
+  "status": "draft",
+  "notes": [
+    "D48。出力は別カード reg8_574 を J3 に挿す。J1 が本体側、J2 が後段。",
+    "SW1〜8 は閉で 0。SW9 は出力許可。電源投入時は開、最初の OUT 8 後に閉じる。J4 は観測用。"
+  ],
+  "nets": {
+    "IR8..11": "FN（IR8 が最下位）",
+    "INRD_n": "入力ストローブ",
+    "OSTB_n": "出力ストローブ",
+    "A0..7": "出力カードへ",
+    "R0..7": "選択中だけ駆動",
+    "EXTC5..7": "JP 条件を通過のみ",
+    "IEN8_n": "244 両群を許可",
+    "OSTB8_n": "立上りで A を取り込む",
+    "OE_n": "574 出力許可",
+    "INSW0..7": "入力接点、開で H",
+    "OUT0..7": "574 の出力",
+    "LED0..7": "黄 LED の陽極"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "拡張ポート入力側 60 極",
+    "port": "expansion"
+  },
+  "extra_connectors": [
+    {
+      "ref": "J2",
+      "note": "次段へ 60 極",
+      "port": "expansion"
+    },
+    {
+      "ref": "J3",
+      "note": "reg8_574 の J1 と直結",
+      "signals": [
+        "VCC",
+        "GND",
+        "OSTB8_n",
+        "OE_n",
+        "A0",
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "OUT0",
+        "OUT1",
+        "OUT2",
+        "OUT3",
+        "OUT4",
+        "OUT5",
+        "OUT6",
+        "OUT7"
+      ]
+    },
+    {
+      "ref": "J4",
+      "note": "出力観測用 16 極",
+      "signals": [
+        "OUT0",
+        "GND",
+        "OUT1",
+        "GND",
+        "OUT2",
+        "GND",
+        "OUT3",
+        "GND",
+        "OUT4",
+        "GND",
+        "OUT5",
+        "GND",
+        "OUT6",
+        "GND",
+        "OUT7",
+        "GND"
+      ]
+    }
+  ],
+  "pass_through": [
+    "EXTC5",
+    "EXTC6",
+    "EXTC7"
+  ],
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x138",
+      "device": "SN74F138N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74f138.pdf",
+      "role": "PSEL-I 入力の選択",
+      "pins": {
+        "1": "IR8",
+        "2": "IR9",
+        "3": "IR10",
+        "4": "INRD_n",
+        "5": "GND",
+        "6": "IR11",
+        "7": "NC",
+        "8": "GND",
+        "9": "NC",
+        "10": "NC",
+        "11": "NC",
+        "12": "NC",
+        "13": "NC",
+        "14": "NC",
+        "15": "IEN8_n",
+        "16": "VCC"
+      },
+      "nc": {
+        "7": "8 番専用。ほかの番号の選択出力は使用しない",
+        "9": "8 番専用。ほかの番号の選択出力は使用しない",
+        "10": "8 番専用。ほかの番号の選択出力は使用しない",
+        "11": "8 番専用。ほかの番号の選択出力は使用しない",
+        "12": "8 番専用。ほかの番号の選択出力は使用しない",
+        "13": "8 番専用。ほかの番号の選択出力は使用しない",
+        "14": "8 番専用。ほかの番号の選択出力は使用しない"
+      }
+    },
+    {
+      "ref": "U2",
+      "part": "74x138",
+      "device": "SN74ALS138AN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als138a.pdf",
+      "role": "PSEL-O 出力の選択",
+      "pins": {
+        "1": "IR8",
+        "2": "IR9",
+        "3": "IR10",
+        "4": "OSTB_n",
+        "5": "GND",
+        "6": "IR11",
+        "7": "NC",
+        "8": "GND",
+        "9": "NC",
+        "10": "NC",
+        "11": "NC",
+        "12": "NC",
+        "13": "NC",
+        "14": "NC",
+        "15": "OSTB8_n",
+        "16": "VCC"
+      },
+      "nc": {
+        "7": "8 番専用。ほかの番号の選択出力は使用しない",
+        "9": "8 番専用。ほかの番号の選択出力は使用しない",
+        "10": "8 番専用。ほかの番号の選択出力は使用しない",
+        "11": "8 番専用。ほかの番号の選択出力は使用しない",
+        "12": "8 番専用。ほかの番号の選択出力は使用しない",
+        "13": "8 番専用。ほかの番号の選択出力は使用しない",
+        "14": "8 番専用。ほかの番号の選択出力は使用しない"
+      }
+    },
+    {
+      "ref": "U3",
+      "part": "74x244",
+      "device": "SN74ALS244CN",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74als244c.pdf",
+      "role": "INPORT スイッチを R に正論理で出力",
+      "pins": {
+        "1": "IEN8_n",
+        "2": "INSW0",
+        "3": "R7",
+        "4": "INSW1",
+        "5": "R6",
+        "6": "INSW2",
+        "7": "R5",
+        "8": "INSW3",
+        "9": "R4",
+        "10": "GND",
+        "11": "INSW4",
+        "12": "R3",
+        "13": "INSW5",
+        "14": "R2",
+        "15": "INSW6",
+        "16": "R1",
+        "17": "INSW7",
+        "18": "R0",
+        "19": "IEN8_n",
+        "20": "VCC"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 直近",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 直近",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C3",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3 直近",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "J3 直近",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C5",
+      "kind": "CP",
+      "value": "47u",
+      "role": "J1 給電入口",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "RN1",
+      "kind": "RN",
+      "value": "10k x8",
+      "role": "入力接点を H に保持",
+      "pins": {
+        "1": "VCC",
+        "2": "INSW0",
+        "3": "INSW1",
+        "4": "INSW2",
+        "5": "INSW3",
+        "6": "INSW4",
+        "7": "INSW5",
+        "8": "INSW6",
+        "9": "INSW7"
+      }
+    },
+    {
+      "ref": "RN2",
+      "kind": "RN",
+      "value": "47k x8",
+      "role": "A の開放対策",
+      "pins": {
+        "1": "VCC",
+        "2": "A0",
+        "3": "A1",
+        "4": "A2",
+        "5": "A3",
+        "6": "A4",
+        "7": "A5",
+        "8": "A6",
+        "9": "A7"
+      }
+    },
+    {
+      "ref": "RN3",
+      "kind": "RN",
+      "value": "10k x6",
+      "role": "FN と非選択の保持",
+      "pins": {
+        "1": "VCC",
+        "2": "IR8",
+        "3": "IR9",
+        "4": "IR10",
+        "5": "IR11",
+        "6": "INRD_n",
+        "7": "OSTB_n"
+      }
+    },
+    {
+      "ref": "R9",
+      "kind": "R",
+      "value": "470",
+      "role": "出力を初期解放",
+      "pins": {
+        "1": "VCC",
+        "2": "OE_n"
+      }
+    },
+    {
+      "ref": "SW1",
+      "kind": "SW",
+      "value": "IN0",
+      "role": "閉で 0",
+      "pins": {
+        "1": "INSW0",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW2",
+      "kind": "SW",
+      "value": "IN1",
+      "role": "閉で 0",
+      "pins": {
+        "1": "INSW1",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW3",
+      "kind": "SW",
+      "value": "IN2",
+      "role": "閉で 0",
+      "pins": {
+        "1": "INSW2",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW4",
+      "kind": "SW",
+      "value": "IN3",
+      "role": "閉で 0",
+      "pins": {
+        "1": "INSW3",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW5",
+      "kind": "SW",
+      "value": "IN4",
+      "role": "閉で 0",
+      "pins": {
+        "1": "INSW4",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW6",
+      "kind": "SW",
+      "value": "IN5",
+      "role": "閉で 0",
+      "pins": {
+        "1": "INSW5",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW7",
+      "kind": "SW",
+      "value": "IN6",
+      "role": "閉で 0",
+      "pins": {
+        "1": "INSW6",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW8",
+      "kind": "SW",
+      "value": "IN7",
+      "role": "閉で 0",
+      "pins": {
+        "1": "INSW7",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW9",
+      "kind": "SW",
+      "value": "ENABLE",
+      "role": "閉で表示・出力を許可",
+      "pins": {
+        "1": "OE_n",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R1",
+      "kind": "R",
+      "value": "1.3k",
+      "role": "表示電流の制限",
+      "pins": {
+        "1": "OUT0",
+        "2": "LED0"
+      }
+    },
+    {
+      "ref": "R2",
+      "kind": "R",
+      "value": "1.3k",
+      "role": "表示電流の制限",
+      "pins": {
+        "1": "OUT1",
+        "2": "LED1"
+      }
+    },
+    {
+      "ref": "R3",
+      "kind": "R",
+      "value": "1.3k",
+      "role": "表示電流の制限",
+      "pins": {
+        "1": "OUT2",
+        "2": "LED2"
+      }
+    },
+    {
+      "ref": "R4",
+      "kind": "R",
+      "value": "1.3k",
+      "role": "表示電流の制限",
+      "pins": {
+        "1": "OUT3",
+        "2": "LED3"
+      }
+    },
+    {
+      "ref": "R5",
+      "kind": "R",
+      "value": "1.3k",
+      "role": "表示電流の制限",
+      "pins": {
+        "1": "OUT4",
+        "2": "LED4"
+      }
+    },
+    {
+      "ref": "R6",
+      "kind": "R",
+      "value": "1.3k",
+      "role": "表示電流の制限",
+      "pins": {
+        "1": "OUT5",
+        "2": "LED5"
+      }
+    },
+    {
+      "ref": "R7",
+      "kind": "R",
+      "value": "1.3k",
+      "role": "表示電流の制限",
+      "pins": {
+        "1": "OUT6",
+        "2": "LED6"
+      }
+    },
+    {
+      "ref": "R8",
+      "kind": "R",
+      "value": "1.3k",
+      "role": "表示電流の制限",
+      "pins": {
+        "1": "OUT7",
+        "2": "LED7"
+      }
+    },
+    {
+      "ref": "D1",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "OUT0 が H で点灯",
+      "pins": {
+        "1": "GND",
+        "2": "LED0"
+      }
+    },
+    {
+      "ref": "D2",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "OUT1 が H で点灯",
+      "pins": {
+        "1": "GND",
+        "2": "LED1"
+      }
+    },
+    {
+      "ref": "D3",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "OUT2 が H で点灯",
+      "pins": {
+        "1": "GND",
+        "2": "LED2"
+      }
+    },
+    {
+      "ref": "D4",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "OUT3 が H で点灯",
+      "pins": {
+        "1": "GND",
+        "2": "LED3"
+      }
+    },
+    {
+      "ref": "D5",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "OUT4 が H で点灯",
+      "pins": {
+        "1": "GND",
+        "2": "LED4"
+      }
+    },
+    {
+      "ref": "D6",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "OUT5 が H で点灯",
+      "pins": {
+        "1": "GND",
+        "2": "LED5"
+      }
+    },
+    {
+      "ref": "D7",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "OUT6 が H で点灯",
+      "pins": {
+        "1": "GND",
+        "2": "LED6"
+      }
+    },
+    {
+      "ref": "D8",
+      "kind": "LED",
+      "value": "Yellow",
+      "role": "OUT7 が H で点灯",
+      "pins": {
+        "1": "GND",
+        "2": "LED7"
+      }
+    }
+  ]
+}
