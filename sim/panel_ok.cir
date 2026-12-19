@@ -1,0 +1,17 @@
+PANEL_OK candidate: lumped RC bounds only. Time origin = break or Q1 fall.
+Ileak 0 rx 1u
+Rpd rx 0 2310
+Cwire rx 0 50p ic=5.25
+Vlo lo 0 0.33
+Islow 0 slow 1u
+Rslow slow lo 4935
+Cslow slow 0 1.11n ic=5.25
+Ifast fast 0 1u
+Rfast fast 0 4465
+Cfast fast 0 0.9n ic=3.8
+.tran 0.5n 25u uic
+.meas tran break_s when v(rx)=0.5 fall=1
+.meas tran v50 find v(rx) at=50n
+.meas tran earliest_s when v(fast)=1.4 fall=1
+.meas tran latest_s when v(slow)=0.5 fall=1
+.end
