@@ -24,6 +24,7 @@
 2. [システム設計](design/SYSTEM.md)の 4〜5 章で制御と位相、6 章で電気条件、7 章で基板境界、8〜10 章で検証結果と残る設計項目を確認する。
 3. [全体図](design/generated/README.md#全体図)で送受信元を探し、[信号辞書](design/generated/README.md#信号辞書)で極性と確定期限を確認する。カード間の正本は [system.json](../hw/system.json)。[スロット](../hw/slots.json)は役割、[既定構成](../hw/builds/default.json)は採用カードと実型番を示す。
 4. 下表からカードの解説、コネクタ J1 の配線表、回路図の順に読む。IC ごとの根拠は [端子定義](../hw/pinspec/)・[電気特性](../hw/elec/)・[74 系以外の部品](../hw/parts_non74.json)にある。
+5. 本体側の [J1 割当案](design/J1.md) と [端子順・信号別の結線候補](design/J1_PINS.md) を確認する。既存カードにない予約端子は未接続。
 
 ### カード別の資料
 
