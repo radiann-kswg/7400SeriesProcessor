@@ -70,7 +70,19 @@ def load_card(card: str) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if data.get("card") != card:
         raise CardError(f"{card}: card.json の card がフォルダ名と一致しない")
+    shared = [c for c in connectors(data) if "port" in c]
+    if shared:
+        system = json.loads((ROOT / "hw/system.json").read_text(encoding="utf-8"))
+        for conn in shared:
+            port = system.get("ports", {}).get(conn["port"])
+            if "signals" in conn or not port or not port.get("signals"):
+                raise CardError(f"{conn['ref']}: port は system.json の定義だけを参照する")
+            conn["signals"] = list(port["signals"])
     return data
+
+
+def connectors(data: dict) -> list[dict]:
+    return ([data["connector"]] if data.get("connector") else []) + data.get("extra_connectors", [])
 
 
 def passive_spec(kind: str, n_pins: int = 2) -> dict:
@@ -102,8 +114,7 @@ def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]
     comps, nets, dirs, warnings = [], {}, {}, []
     supplies = set()
     refs = [c["ref"] for c in data["components"]]
-    if data.get("connector"):
-        refs.append(data["connector"]["ref"])
+    refs.extend(c["ref"] for c in connectors(data))
     dup = sorted({r for r in refs if refs.count(r) > 1})
     if dup:
         raise CardError(f"参照名が重複している: {dup}")
@@ -142,11 +153,18 @@ def check_card(data: dict) -> tuple[list[dict], dict[str, list[str]], list[str]]
             nets.setdefault(net, []).append(f"{comp['ref']}.{num}（{pin['name']}）")
             dirs.setdefault(net, []).append("output" if always_on and pin["dir"] == "tri_state" else pin["dir"])
         comps.append({"def": comp, "spec": spec, "spec_path": spec_path})
-    for sig in data.get("connector", {}).get("signals", []):
-        if sig not in nets:
-            warnings.append(f"コネクタ信号 {sig} はどの IC にも接続されていない")
-        nets.setdefault(sig, []).append(f"{data['connector']['ref']}（コネクタ）")
-        dirs.setdefault(sig, []).append("connector")
+    onboard = set(nets)
+    through = set(data.get("pass_through", []))
+    for conn in connectors(data):
+        for i, sig in enumerate(conn["signals"], 1):
+            if sig not in onboard and sig not in through:
+                warnings.append(f"コネクタ信号 {sig} はどの部品にも接続されていない")
+            pin = f".{i}" if data.get("extra_connectors") else ""
+            nets.setdefault(sig, []).append(f"{conn['ref']}{pin}（コネクタ）")
+            dirs.setdefault(sig, []).append("connector")
+    for sig in sorted(through):
+        if sig in onboard or sum(sig in c["signals"] for c in connectors(data)) != 2:
+            raise CardError(f"{sig}: 通過線は二つのコネクタ間だけに接続する")
     for net in supplies | {n for n, d in dirs.items() if "power_out" in d}:
         d = dirs[net]
         if net not in supplies or d.count("power_out") != 1 or any(
@@ -237,8 +255,7 @@ def write_wiring(card: str, data: dict, comps, nets, warnings) -> Path:
         out += [f"| {p['ref']} | {p.get('value', '')} | `{p['pins']['1']}` | "
                 f"{'、'.join(f'{k}: `{v}`' for k, v in sorted(p['pins'].items(), key=lambda kv: int(kv[0])) if k != '1')} | "
                 f"{p.get('role', '')} |" for p in networks]
-    conn = data.get("connector")
-    if conn:
+    for conn in connectors(data):
         out += ["", f"## {conn['ref']} — カードコネクタ（{conn.get('note', '')}）", "",
                 "| 端子 | 信号 |", "|---:|---|"]
         out += [f"| {i} | `{s}` |" for i, s in enumerate(conn["signals"], 1)]
@@ -334,29 +351,35 @@ def write_schematic(card: str, data: dict, comps) -> Path:
                         f'(effects (font (size 1.27 1.27)) (justify {just} bottom)) '
                         f'(uuid {_q(_uid(card, ref, "l", num))}))')
 
-    if conn:
-        seen, right = set(), []
-        for i, sig in enumerate(conn["signals"], 1):
-            ptype = "power_out" if sig in POWER_NETS.values() and sig not in seen else "passive"
+    seen = set()
+    conns = connectors(data)
+    for index, jack in enumerate(conns):
+        right = []
+        for i, sig in enumerate(jack["signals"], 1):
+            ptype = "power_out" if index == 0 and sig in POWER_NETS.values() and sig not in seen else "passive"
             seen.add(sig)
             right.append((str(i), sig, ptype))
-        name = f"CONN_{len(right)}"
+        name = f"CONN_{len(right)}" + ("_" + jack["ref"] if index else "")
         sym, pos, half_h = _lib_symbol(name, "J", [], right)
         libs.append(sym)
-        place(name, conn["ref"], conn.get("value", name), pos, half_h, 50.8, 107.95 if tall else 101.6,
-              {str(i): s for i, s in enumerate(conn["signals"], 1)})
+        place(name, jack["ref"], jack.get("value", name), pos, half_h, 50.8 + index * 68.58,
+              107.95 if tall else 101.6, {str(i): s for i, s in enumerate(jack["signals"], 1)})
 
     done = set()
     ics = [c for c in comps if "kind" not in c["def"]]
     # 4 列目のラベルと多段の受動部品も A3 の枠内に収める。
-    compact = len(ics) >= 4
+    compact = len(ics) >= 4 or len(conns) > 1
     if compact:
         x0, col_w, row_h = 111.76, 83.82, 55.88
     # 3 段以上の IC と 2 段の表示器・注記を同じ紙面に置く。
-    large = len(ics) > 8 or tall
+    large = len(ics) > 8 or tall or len(conns) > 1
     if large:
         paper, per_row, col_w = "A2", 5, 96.52
     top_y = 45.72 if compact else 101.6
+    if len(conns) > 1:
+        x0 = 50.8 + len(conns) * 68.58
+        per_row = max(1, int((554 - x0) / col_w) + 1)
+        top_y = 101.6
     for idx, c in enumerate(ics):
         d, spec = c["def"], c["spec"]
         n = int(spec["package_pins"])
