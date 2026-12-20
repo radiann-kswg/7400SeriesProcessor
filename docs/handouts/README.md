@@ -11,6 +11,7 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | 7400sCCP8 設計資料 | [`7400sCCP8_design.json`](7400sCCP8_design.json) | 要件・アーキテクチャ・システム設計。`README.md`・`REQUIREMENTS.md`・`ARCHITECTURE.md`・`SYSTEM.md`・`DESIGN_DOCS.md`、付録にシステム階層の生成物と閲覧用の図面の一覧 |
 | 7400sCCP8 配線図集（別冊） | [`7400sCCP8_wiring.json`](7400sCCP8_wiring.json) | [IC 間の配線と本体の接続](../../hw/wiring/README.md)を 1 図 1 頁で収録。HTML 版の信号例と解説も兼ねる |
 | 7400sCCP8 配線チェックリスト（別冊） | [`7400sCCP8_checklist.json`](7400sCCP8_checklist.json) | 配線図集と同じ 3〜17 頁に、設計書の確認 94 項目と出力レジスタの補足 4 項目を掲載。[組み方](#配線チェックリストの記入欄) |
+| 7400sCCP8 訂正表と差し替え用紙 | [`7400sCCP8_errata.json`](7400sCCP8_errata.json) | 2026-12-20 発行分の[訂正表](7400sCCP8_errata/index.md)・[回路図の対応表](7400sCCP8_errata/wiring.md)・用紙 16 枚。[組み方](#訂正表と差し替え用紙) |
 | J1 割当（版 A） | [`j1_proposal.json`](j1_proposal.json) | 本体・カードの向き、端子順、予約用途と信号別の結線先。3 章に PANEL_OK 送受信の審査案（別案）、付録に版 A の回路図照合 |
 | 所有者の判断チェックリスト | [`owner_checklist.json`](owner_checklist.json) | 所有者が決めること、図だけで見る目視 DR の確認順、実物と測定で見る項目、年内の完了判定に残る項目。章は `owner_checklist/` の書き下ろし |
 | alu8 カード設計資料 | [`alu8.json`](alu8.json) | alu8 カードの DR 用。アーキテクチャの中の位置づけ、`DESIGN.md`、回路図、配線表、形式検証、出典 |
@@ -55,6 +56,13 @@ python -m scripts.wiring_checklist
 ```
 
 1 行目で印刷版を組む。2 行目は PyMuPDF を使い、新たに組んだ PDF のチェック欄と確認日を入力可能にする。記入時は別名で保存する。下部の罫線は手書き・PDF 注釈用。
+
+### 訂正表と差し替え用紙
+
+2026-12-20 の本冊（基準 `3d3dd3f` の J1 割当とカード 12 冊）と別冊の配線図集（基準 `44bcbf0`）を対象とする。元の版を保存したまま、リポジトリのルートで `python -m scripts.build_panel_errata` を実行する。通常の組版環境に加えて PyMuPDF が必要。出力は `.temp/panel-errata-20261220/` に置く。
+
+- `7400sCCP8_errata.pdf` の 1〜2 頁は索引。各行から用紙へ、用紙の下端から索引へ移動できる。3〜6 頁は A4 縦、7〜18 頁は A3 横で片面印刷する。
+- `7400sCCP8_revised.zip` には 16 頁を差し替えた本冊 13 冊を収める。版を変えたときは、掲載頁・図番号と訂正対象の文言を照合し直す。
 
 ## 構成ファイル `<名前>.json`
 

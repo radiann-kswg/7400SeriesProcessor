@@ -397,7 +397,8 @@ def find_chrome(given: str | None) -> str:
     raise HandoutError('Chrome か Edge が見つからない（--chrome で指定する）')
 
 
-def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, archive: bool = False) -> Path:
+def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, archive: bool = False,
+          *, prepare_print=None) -> Path:
     if shutil.which('pandoc') is None:
         raise HandoutError('pandoc が見つからない')
     conf = json.loads(read_text(repo_path(f'docs/handouts/{name}.json')))
@@ -473,6 +474,9 @@ def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, 
     doc = (f'<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>{html.escape(conf["title"])}</title>'
            f'<style>{css.replace("__HEADER__", header)}</style></head><body>{cover}'
            f'<section class="toc"{toc_id}><h1>目次</h1>{"".join(toc)}</section>{"".join(parts)}</body></html>')
+    # 差し替え版では組版用のコピーだけに訂正を適用する。
+    if prepare_print is not None:
+        doc = prepare_print(doc)
     page = work / f'{name}.html'
     page.write_text(doc, encoding='utf-8')
 

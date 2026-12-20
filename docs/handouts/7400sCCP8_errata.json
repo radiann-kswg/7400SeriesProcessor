@@ -1,0 +1,16 @@
+{
+  "title": "7400sCCP8　訂正表・回路図差し替え表",
+  "subtitle": "版 A　2026-12-20 発行分",
+  "chapters": [
+    {
+      "num": "01",
+      "md": "docs/handouts/7400sCCP8_errata/index.md",
+      "source_label": "版 A　｜　2026-12-20　｜　本文・表紙　4 枚"
+    },
+    {
+      "num": "02",
+      "md": "docs/handouts/7400sCCP8_errata/wiring.md",
+      "source_label": "版 A　｜　2026-12-20　｜　回路図　12 枚"
+    }
+  ]
+}
