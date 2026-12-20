@@ -47,6 +47,7 @@
 | `panel_ok_review.png` | 審査案（未採用）。PANEL_OK を 30 本目の線にする場合の境界（pmem J1.75、本体 J10.75 と J12.61 を同一ネット、loader_port J1.61、J12 は 30 信号）、仮記号 T・S・G・F と 74x174 による許可の経路、許可を失ってから書込み要求が止まるまでの時間（292・489・85・106 ns の試算）、断線直後の書込みの危険、確かめたことと採用前の条件 | `docs/design/PANEL_OK.md` |
 | `rev_a_dr.png` | 版 A の図面照合（所有者の目視 DR の下準備）。94 項目（整合 80・不一致 0・実測と現物待ち 13・図だけでは未確認 1）のカードごとの内訳、所有者の確認順 ①〜④、生成器と ERC の結果 | `work-in-progress/2026-12-20_rev_a_dr.md`、`docs/design/J1.md` |
 | `wiring_guide.png` | 別冊の配線図集（版 A、全 15 図）の読み方。DIP の上面の並び・● は接続・点のない交差は通過・× は未接続・同じ名前はつながる、`U1.15` の読み方、最初の 1 本（01 pc の `CARRY` と分かれる `CK_I`）、カードをまたぐ `ACK`（ctrl → 本体 → acc）と`OSTB8_n`（io → reg8_574。受け側の名前は `CLK`）、15 図の並びとまずたどる信号 | `hw/wiring/README.md`、各カードの `WIRING.md` |
+| `errata_rev_a.png` | 2026-12-20 発行分の訂正と差し替え。PANEL_OK は版 A では未採用（J12 は 29 信号、J10.75 と J12.61 はそれぞれ NC）、冊子ごとの扱い（本冊は訂正表と用紙、配線図集は原版のまま、配線チェックリストは表紙を直接修正）、本文・表紙の訂正 4 枚、回路図の差し替え 12 枚（外す頁と入れる図） | `docs/handouts/7400sCCP8_errata/` |
 | `io8_select.png` | 8 番の入出力基板 io（カード定義 draft）。本体側の PM-B・ctrl・ACC と J1（拡張ポート 60 極）、U1 SN74F138N（PSEL-I）・U2 SN74ALS138AN（PSEL-O）による読出し・書込みの選択、U3 SN74ALS244CN のスイッチ入力（SW1〜8）、J3 に挿す reg8_574 の出力保持と黄 LED・観測用の J4、SW9 による出力の許可、IEN8_n・OSTB8_n の時刻 | `hw/cards/io/card.json`、`hw/cards/io/DESIGN.md` 2〜6 章、`docs/design/IO8.md` 1〜3 章 |
 | `io_j1.png` | io カードの接続口 J1・J2（拡張ポート 60 極、2 × 30）の番号順の並び。奇数番に信号 25 本と +5 V 5 本、偶数番は全部 GND（28〜44 の 9 本は測定帰路の `GND*`）。J3（reg8_574 用 20 極）・J4（観測用 16 極）の要点 | `hw/system.json` の `ports.expansion`、`hw/cards/io/card.json`、`hw/cards/io/WIRING.md` |
 | `mb_j1_map.png` | 本体の接続口 J1〜J13（版 A、D49 で採用・目視 DR 前）。相手のカード、極数と内訳（信号・5 V・GND・NC）、電流の試算、同じ極数で取り違えやすい組、番号の向き、採用の前に見る点 | `docs/design/J1.md`、`docs/design/J1_PINS.md` |
@@ -122,6 +123,8 @@
 次の 3 枚は 2026-12-20 に、同日の夜間作業の記録（`docs/design/PANEL_OK.md`・`work-in-progress/2026-12-20_rev_a_dr.md`、基準 `4d35911`）から書き出した。`panel_ok_review.png` は新規で、札は「審査案（未採用）」。版 A（J10.75 と J12.61 は独立 NC）は変えていない。`rev_a_dr.png` は新規で、札は「所有者の確認前」。所有者の確認欄の代わりにはならない。`loader_states.png` は PANEL_OK の合成の箱を「2 入力 NOR」から「送信ゲート（審査中）」に、脚注を「版 A は 29 本＋電源」に直した（配置と高さは変えていない）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「換装計画・ローダの状態（設計案）」に PanelOk、頁「基板の構成と io・ローダ」に RevADr を置いた（版 1797719735-4d71）。
 
 `wiring_guide.png` は 2026-12-20 に、同日の別冊の配線図集（`hw/wiring/README.md`、基準 `eac79c4`）から書き出した。端子と信号名は各カードの `WIRING.md` と照合した。配線図集の PDF とチェックリストは図番号と頁番号をそろえているので、この図は別冊には綴じず、`hw/wiring/README.md` から開く。キャンバス「7400sCCP8 アーキテクチャ図」の頁「基板の構成と io・ローダ」に WiringGuide を置いた（版 1797725908-faaf）。
+
+`errata_rev_a.png` は 2026-12-20 に、同日の訂正表と差し替え表（`docs/handouts/7400sCCP8_errata/`、基準 `4aa7d0e`）から書き出した。訂正表の PDF は頁番号と差し込み先を印刷頁で照合するので、この図は綴じない。同時に `pmem_j1.png` の 75 番の説明を「PANEL_OK の生成回路を足すまで開放」から「版 A では NC。PANEL_OK は未採用」に直した（訂正表の pmem p. 12 と同じ扱い。配置と高さは変えていない）。キャンバスの頁「基板の構成と io・ローダ」に Errata を置き、頁「pmem カード」の PmemJ1 を直した（版 1797728093-211b）。
 
 ## 図の約束（2026-12-11 から）
 
