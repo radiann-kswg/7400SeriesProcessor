@@ -6,6 +6,8 @@
 
 [換装計画と試験順序](design/EXCHANGE.md)から、[8 の手動ローダ](design/LOADER.md)、[8 番の入出力基板](design/IO8.md)、[16 の継承先と追加カード](design/INHERIT16.md)をたどれる。8 番は下記のカード定義まで進んだ。ローダと 16 は設計案。ローダへ許可線を 1 本足す案は [PANEL_OK の審査案](design/PANEL_OK.md)（未採用）。
 
+IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/wiring/README.md)を開く。全 15 図の確認結果は、同じページ番号の[配線チェックリスト](handouts/README.md#配線チェックリストの記入欄)に記録できる。
+
 ## 両機の現在地
 
 | 調べたいこと | 7400sCCP8 | 7400sCCP16 |

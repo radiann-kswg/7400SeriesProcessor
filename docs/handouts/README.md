@@ -9,6 +9,8 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | 資料 | 構成ファイル | 内容 |
 |---|---|---|
 | 7400sCCP8 設計資料 | [`7400sCCP8_design.json`](7400sCCP8_design.json) | 要件・アーキテクチャ・システム設計。`README.md`・`REQUIREMENTS.md`・`ARCHITECTURE.md`・`SYSTEM.md`・`DESIGN_DOCS.md`、付録にシステム階層の生成物と閲覧用の図面の一覧 |
+| 7400sCCP8 配線図集（別冊） | [`7400sCCP8_wiring.json`](7400sCCP8_wiring.json) | [IC 間の配線と本体の接続](../../hw/wiring/README.md)を 1 図 1 頁で収録。HTML 版の信号例と解説も兼ねる |
+| 7400sCCP8 配線チェックリスト（別冊） | [`7400sCCP8_checklist.json`](7400sCCP8_checklist.json) | 配線図集と同じ 3〜17 頁に、設計書の確認 94 項目と出力レジスタの補足 4 項目を掲載。[組み方](#配線チェックリストの記入欄) |
 | J1 割当（版 A） | [`j1_proposal.json`](j1_proposal.json) | 本体・カードの向き、端子順、予約用途と信号別の結線先。3 章に PANEL_OK 送受信の審査案（別案）、付録に版 A の回路図照合 |
 | 所有者の判断チェックリスト | [`owner_checklist.json`](owner_checklist.json) | 所有者が決めること、図だけで見る目視 DR の確認順、実物と測定で見る項目、年内の完了判定に残る項目。章は `owner_checklist/` の書き下ろし |
 | alu8 カード設計資料 | [`alu8.json`](alu8.json) | alu8 カードの DR 用。アーキテクチャの中の位置づけ、`DESIGN.md`、回路図、配線表、形式検証、出典 |
@@ -42,6 +44,17 @@ python scripts/build_handout.py pc --out .private/docs-PDF --archive  # pc.pdf �
 - 要るもの: [pandoc](https://pandoc.org/)、Chrome か Edge（ヘッドレスで PDF を書き出す）。Python は標準ライブラリだけ。
 - 出力は `.temp/handouts/`（Git 管理外）。PDF はコミットしない。
 - DR が済んだ版（カードの `status` が `reviewed` になったとき）だけ、ユーザーの指示で GitHub Releases に添付する。
+
+### 配線チェックリストの記入欄
+
+版 A の `wiring_checklist` は、配線図集の順に各カードの `DESIGN.md` 8 章を取り込む。確認の区分は[図面照合記録](../../work-in-progress/2026-12-20_rev_a_dr.md)、出力レジスタは[補足](7400sCCP8_checklist/reg8_574.md)による。項目の順・数を変えたときは図面照合も更新する。
+
+```powershell
+python scripts/build_handout.py 7400sCCP8_checklist --out .private/docs-PDF --archive
+python -m scripts.wiring_checklist
+```
+
+1 行目で印刷版を組む。2 行目は PyMuPDF を使い、新たに組んだ PDF のチェック欄と確認日を入力可能にする。記入時は別名で保存する。下部の罫線は手書き・PDF 注釈用。
 
 ## 構成ファイル `<名前>.json`
 

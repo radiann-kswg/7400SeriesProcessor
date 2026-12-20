@@ -406,8 +406,18 @@ def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, 
     lua = work / 'unlink.lua'
     lua.write_text('function Link(el) return el.content end\n', encoding='utf-8')
 
-    chapters = []
-    for i, ch in enumerate(conf['chapters']):
+    chapters, css, toc_id = [], CSS, ''
+    if 'wiring_checklist' in conf:
+        if __package__:
+            from . import wiring_checklist
+        else:
+            import wiring_checklist
+        chapters = wiring_checklist.chapters(conf['wiring_checklist'], repo_path, expand_include)
+        css += wiring_checklist.CSS
+        toc_id = ' id="contents"'
+    elif not conf.get('chapters'):
+        raise HandoutError('章の指定が無い')
+    for i, ch in enumerate(conf.get('chapters', [])):
         kinds = [k for k in ('md', 'schematic', 'code') if k in ch]
         if len(kinds) != 1:
             raise HandoutError(f'章 {ch.get("num")}: md・schematic・code のどれか 1 つを指定する')
@@ -461,8 +471,8 @@ def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, 
              + (f'<p class="cover-note">{html.escape(conf["note"])}</p>' if conf.get('note') else '') + '</section>')
     header = f'{conf["title"]}（{date}）'.replace('"', '\\"')
     doc = (f'<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>{html.escape(conf["title"])}</title>'
-           f'<style>{CSS.replace("__HEADER__", header)}</style></head><body>{cover}'
-           f'<section class="toc"><h1>目次</h1>{"".join(toc)}</section>{"".join(parts)}</body></html>')
+           f'<style>{css.replace("__HEADER__", header)}</style></head><body>{cover}'
+           f'<section class="toc"{toc_id}><h1>目次</h1>{"".join(toc)}</section>{"".join(parts)}</body></html>')
     page = work / f'{name}.html'
     page.write_text(doc, encoding='utf-8')
 

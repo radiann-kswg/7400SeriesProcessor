@@ -1,0 +1,129 @@
+{
+  "title": "7400sCCP8 配線図集",
+  "subtitle": "版 A　｜　IC の端子から信号をたどる　　全 15 図",
+  "status": "詳細設計中（draft）　実装前の配線照合用",
+  "contents": "01–07　演算・レジスタ・データ経路　　08–10　制御・記憶　　11–15　本体・入出力・操作部",
+  "note": "最初は 01 の CARRY を追ってください。線の途中の点は接続、点のない交差は通過、× は未接続です。IC は上面から見た DIP 配列です。各図の U 番号はそのカード内だけで使います。電源と一部の外部配線は同じ信号名でつながります。カード間は 11 の本体配線で確認してください。",
+  "chapters": [
+    {
+      "num": "01",
+      "title": "プログラムカウンタ",
+      "schematic": "hw/wiring/pc/svg/pc.svg",
+      "source_label": "7400sCCP8   /   pc   /   REV A",
+      "note": "U1 の RCO から CARRY をたどると U2 の ENT に入る。U3 から上下のカウンタへ分かれる CK_I と見比べる。",
+      "example": "CARRY"
+    },
+    {
+      "num": "02",
+      "title": "演算器と桁上げ",
+      "schematic": "hw/wiring/alu8/svg/alu8.svg",
+      "source_label": "7400sCCP8   /   alu8   /   REV A",
+      "note": "下位 U1 の P_n・G_n が先読み回路 U3 に入り、CNH_n が上位 U2 へ戻る。IR8〜11 は両段で共有する。",
+      "example": "CNH_n"
+    },
+    {
+      "num": "03",
+      "title": "A レジスタと表示",
+      "schematic": "hw/wiring/acc/svg/acc.svg",
+      "source_label": "7400sCCP8   /   acc   /   REV A",
+      "note": "U1 の A0 からコネクタと表示用 U2 への分岐を追い、K0_n と D1、集合抵抗 RN1 を見比べる。",
+      "example": "A0"
+    },
+    {
+      "num": "04",
+      "title": "即値と RAM の選択",
+      "schematic": "hw/wiring/bsel/svg/bsel.svg",
+      "source_label": "7400sCCP8   /   bsel   /   REV A",
+      "note": "IR12 は U1 と U2 に共通。選ばれた B0〜7 は本体側と表示用 U3 に分かれる。",
+      "example": "B0"
+    },
+    {
+      "num": "05",
+      "title": "乗算器",
+      "schematic": "hw/wiring/mul/svg/mul.svg",
+      "source_label": "7400sCCP8   /   mul   /   REV A",
+      "note": "A0〜3 と B0〜3 は両方の IC に入る。積の下位は U2、上位は U1。RN1 は各出力を引き上げる。",
+      "example": "A0"
+    },
+    {
+      "num": "06",
+      "title": "データ RAM",
+      "schematic": "hw/wiring/ram/svg/ram.svg",
+      "source_label": "7400sCCP8   /   ram   /   REV A",
+      "note": "IR0〜3 と WR_n が 2 個の RAM に分かれる。RQ0_n から集合抵抗 RN1 と U3 をたどり、DO0 まで見る。",
+      "example": "RQ0_n"
+    },
+    {
+      "num": "07",
+      "title": "結果の選択とゼロ検出",
+      "schematic": "hw/wiring/rsel/svg/rsel.svg",
+      "source_label": "7400sCCP8   /   rsel   /   REV A",
+      "note": "R0〜7 は U1・U2 の選択出力から比較器 U3、表示用 U4、コネクタへ。分岐の点は同じ信号の接続。",
+      "example": "R0"
+    },
+    {
+      "num": "08",
+      "title": "命令デコードと制御",
+      "schematic": "hw/wiring/ctrl/svg/ctrl.svg",
+      "source_label": "7400sCCP8   /   ctrl   /   REV A",
+      "note": "左上の U1 から Y0_n〜Y15_n を追う。U9 の ACK は U13 へも入る。本体へ出る J1 は同名ラベルで照合する。",
+      "example": "ACK"
+    },
+    {
+      "num": "09",
+      "title": "クロックと停止保持",
+      "schematic": "hw/wiring/clk/svg/clk.svg",
+      "source_label": "7400sCCP8   /   clk   /   REV A",
+      "note": "発振・分周は上段、停止と位相の保持は右側。U3 から CK4 の分岐を追う。J1 は同名ラベルで照合する。",
+      "example": "CK4"
+    },
+    {
+      "num": "10",
+      "title": "プログラムメモリと書込保護",
+      "schematic": "hw/wiring/pmem/svg/pmem.svg",
+      "source_label": "7400sCCP8   /   pmem   /   REV A",
+      "note": "中央の U8・U9 から右へ PD と IR、下段は書込保護。WE_n は両 SRAM に分かれる。J1 は同名ラベルで照合する。",
+      "example": "WE_n"
+    },
+    {
+      "num": "11",
+      "title": "本体のカード間配線",
+      "schematic": "hw/wiring/main/svg/main.svg",
+      "source_label": "7400sCCP8   /   main   /   REV A",
+      "note": "左右は別の表。横線を 1 本ずつ読み、J 番号とピン番号の組を追う。例として ACK は J7.37 と J4.3 を結ぶ。J10.75 と J12.61 は独立 NC。",
+      "example": "ACK"
+    },
+    {
+      "num": "12",
+      "title": "入出力ポート 8",
+      "schematic": "hw/wiring/io/svg/io.svg",
+      "source_label": "7400sCCP8   /   io   /   REV A",
+      "note": "左の J1・J2 は同番で通過し、右の回路とは同名ラベルでつながる。J3 は出力レジスタ用、J4 は表示の取出し用。",
+      "example": "OSTB8_n"
+    },
+    {
+      "num": "13",
+      "title": "出力レジスタ",
+      "schematic": "hw/wiring/reg8_574/svg/reg8_574.svg",
+      "source_label": "7400sCCP8   /   reg8_574   /   REV A",
+      "note": "io の J3 に J1 を同番で直挿しする。左の CLK は io 側の OSTB8_n、D0〜7 は A0〜7 に対応する。",
+      "example": "CLK"
+    },
+    {
+      "num": "14",
+      "title": "ローダの接続口",
+      "schematic": "hw/wiring/loader_port/svg/loader_port.svg",
+      "source_label": "7400sCCP8   /   loader_port   /   REV A",
+      "note": "本体 J12 と J1 が同番。LOE_n、PWE_n、LBUF_n を区別する。61 番は未接続。X1 は内部を示す仮想端子。",
+      "example": "PWE_n"
+    },
+    {
+      "num": "15",
+      "title": "操作部の接続口",
+      "schematic": "hw/wiring/panel_port/svg/panel_port.svg",
+      "source_label": "7400sCCP8   /   panel_port   /   REV A",
+      "note": "本体 J13 と J1 が同番。STEP_SW・RESET_SW・FREQ を仮想端子 X1 までたどる。RUN_SW はローダ側を通る。",
+      "example": "STEP_SW"
+    }
+  ]
+}
