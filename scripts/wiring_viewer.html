@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7400sCCP8　配線図集</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#f1f4f7; color:#182a3b; font:14px/1.6 "Yu Gothic UI",Meiryo,sans-serif }
+header,nav,.tools { display:flex; align-items:center; gap:9px; flex-wrap:wrap }
+header { background:#142638; color:white; padding:13px 20px }
+header b { font:700 20px Consolas,monospace; letter-spacing:.04em }
+header span { color:#b6cde0; margin-right:auto }
+button,input,select { font:inherit; background:white; border:1px solid #bdcbd7; border-radius:6px; color:#17314a; padding:5px 11px; max-width:100% }
+button,select { cursor:pointer; min-height:36px }
+button:hover { background:#e7f3ff; border-color:#467bb0 }
+button:active { transform:scale(.97) }
+:focus-visible { outline:3px solid #ef9721; outline-offset:2px }
+main { display:grid; grid-template-columns:minmax(0,1fr) 304px; height:calc(100dvh - 64px) }
+article { display:flex; flex-direction:column; padding:16px; min-height:0; gap:12px }
+.tools { margin-left:auto }
+h1 { font-size:18px; margin:0 }
+#canvas { flex:1; background:white; border:1px solid #cad6e0; border-radius:8px; overflow:hidden; touch-action:none; cursor:grab; min-height:240px }
+#canvas svg { display:block; width:100%; height:100% }
+[data-net] { cursor:crosshair }
+.focus [data-net] { stroke:#73928c; opacity:.52 }
+.focus [data-net].hot, [data-net]:hover { stroke:#064eee; stroke-width:3.5px; vector-effect:non-scaling-stroke; opacity:1 }
+.focus .hotText { stroke:#003db8; stroke-width:.22; stroke-opacity:1 }
+.focus circle { fill:#145b42 }
+aside { border-left:1px solid #ccd6e0; background:#fff; padding:16px; overflow:auto }
+aside input,aside select { width:100%; margin:4px 0 }
+h2 { color:#50637a; font-size:13px; margin:18px 0 5px }
+#name { font:bold 21px Consolas,monospace; color:#064eee }
+#pins button { width:100%; border:0; border-bottom:1px solid #e7edf3; text-align:left; display:grid; grid-template-columns:62px 64px auto; padding:7px 0; overflow-wrap:anywhere; font:14px/1.5 Consolas,monospace }
+#pins b { color:#074985; text-decoration:underline; text-underline-offset:3px }
+small { color:#4b6278; font:12px/1.7 "Yu Gothic UI",sans-serif }
+#next button { width:100%; text-align:left; margin-bottom:6px; color:#074985 }
+#hint { color:#43576b }
+#example { color:#134ebd; font-weight:bold }
+@media(max-width:850px){main{grid-template-columns:1fr;height:auto}article{min-height:65dvh}.tools{margin-left:0}header select{width:100%}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+<header><b>7400sCCP8</b> 配線図集 <span>REV A　/　draft</span><select aria-label="カード" id="card"></select></header>
+<main>
+<article>
+<nav><h1 id="title"></h1><div class="tools">
+<button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="拡大">＋</button>
+<button id="fit">選択線に寄る</button><button id="reset">全体</button><button id="clear">強調を解除</button></div></nav>
+<div id="canvas" tabindex="0" aria-label="KiCad 配線図。線をクリックして選択。矢印キーで移動。"></div>
+<div id="hint"></div>
+<small>線をクリックして選択　/　ホイールで拡大・縮小　/　ドラッグで移動　　● 分岐　　点のない交差は通過　　× 未接続</small>
+</article>
+<aside>
+<label>信号・端子・型番で検索<input type="search" id="search" placeholder="例　CARRY　U1.15　161"></label>
+<select id="net" aria-label="信号"></select>
+<button id="example"></button>
+<h2>選択中の信号</h2><div id="name" aria-live="polite"></div>
+<small>端子を選ぶと、その周辺を拡大します。</small>
+<div id="pins"></div>
+<div id="next"></div>
+<small>同じ図の同名ラベルは接続。カード間の移動は実際の対向ピンに従います。電源・GND は対向先ごとに最初の端子を表示します。</small>
+</aside>
+</main>
+<script>
+"use strict";
+const sheets = /*SHEETS*/;
+const $ = id => document.getElementById(id);
+const canvas=$("canvas"), card=$("card"), net=$("net"), query=$("search");
+let page, svg, extent, box, selected, drag, wires;
+function el(tag, text, parent) {
+  const node=document.createElement(tag); node.textContent=text; parent.append(node); return node;
+}
+function view(rect){
+  box=rect; svg.setAttribute("viewBox",rect.join(" "));
+}
+function match(){
+  const term=query.value.toUpperCase().trim();
+  const keys=Object.keys(page.pins).filter(k=>[k,...page.pins[k].flat()].some(t=>String(t).toUpperCase().includes(term)));
+  net.replaceChildren();
+  for(const key of keys.sort((a,b)=>a.localeCompare(b,"en",{numeric:true}))) net.add(new Option(key,key));
+  if(!keys.length)net.add(new Option("該当なし",""));
+  const exact=keys.find(k=>k.toUpperCase()===term||page.pins[k].some(([pin])=>pin===term));
+  net.value=exact||(keys.includes(selected)?selected:keys[0])||"";
+}
+function choose(n){
+  if(n && !Array.from(net.options).some(o=>o.value===n)){query.value="";match()}
+  selected=n; net.value=n;
+  svg.classList.toggle("focus",!!n);
+  for(const line of wires)line.classList.toggle("hot",line.dataset.net===n);
+  for(const desc of svg.querySelectorAll(".stroked-text > desc"))desc.parentNode.classList.toggle("hotText",!!n && desc.textContent===n);
+  $("name").textContent=n||"—"; $("fit").disabled=!n;
+  $("pins").replaceChildren();$("next").replaceChildren();
+  for(const [pin,func,type] of page.pins[n]||[]){
+    const row=el("button","",$("pins"));
+    row.onclick=()=>{
+      const [x,y]=page.points[pin];
+      view([x-35,y-21,70,42]);
+      canvas.scrollIntoView({block:"nearest"});
+    };
+    el("b",pin,row);el("span",func,row);el("small",type||"",row);
+  }
+  const links=page.links[n]||[];
+  if(links.length)el("h2","接続先を開く",$("next"));
+  for(const [target,key,ref] of links){
+    const b=el("button",target+"  ·  "+ref+"  "+key+"  →",$("next"));
+    b.onclick=()=>openCard(target,key);
+  }
+}
+function openCard(key,n){
+  page=sheets[key];card.value=key;query.value="";selected="";
+  $("title").textContent=page.title;$("hint").textContent=page.note;
+  $("example").textContent="例を見る　"+page.example;
+  canvas.innerHTML=page.svg;svg=canvas.querySelector("svg");
+  wires=Array.from(svg.querySelectorAll("[data-net]"));
+  const b=svg.getBBox();extent=[b.x-6,b.y-6,b.width+12,b.height+12];
+  view(extent);match();choose(n||page.example);
+  if(n)focusNet();
+}
+function focusNet(){
+  if(!selected)return;
+  const bounds=wires.filter(w=>w.dataset.net===selected).map(w=>w.getBBox());
+  const x=Math.min(...bounds.map(r=>r.x)),y=Math.min(...bounds.map(r=>r.y));
+  const u=Math.max(...bounds.map(r=>r.x+r.width)),v=Math.max(...bounds.map(r=>r.y+r.height));
+  view([x-36,y-20,u-x+72,v-y+40]);
+  canvas.scrollIntoView({block:"nearest"});
+}
+function coords(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())}
+function zoom(f,p){
+  const [x,y,w,h]=box;
+  if(w*f<22||w*f>extent[2]*2)return;
+  p=p||{x:x+w/2,y:y+h/2};
+  view([p.x+(x-p.x)*f,p.y+(y-p.y)*f,w*f,h*f]);
+}
+canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.2:1/1.2,coords(e))};
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,box,scale:svg.getScreenCTM().a};
+};
+canvas.onpointermove=e=>{
+  if(!drag)return;
+  const [x,y,w,h]=drag.box;
+  view([x-(e.clientX-drag.x)/drag.scale,y-(e.clientY-drag.y)/drag.scale,w,h]);
+};
+canvas.onpointercancel=()=>drag=null;
+canvas.onpointerup=e=>{
+  if(drag && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4){
+    const p=coords(e);
+    let near,dist=6/svg.getScreenCTM().a;
+    for(const w of wires){
+      const r=w.getBBox();
+      const d=Math.hypot(Math.max(r.x-p.x,p.x-r.x-r.width,0),Math.max(r.y-p.y,p.y-r.y-r.height,0));
+      if(d<dist){dist=d;near=w.dataset.net}
+    }
+    if(near)choose(near);
+  }
+  drag=null;
+};
+canvas.onkeydown=e=>{
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(dir){e.preventDefault();view([box[0]+dir[0]*box[2]/8,box[1]+dir[1]*box[3]/8,box[2],box[3]])}
+  if(e.key==="Escape")view(extent);
+};
+$("minus").onclick=()=>zoom(1.35);$("plus").onclick=()=>zoom(1/1.35);
+$("reset").onclick=()=>view(extent);$("fit").onclick=focusNet;
+$("clear").onclick=()=>{query.value="";match();choose("")};
+$("example").onclick=()=>{query.value="";match();choose(page.example);focusNet()};
+for(const [key,item] of Object.entries(sheets))card.add(new Option(item.number+"　"+key+"　"+item.title,key));
+card.onchange=()=>openCard(card.value);
+query.oninput=()=>{match();choose(net.value)};
+query.onkeydown=e=>{if(e.key==="Enter")focusNet()};
+net.onchange=()=>{choose(net.value);focusNet()};
+openCard("pc");
+</script>
+</html>
