@@ -1,0 +1,79 @@
+"""別冊の配線は KiCad の線だけで IC 間を追えること。"""
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts import build_handout, wiring_checklist
+from scripts import gen_card as g
+from scripts.build_wiring_viewer import book, circuit
+
+
+class WiredSheets(unittest.TestCase):
+    def test_pc(self):
+        data = g.load_card("pc")
+        parts, _, warnings = g.check_card(data)
+        self.assertFalse(warnings)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = g.write_schematic("pc", data, parts, wiring=Path(tmp))
+            self.assertEqual(path.parent, Path(tmp))
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("(junction ", text)
+            _, nets = circuit(text)
+            self.assertEqual(len(nets["CARRY"]), 1)
+            self.assertEqual(len(nets["CK_I"]), 1)
+            self.assertEqual(text, (g.ROOT / "hw/wiring/pc/pc.kicad_sch").read_text(encoding="utf-8"))
+
+    def test_all_chips_connected_without_label_hops(self):
+        # 実物の DIP 配列から座標を逆算し、ラベルで短絡せずに線の端点だけを探索。
+        for f in g.CARDS.glob("*/card.json"):
+            card = f.parent.name
+            path = g.ROOT / "hw/wiring" / card / (card + ".kicad_sch")
+            with self.subTest(card=card):
+                text = path.read_text(encoding="utf-8")
+                _, groups = circuit(text)
+                pins = {}
+                for part in g.load_card(card)["components"]:
+                    if "kind" in part:
+                        continue
+                    ref = part["ref"]
+                    block = next(b for b in text.split("  (symbol (lib_id ")[1:]
+                                 if f'(property "Reference" "{ref}"' in b)
+                    x, y = map(float, re.search(r'\(at ([\d.]+) ([\d.]+) 0\)', block).groups())
+                    total = len(part["pins"])
+                    for pin, net in part["pins"].items():
+                        if net in {"NC", "GND", "VCC"}:
+                            continue
+                        i = int(pin)
+                        row = min(i-1, total-i)
+                        point = (round(x + (-15.24 if i <= total//2 else 15.24), 4),
+                                 round(y + (row-(total//2-1)/2)*2.54, 4))
+                        pins.setdefault(net, set()).add(point)
+                for net, points in pins.items():
+                    self.assertTrue(any(points <= group for group in groups[net]), (card, net))
+
+    def test_viewer_routes(self):
+        pages = book()
+        self.assertEqual(set(pages), {p.parent.name for p in g.CARDS.glob("*/card.json")})
+        # PC の右上から 2 本目。ピン番号を押したときにこの実線の端へ寄る。
+        self.assertEqual(pages["pc"]["points"]["U1.15"], (233.68, 53.34))
+        self.assertNotIn("J12.61", pages["main"]["points"])
+        self.assertIn(["reg8_574", "CLK", "J1.3"], pages["io"]["links"]["OSTB8_n"])
+        self.assertIn(["ctrl", "ACK", "J1.37"], pages["main"]["links"]["ACK"])
+        self.assertNotIn("PANEL_OK", pages["main"]["pins"])
+        self.assertNotIn("NC", pages["main"]["links"])
+
+    def test_review_sheets_match_the_wiring_book(self):
+        root = g.ROOT / "docs/handouts"
+        config = json.loads((root / "7400sCCP8_checklist.json").read_text(encoding="utf-8"))
+        diagrams = json.loads((root / "7400sCCP8_wiring.json").read_text(encoding="utf-8"))
+        pages = wiring_checklist.chapters(config["wiring_checklist"], build_handout.repo_path,
+                                          build_handout.expand_include)
+        counts = [7, 11, 6, 6, 9, 10, 5, 6, 7, 10, 3, 8, 4, 3, 3]
+        for page, diagram, size in zip(pages, diagrams["chapters"], counts, strict=True):
+            self.assertEqual(page[:2], (diagram["num"], diagram["title"]))
+            self.assertEqual(page[3].count('class="tick"'), size)
+        self.assertIn('class="later">向き', pages[7][3])
+        self.assertEqual(pages[11][3].count('class="later">実測'), 6)
+        self.assertEqual(pages[12][3].count(">補足</td>"), 4)

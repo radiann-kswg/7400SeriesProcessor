@@ -14,6 +14,7 @@
 | `parts_non74.json` | 74 シリーズ以外の部品（プログラム記憶・発振子・電源・高圧）の要件と候補の実型番。購入先は書かない |
 | `slots.json` | 役割（スロット）の定義。層（core / peripheral / panel）、必要数、機能上の候補型番 |
 | `cards/<card>/card.json` | カード（実装）の定義。使う IC、実型番、全ピンの接続ネット、カードコネクタの信号 |
+| [`wiring/`](wiring/README.md) | 別冊の配線図。通常版と同じ端子定義から `python scripts/gen_card.py --all --wired --svg` で生成する |
 | `cards/<card>/DESIGN.md` | カードの解説（なぜそうつなぐか、電気計算、検証、目視チェックリスト）。章立ては `docs/DESIGN_DOCS.md` |
 | `builds/<build>.json` | 構成。どのスロットにどのカードを挿すか |
 | `pinspec/<型番>.json` | 一次資料を目視照合したピン情報（Collection の pinspec と同じ書式）。R8 に従い、公開側の配線試験に必要な型番も置く |
