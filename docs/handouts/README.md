@@ -59,7 +59,7 @@ python -m scripts.wiring_checklist
 
 ### 訂正表と差し替え用紙
 
-![訂正と差し替えの見取り図（冊子ごとの扱い、本文・表紙の 4 枚、回路図の 12 枚）](../design/images/errata_rev_a.png)
+![訂正と差し替えの見取り図（冊子ごとの扱い、本文・表紙の 4 枚、回路図の 12 枚、統合版の本冊 15 冊）](../design/images/errata_rev_a.png)
 
 2026-12-20 の本冊（基準 `3d3dd3f` の J1 割当とカード 12 冊）と別冊の配線図集（基準 `44bcbf0`）を対象とする。元の版を保存したまま、リポジトリのルートで `python -m scripts.build_panel_errata` を実行する。通常の組版環境に加えて PyMuPDF が必要。出力は `.temp/panel-errata-20261220/` に置く。
 
