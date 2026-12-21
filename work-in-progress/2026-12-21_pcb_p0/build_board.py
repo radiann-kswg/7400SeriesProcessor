@@ -3,19 +3,29 @@
 使い方: python.exe build_board.py <card> <proto_dir>
   <proto_dir>/<card>/<card>.xml   kicad-cli sch export netlist --format kicadxml の出力
   出力: <proto_dir>/<card>/<card>.kicad_pcb（未配線）と <card>.dsn
-規格の仮置き（全カード共通の寸法は未確定。実部品で確認する）:
+規格の叩き台（Codex と未合意）:
   - J1 は 2.54 mm 2 列ピンヘッダ。基板の下辺に横置き、奇数番が下辺側。裏から挿す（パッドの並びは本体のソケットと同じ上面視）。
-  - M3 支柱穴は J1 の 1 番を原点に H1(-8.89,-1.27)・H2(最終奇数番 +6.35,-1.27)、上辺側 H3・H4 は同じ x で上辺から 4.0 mm。H1 だけ 1 番側へ 2.54 mm 外へずらして非対称（D14）。
+  - M3 支柱穴は J1 の 1 番を原点に H1(-7.62,-1.27)・H2(最終奇数番 +5.08,-1.27)、上辺側 H3・H4 は同じ x。H1 だけ 1 番側へ 2.54 mm 外へずらして非対称（D14）。
   - IC は全数ソケット（_Socket の外形）、1 番は左下にそろえる。
-  - LED は上位桁を左にして 1 列に並べ、acc は A0〜A7・「H で点灯」、rsel は R0〜R7・「0 点灯」を印刷する。
 """
 import sys, os, math
 import xml.etree.ElementTree as ET
 import pcbnew
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import silk_text
 
 FPLIB = r"C:\Program Files\KiCad\10.0\share\kicad\footprints"
 MM = pcbnew.FromMM
 ORG = (100.0, 100.0)  # 基板の左上（KiCad 座標、mm）
+LED_LABEL = {"acc": ("A", "H で点灯"), "bsel": ("B", "H で点灯"), "rsel": ("R", "0 点灯")}  # LED の桁名と点灯の向き（DESIGN.md の指定）
+IC_NAME_LANE = 3.2  # IC の行の下に取る型番の帯（0.4 + 文字 2.4 + 0.4 mm）
+TEST_LANE = 6.0  # mul の書体の試験パターンの帯（文字 4.0 + 札 1.0 + 余白）
+J1_GAP_EXTRA = {'ram': 2.0, 'bsel': 2.0, 'rsel': 2.0}  # 自動配線が J1 の手前で詰まったカードは、J1 の上の通り道を広げる（mm）
+NOTE_FONT = "dotg"  # LED の列の左の和文注記の書体（dotg = DotGothic16、denki = でんきチップ）。幅はどちらでも DotGothic16 の分を取る
+PCB_REV = "P2"  # 基板の版（シルクの版の行と製造データの名前）
+LABEL_MMPX = 0.20  # LED の信号名（DotGothic16）の 1 px の大きさ
+REV_MMPX = 0.15  # 版の行（DotGothic16）の 1 px の大きさ
+KEEPOUT_D = 8.0  # 支柱の穴のまわりの銅の禁止範囲の直径（mm）。M3 の座金 7 mm に 0.5 mm の余裕
 
 def fp_for(ref, libpart, pins):
     """型番・種別から Footprint を選ぶ（提案の対応表）。"""
@@ -145,6 +155,8 @@ def layout(board, fps, comps, card):
             items.append((ref, rot, x - l, -t, r - l, b - t))
             x += (r - l) + gap
         extra = 3.2 if (led_row_index is not None and ri >= led_row_index and row[0][0] in leds) else 0.0
+        if any(ref.startswith("U") for ref, _ in row):
+            extra += IC_NAME_LANE
         placed_rows.append((items, x - gap, max([it[5] for it in items] or [0]) + extra))
     # J1
     j1 = fps["J1"]; place(j1, 0, 0, 90)
@@ -154,14 +166,25 @@ def layout(board, fps, comps, card):
     hole_left, hole_right = 8.89, 6.35  # H1 だけ 2.54 mm 外へ（非対称）
     jwidth = span + hole_left + hole_right + 2 * 3.5
     W = max([pr[1] for pr in placed_rows] + [jwidth]) + 2 * 3.0
+    if leds and LED_LABEL.get(card):
+        # LED の列の左に和文の注記（DotGothic16、0.20 mm/px）が入る幅を取る
+        led_w = [pr[1] for pr in placed_rows if pr[0][0][0] in leds][0]
+        note_w = silk_text.width_px(LED_LABEL[card][1], "dotg") * 0.20
+        W = max(W, note_w + 2.6 + led_w + 3.0)
     W = math.ceil(W)
+    note_w = note_w if (leds and LED_LABEL.get(card)) else 0.0
     y = 3.0 + 4.5  # 上辺の支柱穴の帯
     for items, width, height in placed_rows:
         x0 = (W - width) / 2
+        if note_w and items[0][0] in leds:
+            x0 = max(x0, note_w + 2.6)  # 注記が左に入るだけ LED の列を右へ寄せる
         for ref, rot, dx, dy, w, h in items:
             place(fps[ref], ORG[0] + x0 + dx, ORG[1] + y + dy, rot)
         y += height + 2.0
-    jy = y + 1.27 + 1.0  # 偶数列
+    test_y = None
+    if card == "mul":
+        test_y = y; y += TEST_LANE
+    jy = y + 1.27 + 1.0 + J1_GAP_EXTRA.get(card, 0.0)  # 偶数列
     jy_odd = jy + pitch
     jx1 = (W - span) / 2 + (hole_left - hole_right) / 2
     place(j1, ORG[0] + jx1, ORG[1] + jy_odd, 90)
@@ -173,6 +196,16 @@ def layout(board, fps, comps, card):
         fp.SetReference(f"H{i}"); fp.SetValue("M3")
         fp.Reference().SetVisible(False); fp.Value().SetVisible(False)
         board.Add(fp); place(fp, ORG[0] + hx, ORG[1] + hy)
+        # 支柱の座面の下に銅を置かない（配線・ビア・ベタ禁止、直径 KEEPOUT_D）。座面の実寸は未確定
+        z = pcbnew.ZONE(board); z.SetIsRuleArea(True); z.SetLayerSet(pcbnew.LSET.AllCuMask())
+        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowZoneFills(True)
+        z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+        z.SetZoneName(f"H{i} seat")
+        o = z.Outline(); o.NewOutline()
+        for k in range(32):
+            a = 2 * math.pi * k / 32
+            o.Append(MM(ORG[0] + hx + KEEPOUT_D / 2 * math.cos(a)), MM(ORG[1] + hy + KEEPOUT_D / 2 * math.sin(a)))
+        board.Add(z)
     # 外形
     rect = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_RECT)
     rect.SetLayer(pcbnew.Edge_Cuts); rect.SetWidth(MM(0.1))
@@ -184,24 +217,66 @@ def layout(board, fps, comps, card):
         t.SetPosition(pcbnew.VECTOR2I(MM(ORG[0] + x), MM(ORG[1] + y)))
         t.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size))); t.SetTextThickness(MM(size * 0.15))
         t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT); board.Add(t)
-    text(f"7400sCCP8 {card.upper()}", holes[2][0] + 4.5, 2.6, 1.2)
-    text("J1 rev A / PCB P0 2026-12-21", holes[2][0] + 4.5, 4.6, 0.9)
-    text("1", jx1 - 0.6, jy_odd + 2.6, 1.0)
+    # 書体の使い分け（所有者決定 2026-12-21）: でんきチップは大きい英数字（カード名・IC の型番）だけ。
+    # 和文、LED の信号名、版の行は DotGothic16。部品番号と 1 番印は KiCad 標準
+    silk_text.add(board, f"7400sCCP8 {card.upper()}", ORG[0] + holes[2][0] + 4.5, ORG[1] + 0.9, 0.20)
+    rev = f"J1 rev A/PCB {PCB_REV} 2026-12-21"
+    rev_w = silk_text.width_px(rev, "dotg") * REV_MMPX
+    if rev_w > holes[3][0] - holes[2][0] - 9.0:
+        raise SystemExit(f"版の行が上の支柱の間に入らない: {rev_w:.1f} mm")
+    silk_text.add(board, rev, ORG[0] + holes[2][0] + 4.5, ORG[1] + 3.7, REV_MMPX, font="dotg")
+    print(f"rev line {rev_w:.1f} mm of {holes[3][0] - holes[2][0] - 9.0:.1f}")
+    # IC の型番（card.json の device 全文）をソケットのすぐ下にでんきチップで入れる（所有者決定 2026-12-21）。
+    # U 番号と 1 番・切り欠きは標準の表示を残す。0.20 mm/px が入らなければ 0.15 mm/px
+    for ref in sorted((r for r in fps if r.startswith("U")), key=lambda r: int(r[1:])):
+        l, t, r_, b = bbox(fps[ref])
+        name = comps[ref]["value"]
+        mmpx = 0.20 if silk_text.width_px(name) * 0.20 <= r_ - l else 0.15
+        if silk_text.width_px(name) * mmpx > r_ - l:
+            raise SystemExit(f"{ref} {name}: 型番がソケットの幅に入らない")
+        silk_text.add(board, name, (l + r_) / 2, b + 0.4, mmpx, align="center")
+        print(f"ic {ref} {name} {mmpx} mm/px")
+    if test_y is not None:
+        # 書体の試験パターン（U1）。左 3 つがでんきチップの英数字（DC）、右 3 つが DotGothic16 の和文と英数字（DG）。
+        # 札の数字は 1 px の大きさ（0.15・0.20・0.25 mm）。下端をそろえる
+        samples = [("denki", "74S08", "DC"), ("dotg", "点灯A8", "DG")]
+        sizes = (0.15, 0.20, 0.25)
+        tgap = 1.5
+        total = sum(silk_text.width_px(sx, f) * m for f, sx, _ in samples for m in sizes) + tgap * (len(samples) * len(sizes) - 1)
+        tx = (W - total) / 2
+        for f, sx, tag in samples:
+            for m in sizes:
+                w = silk_text.add(board, sx, ORG[0] + tx, ORG[1] + test_y + 4.0 - silk_text.rows(f) * m, m, font=f)
+                t = pcbnew.PCB_TEXT(board); t.SetText(f"{tag}{int(round(m * 100))}"); t.SetLayer(pcbnew.F_SilkS)
+                t.SetPosition(pcbnew.VECTOR2I(MM(ORG[0] + tx + w / 2), MM(ORG[1] + test_y + 4.0 + 0.4 + 0.5)))
+                t.SetTextSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0))); t.SetTextThickness(MM(0.15)); board.Add(t)
+                tx += w + tgap
+        if (W - total) / 2 < 1.5:
+            raise SystemExit(f"試験パターンが基板の幅に入らない: {total:.1f} mm")
+        print(f"test lane y {test_y:.2f} width {total:.2f} left {(W - total) / 2:.2f}")
+    # 1 番印は J1 の 1 番の左（外形線と支柱の禁止範囲の間）。表と裏の両方に置く
+    for layer in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+        t = pcbnew.PCB_TEXT(board); t.SetText("1"); t.SetLayer(layer)
+        t.SetPosition(pcbnew.VECTOR2I(MM(ORG[0] + jx1 - 2.6), MM(ORG[1] + jy_odd)))
+        t.SetTextSize(pcbnew.VECTOR2I(MM(1.2), MM(1.2))); t.SetTextThickness(MM(0.18))
+        if layer == pcbnew.B_SilkS: t.SetMirrored(True)
+        board.Add(t)
     # LED の桁名と点灯の向き（DESIGN.md の指定）
-    led_label = {"acc": ("A", "H で点灯"), "rsel": ("R", "0 点灯")}.get(card)
+    led_label = LED_LABEL.get(card)
     if leds and led_label:
         xs = []
         for r in leds:
             c = fps[r].GetPosition(); cx = pcbnew.ToMM(c.x) - ORG[0] + 1.27; cy = pcbnew.ToMM(c.y) - ORG[1]
-            t = pcbnew.PCB_TEXT(board); t.SetText(f"{led_label[0]}{int(r[1:]) - 1}"); t.SetLayer(pcbnew.F_SilkS)
-            t.SetPosition(pcbnew.VECTOR2I(MM(ORG[0] + cx), MM(ORG[1] + cy + 3.0)))
-            t.SetTextSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0))); t.SetTextThickness(MM(0.15)); board.Add(t)
+            # 信号名は DotGothic16。LED の外形の下端（中心から 2.25 mm）のすぐ下に置く
+            silk_text.add(board, f"{led_label[0]}{int(r[1:]) - 1}", ORG[0] + cx, ORG[1] + cy + 2.3, LABEL_MMPX, align="center", font="dotg")
             xs.append(cx)
         c = fps[leds[0]].GetPosition()
-        t = pcbnew.PCB_TEXT(board); t.SetText(led_label[1]); t.SetLayer(pcbnew.F_SilkS)
-        t.SetPosition(pcbnew.VECTOR2I(MM(min(xs) + ORG[0] - 3.5), c.y))
-        t.SetTextSize(pcbnew.VECTOR2I(MM(1.2), MM(1.2))); t.SetTextThickness(MM(0.18))
-        t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_RIGHT); board.Add(t)
+        # 和文の注記は NOTE_FONT の書体。0.20 mm/px が入らなければ下限の 0.15 mm/px
+        right = min(xs) - 3.3
+        npx = silk_text.width_px(led_label[1], NOTE_FONT)
+        mmpx = 0.20 if right - npx * 0.20 >= 1.5 else 0.15
+        silk_text.add(board, led_label[1], ORG[0] + right, pcbnew.ToMM(c.y) - silk_text.rows(NOTE_FONT) / 2 * mmpx, mmpx, align="right", font=NOTE_FONT)
+        print(f"note {led_label[1]} {mmpx} mm/px left {right - npx * mmpx:.2f}")
     return W, H
 
 def add_zones(board, W, H, gnd):

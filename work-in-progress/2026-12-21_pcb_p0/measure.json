@@ -1,0 +1,62 @@
+{
+ "alu8": {
+  "pads": 114,
+  "track_edge": "0.89",
+  "pad_edge": "2.77",
+  "seat": "4.45 mm（H2、COUT_n）",
+  "logo": [
+   5.87,
+   32.75
+  ]
+ },
+ "ram": {
+  "pads": 97,
+  "track_edge": "2.51",
+  "pad_edge": "3.36",
+  "seat": "4.35 mm（H4、DO0）",
+  "logo": [
+   79.37,
+   25.0
+  ]
+ },
+ "mul": {
+  "pads": 71,
+  "track_edge": "2.52",
+  "pad_edge": "3.36",
+  "seat": "4.90 mm（H3、VCC）",
+  "logo": [
+   3.12,
+   20.0
+  ]
+ },
+ "acc": {
+  "pads": 93,
+  "track_edge": "1.81",
+  "pad_edge": "2.65",
+  "seat": "4.20 mm（H2、A5）",
+  "logo": [
+   3.37,
+   20.25
+  ]
+ },
+ "bsel": {
+  "pads": 121,
+  "track_edge": "1.00",
+  "pad_edge": "2.65",
+  "seat": "4.36 mm（H4、B3）",
+  "logo": [
+   78.87,
+   29.25
+  ]
+ },
+ "rsel": {
+  "pads": 165,
+  "track_edge": "1.62",
+  "pad_edge": "2.70",
+  "seat": "4.20 mm（H3、F2）",
+  "logo": [
+   75.37,
+   24.25
+  ]
+ }
+}

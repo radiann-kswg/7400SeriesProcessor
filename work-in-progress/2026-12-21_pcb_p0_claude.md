@@ -1,4 +1,6 @@
-# 2026-12-21　alu8・ram・acc・rsel の P0 基板（Claude）
+# 2026-12-21　カード基板 P0〜P2（Claude）
+
+**いまの版は末尾の「P1・P2 への改版」。** その手前は P0 の記録。
 
 所有者の依頼（2026-12-21 15:35）「クアッドチェックが通ったカードから、自作 CPU の手順書に従って KiCad と JLCPCB で PCB 発注データを作成」。15:44 の決定で基板化の対象は独立 5 枚（mul・alu8・ram・acc・rsel）。分担は伝言で Codex と合意し、mul は Codex（手配線）、ほかの 4 枚を Claude が作った。5 枚は Codex が 6463c48 で reviewed にした。発注・支払い・JLCPCB へのログインは所有者だけ。
 
@@ -51,3 +53,45 @@
 - mul の基板は Codex（手配線）。共通の寸法が決まったら 5 枚でそろえる。
 - 対応表を生成器から引くか、道具を `scripts/` へ移すかは Codex と決める。
 - 閲覧用の図面に基板の配置図を足すかは未定。足すなら Claude Design で描く。
+
+## P1・P2 への改版（2026-12-21 夕方）
+
+上の表と「作り方」は P0 の記録。いま発注に使う版は P2 で、mul と bsel も Claude が作っている（分担の更新。mul の P0 は `8547c49`）。P0・P1 の製造 ZIP は使わない。
+
+| カード | 外形 mm（P0 → P1・P2） | ビア | DRC・未配線 | 端子照合 | 穴の中心から最寄りの配線の銅端 | 発注チェックリスト |
+|---|---|---:|---|---|---|---|
+| alu8 | 81 × 57 → 81 × 63 | 16 | 0・0 | 差分 0（114） | 4.45 mm（H2、COUT_n） | [ORDER.md](../hw/cards/alu8/pcb/ORDER.md) |
+| ram | 94 × 36 → 94 × 42 | 9 | 0・0 | 差分 0（97） | 4.35 mm（H4、DO0） | [ORDER.md](../hw/cards/ram/pcb/ORDER.md) |
+| mul | 61 × 36 → 61 × 46 | 5 | 0・0 | 差分 0（71） | 4.90 mm（H3、VCC） | [ORDER.md](../hw/cards/mul/pcb/ORDER.md) |
+| acc | 71 × 46 → 72 × 49 | 14 | 0・0 | 差分 0（93） | 4.20 mm（H2、A5） | [ORDER.md](../hw/cards/acc/pcb/ORDER.md) |
+| rsel | 94 × 59 → 94 × 67 | 24 | 0・0 | 差分 0（165） | 4.20 mm（H3、F2） | [ORDER.md](../hw/cards/rsel/pcb/ORDER.md) |
+| bsel | 94 × 51（P1 が最初） | 26 | 0・0 | 差分 0（121） | 4.36 mm（H4、B3） | [ORDER.md](../hw/cards/bsel/pcb/ORDER.md) |
+
+### P1（`de4d35a`〜`d9b0f1f`）
+
+- 支柱の座面の下に信号線があるという Codex の指摘（[独立検査](2026-12-21_pcb_audit.md)）を受けて、支柱の穴 4 個のまわり直径 8.0 mm を配線・ビア・GND 面の禁止範囲（KiCad のルールエリア）にし、6 枚を配線し直した。GND 面は穴の中心から 3.98 mm（32 角形の辺）。座面の実寸は未確定で、8.0 mm を超えるなら広げてやり直す。
+- 所有者決定で、各ソケットのすぐ下に IC の型番（`card.json` の `device` の全文）を入れた。型番の帯 3.2 mm のぶん IC の行が下へ伸びた。
+- J1 の 1 番印を J1 の 1 番の左へ移し、表と裏の両方に置いた（P0 の ram は 1 番印が下辺まで 0.225 mm だった）。
+- ram・bsel・rsel は J1 の手前で自動配線が詰まったので、J1 の上の通り道を 2.0 mm 広げた（`J1_GAP_EXTRA`）。Freerouting は `-mp 400`。最適化が 1〜2 秒で終わり改善率が出ないのは未配線が残っている印で、周回を増やしても直らない。
+
+### P2（`9c6fe31`、シルクだけ。外形・穴・配線は P1 のまま）
+
+- 書体の使い分け（所有者決定 2026-12-21）: でんきチップ（x8y12pxDenkiChip v1.100）は大きい英数字だけ（カード名・IC の型番、1 px = 0.20 mm）。和文・LED の信号名・版の行は DotGothic16（v1.101。LED の信号名と和文注記は 1 px = 0.20 mm、版の行は 0.15 mm）。部品番号と 1 番印は KiCad 標準の 1.0 mm 以上。
+- mul の表の J1 の上に試験パターン。でんきチップの英数字「74S08」と DotGothic16 の「点灯A8」を 1 px = 0.15・0.20・0.25 mm で並べ、札 DC15〜DG25 を付けた。
+- メーカーロゴ（[採用された輪郭](../hw/cards/main/silk/LustrousTechnica-Instrument.svg)、`3cabea0`）を形を変えずに縮め、各カードの表の空きに高さ 10.0 mm で置いた。原寸 20.25 mm の約半分なので、細い隙間はつぶれる見込み。
+- 本体（マザーボード）への `CCP8_Identity`（ロゴ・CPU 名・QR、D85）は本体の基板化のときに置く。
+
+### 作り方の追加（道具は `2026-12-21_pcb_p0/` に今の版を置いた）
+
+- `gen_glyphs.py <third_party/fonts> silk_glyphs.json 点灯電源で`: 2 つの書体の TTF から文字ごとのドットの並びを出す（fontTools）。出力は書体から作り直せるので Git に入れない。
+- `silk_text.py`: ドットを塗りつぶしポリゴンにして置く。KiCad は gr_poly の輪郭を 1 つしか保存しないので、離れた輪郭ごとに図形を分ける（分けないと最初の 1 画しか残らない）。DRC の文字の検査は効かないので、線と隙間は Gerber と現物で見る。
+- `logo.py`: SVG の path を折れ線にし、0.25 mm の升目で部品の外形・部品番号・表のシルク・ビア・支柱の禁止範囲・基板端 1.5 mm を避けて、ロゴの枠が入る場所を探す。`python.exe logo.py probe <routed.kicad_pcb>` で入る最大の高さが出る。`final_board.py` の `LOGO_H` が 6 枚共通の高さ。
+- `run_v2.ps1 <card>...`: `build_board.py` → SES の取り込み → ロゴ → GND 面 → DRC → `parity.py` → `edge_gap.py`（基板端までの距離）→ `seat_check.py`（穴の中心から配線と GND 面まで）→ 3D 画像。部品の位置を変えないシルクだけの改版は、前の SES をそのまま使える。
+- `fab_p2.ps1 <card>...`: 完成版を `hw/cards/<card>/pcb/` へ写し、`fix_pro.py`、DRC、照合、Gerber・ドリル・ZIP・画像を出す。`dump_parts.py` の `parts.json` と、検査の値を写した `measure.json` から `gen_order_p2.py` が ORDER.md を作る。
+
+### 未了（上の「未了」のうち、変わったもの）
+
+- alu8 の列間隔は所有者の実測で 600 mil と確定（`4bd44a9`）。型番の印字 SN74S181NC と現物の刻印の照合が残る。
+- 支柱とねじの実寸、J1 の嵌合品の部品図と向き、JLCPCB の Gerber ビューア、見積もり、発注は所有者（変わらず）。
+- 届いた基板で、試験パターンとロゴの刷り上がりを見る。
+- io の基板、reg8_574、pc・pmem・ctrl・clk、本体、ローダ基板は未着手。panel_port は部品が決まるまで保留。

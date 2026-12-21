@@ -1,7 +1,8 @@
-"""GND 面を両面に張り、DRC 規則を置いて保存する。python.exe final_board.py <in.kicad_pcb> <out.kicad_pcb>"""
+"""メーカーロゴを置き、GND 面を両面に張り、DRC 規則を置いて保存する。python.exe final_board.py <in.kicad_pcb> <out.kicad_pcb>"""
 import sys, os, shutil
 import pcbnew
 src, out = sys.argv[1:3]
+LOGO_H = 10.0  # ロゴの高さ（mm）。原寸 20.25 mm の約半分
 board = pcbnew.LoadBoard(src)
 ds = board.GetDesignSettings()
 ds.m_CopperEdgeClearance = pcbnew.FromMM(0.5)
@@ -12,6 +13,10 @@ for d in board.GetDrawings():
             d.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.0), pcbnew.FromMM(1.0)))
         if d.GetTextThickness() < pcbnew.FromMM(0.15):
             d.SetTextThickness(pcbnew.FromMM(0.15))
+# メーカーロゴを表のシルクの空きに置く（所有者の指定 2026-12-21。高さは 6 枚で同じにする）
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import logo
+logo.place(board, LOGO_H)
 bb = board.GetBoardEdgesBoundingBox()
 gnd = board.FindNet("GND")
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
@@ -23,7 +28,7 @@ for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     for x, y in ((bb.GetLeft(), bb.GetTop()), (bb.GetRight(), bb.GetTop()), (bb.GetRight(), bb.GetBottom()), (bb.GetLeft(), bb.GetBottom())):
         o.Append(x, y)
     board.Add(z)
-pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+pcbnew.ZONE_FILLER(board).Fill([z for z in board.Zones() if not z.GetIsRuleArea()])
 pcbnew.SaveBoard(out, board)
 here = os.path.dirname(os.path.abspath(__file__))
 shutil.copy(os.path.join(here, "card.kicad_dru"), out.replace(".kicad_pcb", ".kicad_dru"))
