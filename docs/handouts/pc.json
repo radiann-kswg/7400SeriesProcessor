@@ -2,7 +2,7 @@
   "title": "pc カード設計資料",
   "subtitle": "7400sCCP8　8 bit プログラムカウンタ",
   "cover_image": "docs/design/images/pc_context.png",
-  "status": "draft　四者の照合で 6 項目が確定。項目 7 は実測待ちで、判定も 1 件未記入",
+  "status": "draft　四者の照合で 6 項目が確定。項目 7 は保持を保証する回路と計算がそろうまで未了",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 桁上がりの検証",
   "note": "正本は hw/cards/pc/card.json と hw/system.json。J1 は版 A。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
