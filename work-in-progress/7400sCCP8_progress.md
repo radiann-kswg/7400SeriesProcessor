@@ -1,6 +1,6 @@
 # 7400sCCP8 の進捗
 
-2026-12-21　詳細設計中（Phase 2）。**12 月 23 日（水）は独立カードの試作可否を判断する目標日。発注承認は 0 枚。** [要件 D14・D20・D38・D44](../docs/REQUIREMENTS.md) と各 [card.json](../hw/cards/) を優先する。
+2026-12-21　詳細設計中（Phase 2）。**12 月 23 日（水）は独立カードの試作可否を判断する目標日。発注承認は 0 枚。** [要件 D14・D20・D38・D44・D86](../docs/REQUIREMENTS.md) と各 [card.json](../hw/cards/) を優先する。
 
 ## 図面から発注まで
 
@@ -8,8 +8,8 @@
 
 | 対象 | 済んだこと | 次の担当と確認 |
 |---|---|---|
-| [mul・alu8・ram・acc・rsel](2026-12-21_reviewed_five.md) | reviewed。旧版 P0 の [製造データ照合](2026-12-21_pcb_audit.md)で 540 端子、めっき穴 605・非めっき穴 20 を確認 | 支柱座面とシルクを P1 に改版済み（de4d35a〜60fdf88）。Codex が [型番と試験印字](2026-12-21_silkscreen.md)、穴・端子・外形・DRC と出力を再照合。旧 ZIP は発注に使わない |
-| [bsel・io](2026-12-21_reviewed_bsel_io.md) | 追加 2 枚が reviewed（9309bca）。io は後段なし、J3 は規定の 574、J4 は高インピーダンス観測 | bsel は P1（d9b0f1f）。io は製造版の照合待ち。Codex は bsel の J1、io の J1〜3 と型番表示を確認。実機 7 項目は組立時 |
+| [mul P3・alu8 / ram / acc / rsel / bsel P2](2026-12-21_pcb_p23_audit.md) | 6 枚で ERC・DRC・未配線・端子差分 0。661 端子、めっき穴 755、非めっき穴 24 と製造 60 ファイルを照合。型番 17 個とロゴが一致、試験文字なし | 全 24 穴で GND 面の距離が 4 mm に最大 0.019280 mm 不足。Claude が作業版を改め、Codex が再検査。P は見積もりの参考に限る |
+| [io](2026-12-21_reviewed_bsel_io.md) | 後段なし、J3 は規定の 574、J4 は高インピーダンス観測で reviewed | Claude が基板を設計。Codex は J1・J2 のラッチと支柱、J3 と reg8_574 の同番対応、SW1 の向きと表示を照合。実機の 1・4〜8 は組立時 |
 | [pc](2026-12-21_pc_review.md)・[pmem](2026-12-21_d50_delay.md) | 本人が現行図を確認。pc ⑦ は設計未了 | Codex が分岐と停止の同時発生で PCK↑ 後 11.4 ns ＋配線差の保持を保証する回路と計算をそろえ、四者で再審査。D50 は下記 |
 | [clk](2026-12-21_clk_review.md)・[ctrl](2026-12-21_ctrl_review.md) | 図面確認済み。制御式の 1,024 条件で不一致 0 | 非同期入力、停止・再開、各ストローブと書込み保護を接続先と再検証。JP1 は通電前に短絡片 1 個を確認 |
 | [reg8_574](2026-12-21_reg8_c1.md) | J3 直挿し、U1 脇の C1 と io C4 の併用で reviewed。両図各 42 端子一致 | Claude が io と合わせて設計。逆差し、支柱、C4 と足の干渉を発注前に、波形を実機で確認 |
@@ -28,7 +28,7 @@
 |---|---|
 | 12 月 21 日 [#7](https://github.com/radiann-kswg/7400SeriesProcessor/issues/7)・[#8](https://github.com/radiann-kswg/7400SeriesProcessor/issues/8) | 両方完了。#7 の 3 枚は版 A の目視を終了。現物確認を残す。#8 の共通残件は #9 で追う |
 | 12 月 22 日（火） [#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9) | Claude と Codex が J1 の向き、非対称な M3 穴と座面、こて先の空間、シルクを確認。Muse は同じ版・外形・数量で分割案と価格を比較。全点手はんだ、IC 全数ソケット |
-| 12 月 23 日（水） [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 裸基板の製造費と送料を第 1 弾の全回で通算し 45,000 円以内。部品費は別。対象ごとに ORDER.md・製造 ZIP・見積版を一致させ、分割と発注は所有者が判断。不足があれば対象を保留し再判定日を記録 |
+| 12 月 23 日（水） [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 裸基板の製造費と送料を第 1 弾の全回で通算し 45,000 円以内。部品費は別。[初回の正式版 v1.00](2026-12-21_pcb_version.md)でシルク・ORDER.md・製造 ZIP・見積版を照合し、分割と発注は所有者が判断。不足があれば対象を保留し再判定日を記録 |
 | 12 月 31 日 [#13](https://github.com/radiann-kswg/7400SeriesProcessor/issues/13)・#9 | 全体の回路、BOM、技術検証と未決事項を再判定。先行試作の成立だけで全体を完了にしない |
 | 2027 年 | 1 月の基板受取を目標に、[#11](https://github.com/radiann-kswg/7400SeriesProcessor/issues/11) で 3 月の組立・単体確認、[#12](https://github.com/radiann-kswg/7400SeriesProcessor/issues/12) で 4 月 3 日までの結合・デモを追う |
 
