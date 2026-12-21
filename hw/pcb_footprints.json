@@ -1,0 +1,39 @@
+{
+  "title": "7400sCCP8 基板の型番と外形の対応表（案 B の試作）",
+  "status": "draft",
+  "date": "2026-12-21",
+  "scope": "reviewed にしたカードのうち alu8・ram・acc・rsel の P0 基板で使った外形だけ。ほかのカードと未決の部品には当てはめない",
+  "rules": [
+    "IC は実型番（card.json の device）ごとに 1 行。同じ part でも外形や列間隔が違う個体があるので part では引かない",
+    "IC は全数 DIP ソケットの外形（D38）。外形名は KiCad 10 の標準ライブラリ",
+    "受動部品は種別・値と、足の間隔などの寸法の前提を並べる。前提と違う部品を使うなら行を分ける",
+    "J1 はカードの裏へ出す 2.54 mm 2 列ピンヘッダ。基板では 90 度回して奇数番を下辺側に置き、パッドの並びを本体のソケットの上面視とそろえる",
+    "confirmed は現物か部品図で寸法を確かめたもの。assumed は寸法を仮定したもの"
+  ],
+  "ic": [
+    {"device": "SN74S181NC", "footprint": "Package_DIP:DIP-24_W15.24mm_Socket", "state": "assumed", "note": "600 mil を想定。手持ちの現物で列間隔を確かめる"},
+    {"device": "SN74S182N", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN7489N", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74LS189AN", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74LS240N", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74ALS374AN", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74ALS240AN", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74ALS257AN", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74F257N", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74ALS521N", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74ALS760N", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"}
+  ],
+  "passive": [
+    {"kind": "C", "value": "0.1u", "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm", "state": "assumed", "note": "積層セラミック、足の間隔 5.0 mm"},
+    {"kind": "CP", "value": "47u/16V", "footprint": "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm", "state": "assumed", "note": "電解 Ø5 mm、足の間隔 2.0 mm"},
+    {"kind": "R", "value": "1k", "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal", "state": "assumed", "note": "1/4 W、横置き"},
+    {"kind": "RN", "value": "8 素子・共通端子 1 番（9 端子）", "footprint": "Resistor_THT:R_Array_SIP9", "state": "assumed", "note": "回路図で 1 番が VCC であることを確認（ram・acc・rsel）"},
+    {"kind": "LED", "value": "黄 Ø3 mm", "footprint": "LED_THT:LED_D3.0mm", "state": "assumed", "note": "1 番が陰極。回路図の LED 記号の 1 番（K）と一致"}
+  ],
+  "connector": [
+    {"ref": "J1", "pins": [22, 28, 40], "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x{n}_P2.54mm_Vertical", "rotation": 90, "state": "assumed", "note": "ヘッダの樹脂部をカード裏に置く。嵌合品の部品図と高さ約 11 mm は未確認"}
+  ],
+  "mounting": [
+    {"ref": "H1-H4", "footprint": "MountingHole:MountingHole_3.2mm_M3", "state": "assumed", "note": "J1 の 1 番を原点に H1 (-8.89, -1.27)、H2 (最後の奇数番 + 6.35, -1.27)、H3・H4 は同じ x で上辺から 4.0 mm。D14 の非対称は H1 を 2.54 mm 外へずらしたもの。実部品での確認待ち"}
+  ]
+}
