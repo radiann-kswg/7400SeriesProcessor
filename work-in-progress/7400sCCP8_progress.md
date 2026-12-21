@@ -1,6 +1,12 @@
 # 7400sCCP8 の進捗
 
-2026-12-21　詳細設計中（Phase 2）。**12 月 22 日（火）中に全基板の発注準備を進める。作業版 8 枚、正式版・発注承認とも 0 枚。** [要件 D14・D20・D38・D44・D86〜D90](../docs/REQUIREMENTS.md) と各 [card.json](../hw/cards/) を優先する。
+2026-12-22　詳細設計中（Phase 2）。**[夜間再検査](2026-12-22_night.md)で見積用 8 枚の製造データが一致。正式版・発注承認とも 0 枚。** [要件 D14・D20・D38・D44・D86〜D90](../docs/REQUIREMENTS.md) と各 [card.json](../hw/cards/) を優先する。
+
+## 22 日朝の引き渡し
+
+- [逆挿し対策](2026-12-22_d88.md)は 8 枚のコピーで手前の支柱だけを変更。2 本が先に入る場合は 49 通りで誤接触候補 0。子基板も対象。Claude が高さ・片側挿入・座金と印刷を確認する。
+- [ctrl の仮配線](2026-12-22_ctrl_paths.md)で残り 2 本を通した。保存版は未配線 2 本のまま。外周の遅延・帰路、pc ⑦ と D50 は未了。
+- [案 2 改の帯と給電](2026-12-22_main_link.md)を比較。左の 24 穴、26 信号と表示等の追加 3 信号の仮割当を共有。母板の分割採用、実装寸法と電源は未決。
 
 ## 図面から発注まで
 
@@ -27,7 +33,7 @@
 | 時期・Issue | 判定と作業 |
 |---|---|
 | 12 月 21 日 [#7](https://github.com/radiann-kswg/7400SeriesProcessor/issues/7)・[#8](https://github.com/radiann-kswg/7400SeriesProcessor/issues/8) | 両方完了。#7 の 3 枚は版 A の目視を終了。現物確認を残す。#8 の共通残件は #9 で追う |
-| 12 月 22 日（火）03:30 JST [#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | [発注前確認](2026-12-21_pcb_plan.md)を全対象で進める。Claude の改版と Codex の独立検査後、[正式版 v1.00](2026-12-21_pcb_version.md)でシルク・ORDER.md・製造 ZIP・見積版を照合。Muse は同一版・数量で分割案を比較。第 1 弾全回の製造費＋送料 45,000 円以内、部品別枠。旧 6 枚の概算は参考。所有者が分割・発注を判断 |
+| 12 月 22 日（火）[#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 15 図・8 作業版・4 仮基板を再検査。8 枚の ORDER A〜E は計 113 行未確認（共通項目の重複を含む）。Claude の改版と Codex の独立検査後、[正式版 v1.00](2026-12-21_pcb_version.md)でシルク・ORDER.md・製造 ZIP・見積版を照合。Muse は同一版・数量で分割案を比較。第 1 弾全回の製造費＋送料 45,000 円以内、部品別枠。所有者が分割・発注を判断 |
 | 12 月 23 日（水）03:30 JST [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 改版分と残件を再検査。未了は基板別の理由と担当、次の判定日を残す |
 | 12 月 31 日 [#13](https://github.com/radiann-kswg/7400SeriesProcessor/issues/13)・#9 | 全体の回路、BOM、技術検証と未決事項を再判定。先行試作の成立だけで全体を完了にしない |
 | 2027 年 | 1 月の基板受取を目標に、[#11](https://github.com/radiann-kswg/7400SeriesProcessor/issues/11) で 3 月の組立・単体確認、[#12](https://github.com/radiann-kswg/7400SeriesProcessor/issues/12) で 4 月 3 日までの結合・デモを追う |
