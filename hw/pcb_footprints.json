@@ -11,7 +11,7 @@
     "confirmed は現物か部品図で寸法を確かめたもの。assumed は寸法を仮定したもの"
   ],
   "ic": [
-    {"device": "SN74S181NC", "footprint": "Package_DIP:DIP-24_W15.24mm_Socket", "state": "assumed", "note": "600 mil を想定。手持ちの現物で列間隔を確かめる"},
+    {"device": "SN74S181NC", "footprint": "Package_DIP:DIP-24_W15.24mm_Socket", "state": "confirmed", "note": "600 mil。2026-12-21 に手持ちの現物で足の外側どうし約 16.1 mm を測り、外形図と照合した"},
     {"device": "SN74S182N", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
     {"device": "SN7489N", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
     {"device": "SN74LS189AN", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
