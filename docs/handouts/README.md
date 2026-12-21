@@ -20,7 +20,7 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | alu8 カード設計資料 | [`alu8.json`](alu8.json) | alu8 カードの DR 用。アーキテクチャの中の位置づけ、`DESIGN.md`、回路図、配線表、形式検証、出典 |
 | mul カード設計資料 | [`mul.json`](mul.json) | mul カードの `DESIGN.md`、回路図、配線表 |
 | ram カード設計資料 | [`ram.json`](ram.json) | ram カードの `DESIGN.md`、回路図、配線表 |
-| acc カード設計資料 | [`acc.json`](acc.json) | A レジスタと黄 LED の `DESIGN.md`、回路図、配線表 |
+| acc カード設計資料 | [`acc.json`](acc.json) | A レジスタと黄 LED の `DESIGN.md`、回路図、配線表。目視項目 6 の補足は [A0 の負荷](acc/load.md)、[ACK での取り込み](acc/capture.md)、[IN と ARC の実測](acc/paths.md) |
 | rsel カード設計資料 | [`rsel.json`](rsel.json) | F・P 選択と外部入力、ゼロ検出、黄 LED、回路図、配線表、検証式 |
 | clk カード設計資料 | [`clk.json`](clk.json) | 発振と分周、位相保持、命令境界の停止、回路図、配線表、検証式 |
 | ctrl カード設計資料 | [`ctrl.json`](ctrl.json) | 命令デコード、更新と分岐、制御表示、回路図、配線表、検証式 |
