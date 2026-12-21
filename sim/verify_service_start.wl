@@ -1,11 +1,11 @@
-(* D71-D79, after manual release. Settled phase and deadline events.
+(* D71-D82, after manual release. Settled phase and deadline events.
    0 service, 1 reset request, 2 waiting, 3 READY, 4 request, 5 T0 captured, 6 started,
    7 waiting for reset recovery, 8 latched timeout. *)
 Module[{step, rows, errors, mask, unsafe, inputs, path, ok, resetErrors,
         deadlines, retries, retryErrors, retryPath, vStop, lights, ledTrace, inactiveErrors, button, held},
-  step[s_,{rstn_,zero_,settled_,read_,sw_,run_,t0n_},expired_:0,fresh_:0,inspected_:0] := Which[
+  step[s_,{rstn_,zero_,settled_,read_,sw_,run_,t0n_},expired_:0,fresh_:0] := Which[
     s == 0 || s == 6, s,
-    s == 8, If[fresh inspected rstn read == 1 && expired+sw+run+t0n == 0,1,8],
+    s == 8, If[fresh rstn read == 1 && expired+sw+run+t0n == 0,1,8],
     MemberQ[{1,7},s] && expired == 1, 8,
     rstn == 0, 1 + 6 zero,
     s == 1, 1,
@@ -29,19 +29,20 @@ Module[{step, rows, errors, mask, unsafe, inputs, path, ok, resetErrors,
   deadlines = Count[Table[With[{s=First[row],v=Last[row]},
                  step[s,v,1] =!= If[MemberQ[{1,7},s],8,step[s,v]]],
                     {row,rows}],True];
-  (* fresh is a newly pressed retry contact, after release in state 8. *)
+  (* D82: after a release in state 8, a press also declares inspection complete.
+     Controls: deadline, release seen, retry down. No inspection switch. *)
   retries = Tuples[{Tuples[{0,1},7],{0,1},{0,1},{0,1}}];
   retryErrors = Count[Table[With[{v=r[[1]],controls=Rest[r]},
-    step[8,Sequence@@r] =!= If[controls=={0,1,1} && v[[{1,4,5,6,7}]]=={1,1,0,0,0},1,8]],
+    step[8,v,r[[2]],r[[3]] r[[4]]] =!= If[controls=={0,1,1} && v[[{1,4,5,6,7}]]=={1,1,0,0,0},1,8]],
     {r,retries}],True];
   (* A separate button cannot act as RESET or affect normal startup. *)
   inactiveErrors = Count[Table[With[{s=First[row],v=Last[row]},
-     s != 8 && step[s,v,0,1,1] =!= step[s,v]],{row,rows}],True];
-  lights[s_] := {Boole[s == 3],Boole[s == 8]}; (* READY, INIT ERR *)
+     s != 8 && step[s,v,0,1] =!= step[s,v]],{row,rows}],True];
+  lights[s_] := {Boole[s == 3],Boole[s == 8]}; (* Green READY, red INIT ERR. *)
   (* Debounced retry held from the first accepted press through a second timeout.
      Ignore any button history from before the current timeout. *)
   button[{s_,up_},{v_,due_,pressed_}] :=
-    {step[s,v,due,up pressed,1],If[s == 8,1-pressed,0]};
+    {step[s,v,due,up pressed],If[s == 8,1-pressed,0]};
   (* Ordinary active-low write request only. Maintenance writes have their own gate. *)
   mask[s_,pwe_] := If[s == 6,pwe,1];
   unsafe = Select[Tuples[{DeleteCases[Range[0,8],6],{0,1}}],(mask@@#)==0&];
@@ -50,7 +51,7 @@ Module[{step, rows, errors, mask, unsafe, inputs, path, ok, resetErrors,
   path = FoldList[step,1,inputs];
   vStop = First[inputs];
   retryPath = FoldList[step[#1,Sequence@@#2]&,7,
-      {{vStop,1},{vStop},{inputs[[2]]},{vStop,0,1,0},{vStop,0,1,1},
+      {{vStop,1},{vStop},{inputs[[2]]},{vStop,0,0},{vStop,0,1},
        {vStop},{inputs[[2]]},{vStop}}];
   held = FoldList[button,{7,0},
       {{vStop,1,1},{vStop,0,1},{vStop,0,0},{vStop,0,1},{inputs[[2]],0,1},

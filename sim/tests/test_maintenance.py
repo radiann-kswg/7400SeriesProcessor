@@ -1,4 +1,6 @@
 """保守の仕様を、ローダと整定後の pmem・pc・clk モデルで検査する。"""
+from copy import copy
+from itertools import product
 import unittest
 
 from sim.asm import assemble
@@ -370,7 +372,7 @@ class MaintenanceTests(unittest.TestCase):
         _, check = self.final_pass()
         # 専用ボタンは保守解除・通常 RESET・RUN のどれも兼ねない。
         def press():
-            return check.start_request(False, True, True, 0, retry=True, inspected=True)
+            return check.start_request(False, True, True, 0, retry=True)
 
         self.assertFalse(press())
         self.assertFalse(check.released)
@@ -390,7 +392,7 @@ class MaintenanceTests(unittest.TestCase):
 
         def sample(err, ready=False, **changes):
             args = dict(want_run=False, read_ready=True, initialized=True, pc=0,
-                        inspected=True, retry=True)
+                        retry=True)
             args.update(changes)
             self.assertFalse(check.start_request(**args))
             self.assertEqual((check.init_err_led, check.ready_led), (err, ready))
@@ -415,14 +417,35 @@ class MaintenanceTests(unittest.TestCase):
         sample(False, rst_n=False, retry=False)
         sample(False, ready=True, retry=False)
 
-    def test_retry_needs_inspection_new_press_and_fresh_reset(self):
+    def test_retry_button_is_the_only_inspection_acknowledgement(self):
+        _, fault = self.final_pass()
+        fault.release()
+        fault.start_request(False, True, False, 1, expired=True)
+        fault.start_request(False, True, False, 1)  # 異常後にボタン解放を確認
+        for bits in product((False, True), repeat=10):
+            rst, read, ok, buf, run, t0n, sw, write, other, expired = bits
+            check = copy(fault)
+            outputs = check.panel_tick(
+                Loader(), pc=1, rst_n=rst, initialized=False, read_ready=read,
+                run=run, t0_n=t0n, want_run=sw, panel_ok=ok, lbuf_n=buf,
+                write=write, key="WI" if other else None, expired=expired, retry=True)
+            accept = bits == (True, True, True, True, False, False, False, False, False, False)
+            self.assertEqual(check.reset_request, accept, bits)
+            self.assertEqual((check.init_err_led, check.ready_led), (not accept, False), bits)
+            self.assertEqual((outputs["run_sw"], outputs["loe_n"], outputs["pwe_n"]),
+                             (0, 1, 1), bits)
+            if not accept:  # 条件が戻っても、押し続けでは再試行を受理しない
+                self.assertFalse(check.start_request(False, True, True, 0, retry=True))
+                self.assertTrue(check.init_err_led)
+
+    def test_retry_needs_new_press_and_fresh_reset(self):
         _, check = self.final_pass()
         check.release()
         panel = Loader()
 
         def sample(**changes):
             signals = dict(pc=0, rst_n=True, initialized=True, read_ready=True,
-                           run=False, t0_n=False, inspected=True)
+                           run=False, t0_n=False)
             signals.update(changes)
             out = check.panel_tick(panel, **signals)
             self.assertEqual((out["loe_n"], out["pwe_n"]), (1, 1))
@@ -434,7 +457,7 @@ class MaintenanceTests(unittest.TestCase):
         sample(expired=True, retry=True)  # 期限と復帰が同時なら期限優先
         sample(retry=True)
         self.assertTrue(check.init_timeout)
-        for blocked in (dict(inspected=False), dict(want_run=True), dict(rst_n=False),
+        for blocked in (dict(read_ready=False), dict(want_run=True), dict(rst_n=False),
                         dict(run=True), dict(t0_n=True), dict(write=True, key="WI")):
             sample()
             self.assertFalse(sample(retry=True, **blocked))

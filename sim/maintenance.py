@@ -168,7 +168,7 @@ class Reload:
 
     @property
     def init_err_led(self):
-        """D78。本体の INIT ERR は保持中の初期化異常を示す。"""
+        """D78・D80・D81。本体の赤い INIT ERR は再試行を受理した時点で消灯。"""
         return self.init_timeout
 
     @property
@@ -196,15 +196,15 @@ class Reload:
 
     def start_request(self, want_run, read_ready, initialized, pc, *,
                       rst_n=True, run=False, t0_n=False, expired=False,
-                      retry=False, inspected=False):
+                      retry=False):
         """整定した位相と監視入力の変化ごとに呼ぶ。expired は外部の期限到達通知。"""
         if not self.released or self.started:
             return 0
         if self.init_timeout:
-            # D79。本体の再試行ボタンは異常保持中だけ有効。異常より前の押下、点検前の押下は破棄する。
+            # D79・D82。新たな押下が点検完了の申告を兼ねる。安全条件は別に判定。
             fresh = self.retry_up and retry
             self.retry_up = not retry
-            if (fresh and inspected and rst_n and read_ready and not want_run
+            if (fresh and rst_n and read_ready and not want_run
                     and not run and not t0_n and not expired):
                 self.phase = "RESET"
             return 0
@@ -246,7 +246,7 @@ class Reload:
 
     def panel_tick(self, loader, *, pc, rst_n, initialized, read_ready, run, t0_n,
                    want_run=False, key=None, write=False, lbuf_n=1, panel_ok=True,
-                   expired=False, retry=False, inspected=False):
+                   expired=False, retry=False):
         """通常操作の入口。保守専用の再登録・修正には上の専用操作を使う。"""
         if self.started:
             return loader.tick(key=key, write=write, want_run=want_run, run=run,
@@ -256,7 +256,7 @@ class Reload:
         safe_read = read_ready and panel_ok and lbuf_n and not write and key is None
         out["run_sw"] = self.start_request(want_run, safe_read, initialized, pc,
                                            rst_n=rst_n, run=run, t0_n=t0_n,
-                                           expired=expired, retry=retry, inspected=inspected)
+                                           expired=expired, retry=retry)
         return out
 
 
