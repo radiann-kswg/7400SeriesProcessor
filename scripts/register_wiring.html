@@ -15,18 +15,22 @@ section{margin:9px 16px;background:white;border:1px solid #cbd9e3;border-radius:
 .join{margin:0 16px;background:#fff1c7;border-left:5px solid #d2910d;padding:8px 12px;text-align:center;font-weight:650;letter-spacing:.015em;font-size:18px}
 h2{font:600 18px/1.4 "Yu Gothic UI",sans-serif;margin:0;padding:7px 14px;background:#e2edfc;color:#093580}
 svg{display:block;width:100%;height:auto}
+.power{display:grid;grid-template-columns:3fr 1fr;align-items:center}
+.power svg:last-child{border-left:1px solid #cbd9e3}
 small{padding:3px 18px 8px;display:block;font-size:14px}
 @media print{body{print-color-adjust:exact}
 section{break-inside:avoid}
 select{display:none}}
 @media (max-width:780px){section{margin:4px}
+.power{grid-template-columns:1fr}
+.power svg:last-child{width:55%;margin:auto;border:0}
 h2{font-size:14px}
 header{font-size:12px;flex-wrap:wrap;gap:3px;padding:6px}}
 </style><main><header><b>7400sCCP8</b> 出力レジスタ　｜　J3 と J1 は同じ番号で接続 <select aria-label="信号"></select></header>
 <div id="views"></div><small>青線が選択中の信号。交差だけでは接続しません。部品番号は各図の中で読みます。　版 A　／　KiCad 配線図 12・13</small></main>
 <script>const pages=/*SHEETS*/;
 const select=document.querySelector('select'),views=document.querySelector('#views');
-const names=pages.reg8_574.jacks.J1.slice(2);
+const names=pages.reg8_574.jacks.J1;
 for (const n of names){const [,m,ref]=pages.reg8_574.links[n][0];select.add(new Option(ref+'  '+m+' / '+n,n))}
 function show(n){
  if(!names.includes(n))n='CLK';
@@ -34,9 +38,10 @@ function show(n){
  views.replaceChildren();
  const [,m,ref]=pages.reg8_574.links[n][0];
  const out=n.startsWith('Q');
+ const power=n==='VCC'||n==='GND';
  // 版 A の各表示範囲。信号の全区間を収める。図面は元の KiCad SVG を使う。
  const boxes={
-   io: n==='CLK' ? [190,148,188,47] : n==='OE_n' ? [184,166,201,60] :
+   io: power ? [315,175,82,23] : n==='CLK' ? [190,148,188,47] : n==='OE_n' ? [184,166,201,60] :
        out ? [310,172,211,139] : [13,47,378,280],
    reg8_574: [25,42,177,63]
  };
@@ -50,9 +55,9 @@ function show(n){
   }
   const sec=document.createElement('section');views.append(sec);
   const title=document.createElement('h2');sec.append(title);
-  const pins=page.pins[net].map(p=>p[0]);
+  const pins=page.pins[net].map(p=>p[0]).filter(p=>!power||id!=='io'||/^(J3|C4)\./.test(p));
   if(id==='reg8_574'&&!out)pins.reverse();
-  title.textContent=(id==='io'?'図12　io':'図13　reg8_574')+'　｜　'+net+'　　'+pins.join((id==='reg8_574'||net==='OSTB8_n')?' → ':' ・ ');
+  title.textContent=(id==='io'?'図12　io':'図13　reg8_574')+'　｜　'+net+'　　'+pins.join(!power&&(id==='reg8_574'||net==='OSTB8_n')?' → ':' ・ ');
   sec.insertAdjacentHTML('beforeend',page.svg);
   const svg=sec.querySelector('svg');
   svg.classList.add('focus');
@@ -61,6 +66,15 @@ function show(n){
   svg.removeAttribute('height');
   for(const w of svg.querySelectorAll('[data-net]'))w.classList.toggle('hot',w.dataset.net===net);
   for(const desc of svg.querySelectorAll('.stroked-text > desc'))desc.parentNode.classList.toggle('hotText',desc.textContent===net)
+  if(power){
+    // 同じ KiCad 図の離れた位置を併記。実際の基板配置を表す図ではない。
+    const pair=document.createElement('div'),cap=svg.cloneNode(true);
+    pair.className='power';
+    cap.setAttribute('viewBox',id==='io'?'174 304 38 22':'21 167 40 22');
+    pair.append(svg,cap);sec.append(pair);
+    const note=document.createElement('small');sec.append(note);
+    note.textContent=(id==='io'?'J3 側の C4':'U1 側の C1')+'（0.1 µF）を拡大。同じ '+net+' ラベルは電気的につながっています。';
+  }
  }
 }
 select.onchange=()=>{location.hash=select.value};

@@ -87,6 +87,22 @@ class WiredSheets(unittest.TestCase):
                     self.assertIn(f'data-net="{net}"', pages[card]["svg"])
         self.assertEqual({p[0] for p in pages["io"]["pins"]["OSTB8_n"]}, {"U2.15", "J3.3"})
 
+    def test_register_power_links_and_bypasses(self):
+        from scripts.build_wiring_viewer import register_view
+
+        html = register_view(book())
+        pair, _ = json.JSONDecoder().raw_decode(html.split("const pages=", 1)[1])
+        for net, pin, chip in (("VCC", 1, 20), ("GND", 2, 10)):
+            reg = pair["reg8_574"]
+            io = pair["io"]
+            self.assertEqual(reg["links"][net], [["io", net, f"J3.{pin}"]])
+            self.assertIn(["reg8_574", net, f"J1.{pin}"], io["links"][net])
+            self.assertEqual({p[0] for p in reg["pins"][net]},
+                             {f"J1.{pin}", f"U1.{chip}", f"C1.{pin}"})
+            self.assertTrue({f"J3.{pin}", f"C4.{pin}"} <= {p[0] for p in io["pins"][net]})
+            for page, ref in ((reg, "C1"), (io, "C4")):
+                self.assertIn([f"{ref}.{pin}", str(pin), "0.1u"], page["pins"][net])
+
     def test_same_svg_filename_in_two_chapters(self):
         # 配線図と端子図の両方に main.svg がある。印刷直前の参照を比較する。
         config = {"title": "main", "chapters": [
