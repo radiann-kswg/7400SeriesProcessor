@@ -35,6 +35,11 @@ MERMAID_RE = re.compile(r'^```mermaid[ \t]*\n.*?^```[ \t]*$', re.M | re.S)
 IMAGE_RE = re.compile(r'!\[([^\]]*)\]\(([^)\s]+)\)')
 IMAGE_REFERENCE_RE = re.compile(r'!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()')
 REFERENCE_DEF_RE = re.compile(r'^ {0,3}\[([^\]]+)\]:[ \t]*(?:<([^>\n]+)>|(\S+))', re.M)
+# README 冒頭のメーカーロゴ（GitHub の明暗切り替え用の <picture>）。紙では表紙に載せるので本文からは外す
+MAKER_LOGO_RE = re.compile(
+    r'^<a href="https://github\.com/radiann-kswg/LustrousTechnica_Instrument"><picture>.*?</picture></a>[ \t]*\n+',
+    re.M,
+)
 UNINSPECTABLE_HTML_IMAGE_RE = re.compile(
     r'<\s*(?:img|picture|source|iframe|object|embed|svg|video|audio|style|link|input)\b'
     r'|\s(?:style|srcset|background)\s*=',
@@ -44,6 +49,21 @@ UNINSPECTABLE_HTML_IMAGE_RE = re.compile(
 
 class HandoutError(Exception):
     pass
+
+
+def maker_brand():
+    """表紙の下に置くメーカーロゴとリポジトリの QR（docs/brand/ の写し、文字色で塗る）。"""
+    brand = ROOT / 'docs' / 'brand'
+    logo, qr = brand / 'LustrousTechnica-Instrument.svg', brand / 'qr-7400SeriesProcessor.svg'
+    if not logo.exists():
+        return ''
+
+    def inline(path):
+        svg = re.sub(r'<\?xml[^>]*>', '', path.read_text(encoding='utf-8'))
+        return re.sub(r'\s(width|height)="[^"]*"', '', svg, count=2).replace('fill="#000"', 'fill="currentColor"')
+    code = (f'<div class="cover-qr"><span>github.com/radiann-kswg/<br>7400SeriesProcessor</span>{inline(qr)}</div>'
+            if qr.exists() else '')
+    return f'<div class="cover-brand"><div class="cover-maker">{inline(logo)}<span>LustrousTechnica Instrument</span></div>{code}</div>'
 
 
 def repo_path(rel: str) -> Path:
@@ -61,7 +81,7 @@ def repo_path(rel: str) -> Path:
 
 
 def read_text(p: Path) -> str:
-    return p.read_text(encoding='utf-8').replace('\r\n', '\n')
+    return MAKER_LOGO_RE.sub('', p.read_text(encoding='utf-8').replace('\r\n', '\n'))
 
 
 # ---------- include ----------
@@ -312,6 +332,11 @@ a { color: inherit; text-decoration: none; }
 table.meta { width: 100%; font-size: 9pt; }
 table.meta th { width: 18mm; }
 .cover-note { color: #4A5665; font-size: 8.5pt; margin-top: 6mm; }
+.cover-brand { display: flex; align-items: center; justify-content: space-between; margin-top: 8mm; padding-top: 4mm; border-top: 1px solid #17212B; }
+.cover-maker { display: flex; align-items: center; gap: 3mm; font-weight: 700; font-size: 9pt; color: #17212B; }
+.cover-maker svg { height: 14mm; width: auto; }
+.cover-qr { display: flex; align-items: center; gap: 2.5mm; font-size: 7pt; color: #4A5665; }
+.cover-qr svg { width: 20mm; height: 20mm; color: #17212B; }
 .toc { page-break-after: always; }
 .toc h1 { font-size: 20pt; font-weight: 800; margin: 0 0 6mm; }
 .toc-ch { margin-bottom: 4mm; break-inside: avoid; }
@@ -468,7 +493,7 @@ def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, 
              f'<span class="cover-leds"><span class="leds-hex">0111 0100 = 74h</span>{leds(0x74)}</span></div>'
              f'<h1 class="cover-title">{html.escape(conf["title"])}</h1>'
              f'<p class="cover-sub">{html.escape(conf.get("subtitle", ""))}</p>{cover_img}'
-             '<table class="meta">' + ''.join(f'<tr><th>{k}</th><td>{v}</td></tr>' for k, v in meta) + '</table>'
+             '<table class="meta">' + ''.join(f'<tr><th>{k}</th><td>{v}</td></tr>' for k, v in meta) + '</table>' + maker_brand()
              + (f'<p class="cover-note">{html.escape(conf["note"])}</p>' if conf.get('note') else '') + '</section>')
     header = f'{conf["title"]}（{date}）'.replace('"', '\\"')
     doc = (f'<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>{html.escape(conf["title"])}</title>'

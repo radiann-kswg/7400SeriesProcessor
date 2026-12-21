@@ -6,6 +6,7 @@
 | --- | --- |
 | [LustrousTechnica-Instrument.svg](LustrousTechnica-Instrument.svg) | 明るい地に置く濃色版（単色 `#000`） |
 | [LustrousTechnica-Instrument-light.svg](LustrousTechnica-Instrument-light.svg) | 暗い地に置く淡色版（単色 `#ffffff`） |
+| [qr-7400SeriesProcessor.svg](qr-7400SeriesProcessor.svg) | このリポジトリの QR（V5-Q、白い余白込み）。本体シルク用 [CCP8_Identity](../../hw/cards/main/silk/CCP8.pretty/CCP8_Identity.kicad_mod) の輪郭をそのまま SVG にしたもの。ロゴではないので上の条件の対象外 |
 
 ## 利用条件
 
