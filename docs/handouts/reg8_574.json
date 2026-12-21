@@ -2,24 +2,28 @@
   "title": "reg8_574 カード設計資料",
   "subtitle": "8bit レジスタカード（SN74ABT574A）　io 基板の出力ポート 8（D48）",
   "cover_image": "docs/design/images/reg8_574_context.png",
-  "status": "draft　補足 4 項目は四者照合済み。カードの設計書とバイパスコンデンサの扱いは未確定",
-  "contents": "1 章 回路図、2 章 WIRING.md（リポジトリの生成物）",
+  "status": "reviewed　版 A・io J3 直挿し。C1 と io 側 C4 を併用。嵌合・高さ・波形は別途確認",
+  "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表",
   "note": "正本は hw/cards/reg8_574/card.json で、この PDF はその時点の写し。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
     {
       "num": "1",
-      "title": "回路図",
-      "schematic": "hw/cards/reg8_574/svg/reg8_574.svg",
-      "source_label": "hw/cards/reg8_574/svg/reg8_574.svg（scripts/gen_card.py の生成物）",
-      "note": "KiCad の回路図（描いてある範囲を A3 横に拡大）。PDF は拡大して読めるベクタ。IC の箱は実物の DIP と同じピン並び（左列が 1 番から下へ、右列が下から上へ）。ピンごとの表は 2 章。"
+      "md": "hw/cards/reg8_574/DESIGN.md"
     },
     {
       "num": "2",
+      "title": "回路図",
+      "schematic": "hw/cards/reg8_574/svg/reg8_574.svg",
+      "source_label": "hw/cards/reg8_574/svg/reg8_574.svg（scripts/gen_card.py の生成物）",
+      "note": "KiCad の回路図（描いてある範囲を A3 横に拡大）。PDF は拡大して読めるベクタ。IC の箱は実物の DIP と同じピン並び（左列が 1 番から下へ、右列が下から上へ）。ピンごとの表は 3 章。"
+    },
+    {
+      "num": "3",
       "md": "hw/cards/reg8_574/WIRING.md",
       "source_label": "hw/cards/reg8_574/WIRING.md（scripts/gen_card.py の生成物）",
       "figure_before": {
         "src": "docs/design/images/reg8_574_j1.png",
-        "caption": "図 2-1　接続口 J1 の並び（暫定。清書図）"
+        "caption": "図 3-1　io の J3 に直挿しする J1 の並び（版 A、清書図）"
       }
     }
   ]

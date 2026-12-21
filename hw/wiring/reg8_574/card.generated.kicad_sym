@@ -57,4 +57,15 @@
         (pin tri_state line (at 15.24 -8.89 180) (length 5.08) (name "Q7" (effects (font (size 1.27 1.27)))) (number "12" (effects (font (size 1.27 1.27)))))
         (pin input line (at 15.24 -11.43 180) (length 5.08) (name "CLK" (effects (font (size 1.27 1.27)))) (number "11" (effects (font (size 1.27 1.27)))))
       ))
+    (symbol "C" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)
+      (property "Reference" "C" (at 0 3.81 0) (effects (font (size 1.27 1.27))))
+      (property "Value" "C" (at 0 -3.81 0) (effects (font (size 1.27 1.27))))
+      (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+      (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+      (symbol "C_0_1"
+        (rectangle (start -2.54 2.54) (end 2.54 -2.54) (stroke (width 0.254) (type default)) (fill (type background))))
+      (symbol "C_1_1"
+        (pin passive line (at -7.62 0 0) (length 5.08) (name "1" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+        (pin passive line (at 7.62 0 180) (length 5.08) (name "2" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      ))
 )

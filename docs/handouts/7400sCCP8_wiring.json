@@ -106,7 +106,7 @@
       "title": "出力レジスタ",
       "schematic": "hw/wiring/reg8_574/svg/reg8_574.svg",
       "source_label": "7400sCCP8   /   reg8_574   /   REV A",
-      "note": "io の J3 に J1 を同番で直挿しする。左の CLK は io 側の OSTB8_n、D0〜7 は A0〜7 に対応する。",
+      "note": "J1 は io の J3 と同番。CLK は OSTB8_n、D0〜7 は A0〜7。左下の C1 は U1 用で、図 12 の C4 も残す。",
       "example": "CLK"
     },
     {

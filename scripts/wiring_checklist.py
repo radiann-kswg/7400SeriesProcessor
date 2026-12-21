@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 import re
 
+# 版 A の図面照合 94 項目と出力レジスタの別枠。紙と PDF フォームで共用する。
+EXPECTED = {"資料": 80, "実測": 13, "向き": 1, "補足": 5}
+
 # この別冊だけに適用。紙でも確認方法が区別できるよう、色と文字を併用する。
 CSS = """
 .cover-note { white-space: pre-line; border-left: 1mm solid #1d5fc4; padding: 2mm 5mm;
@@ -51,15 +54,14 @@ def chapters(config, repo_path, expand_include):
         num = ch["num"]
         if int(num) != page - 2:
             raise ValueError(f"{card} の図番号と掲載順を確認")
-        extra = card == "reg8_574"
-        source = config["supplement"] if extra else f"hw/cards/{card}/DESIGN.md"
-        section = "" if extra else ' section="## 8."'
         # 再点検用の印刷欄は空欄。確認済みの項目も元の順と項番で載せる。
-        block = expand_include(f'{source}{section}', set())
+        block = expand_include(f'hw/cards/{card}/DESIGN.md section="## 8."', set())
         items = re.findall(r"^- \[[ xX]\] (.+)$", block, re.MULTILINE)
         hint = ""
-        if extra:
+        if card == "reg8_574":
             kinds = ["補足"] * len(items)
+            history = expand_include(f'{config["supplement"]} section="## 確認範囲"', set())
+            hint = f'<aside><b>確認範囲</b>{escape(history)}</aside>'
         else:
             table = expand_include(f'{config["review"]} section="### [{card}]" table=1', set())
             kinds = []
@@ -80,7 +82,7 @@ def chapters(config, repo_path, expand_include):
                         f'<td{late}>{kind}</td><td>{escape(item)}</td></tr>')
         totals.update(kinds)
         dense = len(items) >= 9
-        origin = "配線表と io の設計書から補足。94 項目の集計外" if extra else f"{card}　設計書 8 章の項番に対応"
+        origin = f"{card}　設計書 8 章の項番に対応"
         body = (
             f'<div class="sheet{" dense" if dense else ""}">'
             f'<div class="trail"><b>{escape(ch["example"])}</b>{escape(ch["note"])}</div>'
@@ -92,7 +94,7 @@ def chapters(config, repo_path, expand_include):
             f'<footer><span>{escape(origin)}</span><a href="#contents">目次に戻る</a></footer></div></div>')
         label = f'配線図集　図 {num}　/　p. {page}　　{card}'
         parts.append((num, ch["title"], label, body, False))
-    if totals != {"資料": 80, "実測": 13, "向き": 1, "補足": 4}:
+    if totals != EXPECTED:
         raise ValueError(f"版 A の項目数が変化。照合記録と表紙の更新を確認 {totals}")
     return parts
 
@@ -132,7 +134,7 @@ def add_fields(path):
             date.text_fontsize = 10
             date.field_value = ""
             page.add_widget(date)
-        if count != 98:
+        if count != sum(EXPECTED.values()):
             raise ValueError(f"確認欄の数が異なります {count}")
         # 日付欄の書き換え時にも /Helv が見つかるよう、フォーム全体のリソースに登録。
         font = doc[2].insert_font(fontname="helv")

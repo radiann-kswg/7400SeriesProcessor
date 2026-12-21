@@ -116,18 +116,26 @@ class WiredSheets(unittest.TestCase):
         diagrams = json.loads((root / "7400sCCP8_wiring.json").read_text(encoding="utf-8"))
         pages = wiring_checklist.chapters(config["wiring_checklist"], build_handout.repo_path,
                                           build_handout.expand_include)
-        counts = [7, 11, 6, 6, 9, 10, 5, 6, 7, 10, 3, 8, 4, 3, 3]
+        counts = [7, 11, 6, 6, 9, 10, 5, 6, 7, 10, 3, 8, 5, 3, 3]
         for page, diagram, size in zip(pages, diagrams["chapters"], counts, strict=True):
             self.assertEqual(page[:2], (diagram["num"], diagram["title"]))
             self.assertEqual(page[3].count('class="tick"'), size)
         self.assertIn('class="later">向き', pages[7][3])
         self.assertEqual(pages[11][3].count('class="later">実測'), 6)
-        self.assertEqual(pages[12][3].count(">補足</td>"), 4)
+        self.assertIn("99 項目", config["contents"])
+        self.assertEqual(sum(wiring_checklist.EXPECTED.values()), sum(counts))
+        register = pages[12][3]
+        self.assertEqual(register.count(">補足</td>"), 5)
+        self.assertIn("項 01〜04 は四者", register)
+        self.assertIn("項 05 は所有者と Codex", register)
+        design = build_handout.expand_include('hw/cards/reg8_574/DESIGN.md section="## 8."', set())
+        for item in re.findall(r"^- \[[ xX]\] (.+)$", design, re.MULTILINE):
+            self.assertIn(item, register)
 
         # 再点検の印刷用。確認状態が混ざっても項番・本文・確認方法は変えない。
         def mixed_checks(spec, images):
             text = build_handout.expand_include(spec, images)
-            if spec.startswith("hw/cards/mul/DESIGN.md"):
+            if spec.startswith(("hw/cards/mul/DESIGN.md", "hw/cards/reg8_574/DESIGN.md")):
                 text = text.replace("- [x] ", "- [ ] ").replace("- [ ] ", "- [X] ", 3)
             return text
 

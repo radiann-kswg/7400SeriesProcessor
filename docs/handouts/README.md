@@ -13,7 +13,7 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | 7400sCCP8 設計資料 | [`7400sCCP8_design.json`](7400sCCP8_design.json) | 要件・アーキテクチャ・システム設計。`README.md`・`REQUIREMENTS.md`・`ARCHITECTURE.md`・`SYSTEM.md`・`DESIGN_DOCS.md`、付録にシステム階層の生成物と閲覧用の図面の一覧 |
 | 7400sCCP8 手動ローダ入門 | [`7400sCCP8_loader.json`](7400sCCP8_loader.json) | [LED と 16 進数](7400sCCP8_loader/led.md)、[FF 番地への書込みと読戻し](7400sCCP8_loader/use.md)、信号の順序、J12 と pmem のピン、3 語の実行例、D50〜D82 の復旧条件、[試験語・再検査・再登録](7400sCCP8_loader/maintenance.md)、[入力訂正・SRAM 修正・READY・INIT ERR と再試行](7400sCCP8_loader/final_check.md)、[キーと信号の早見表](7400sCCP8_loader/quick.md)。設計レビュー用 |
 | 7400sCCP8 配線図集（別冊） | [`7400sCCP8_wiring.json`](7400sCCP8_wiring.json) | [IC 間の配線と本体の接続](../../hw/wiring/README.md)を 1 図 1 頁で収録。HTML 版の信号例と解説も兼ねる |
-| 7400sCCP8 配線チェックリスト（別冊） | [`7400sCCP8_checklist.json`](7400sCCP8_checklist.json) | 配線図集と同じ 3〜17 頁に、設計書の確認 94 項目と出力レジスタの補足 4 項目を掲載。[組み方](#配線チェックリストの記入欄) |
+| 7400sCCP8 配線チェックリスト（別冊） | [`7400sCCP8_checklist.json`](7400sCCP8_checklist.json) | 配線図集と同じ 3〜17 頁に、設計書の確認 94 項目と出力レジスタの補足 5 項目を掲載。[組み方](#配線チェックリストの記入欄) |
 | 7400sCCP8 訂正表と差し替え用紙 | [`7400sCCP8_errata.json`](7400sCCP8_errata.json) | 2026-12-20 発行分の[訂正表](7400sCCP8_errata/index.md)・[回路図の対応表](7400sCCP8_errata/wiring.md)・用紙 16 枚。[組み方](#訂正表と差し替え用紙) |
 | J1 割当（版 A） | [`j1_proposal.json`](j1_proposal.json) | 本体・カードの向き、端子順、予約用途と信号別の結線先。3 章に PANEL_OK 送受信の審査案（別案）、付録に版 A の回路図照合 |
 | 所有者の判断チェックリスト | [`owner_checklist.json`](owner_checklist.json) | 所有者が決めること、図だけで見る目視 DR の確認順、実物と測定で見る項目、年内の完了判定に残る項目。章は `owner_checklist/` の書き下ろし |
@@ -29,7 +29,7 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | io カード設計資料 | [`io.json`](io.json) | 8 番の入出力、拡張ポート、回路図、配線表、検証式 |
 | bsel カード設計資料 | [`bsel.json`](bsel.json) | 即値と RAM の選択、黄 LED、回路図、配線表、選択の検証式 |
 | pc カード設計資料 | [`pc.json`](pc.json) | 番地の計数・分岐・停止、回路図、配線表、桁上がりの検証式 |
-| reg8_574 カード設計資料 | [`reg8_574.json`](reg8_574.json) | reg8_574 カードの清書図、回路図、配線表（`DESIGN.md` は未作成） |
+| reg8_574 カード設計資料 | [`reg8_574.json`](reg8_574.json) | io の出力用。動作と電気計算、C1 を含む回路図、配線表 |
 
 ## どの版を読むか
 
@@ -52,7 +52,7 @@ python scripts/build_handout.py pc --out .private/docs-PDF --archive  # pc.pdf �
 
 ### 配線チェックリストの記入欄
 
-版 A の `wiring_checklist` は、配線図集の順に各カードの `DESIGN.md` 8 章を取り込む。確認の区分は[図面照合記録](../../work-in-progress/2026-12-20_rev_a_dr.md)、出力レジスタは[補足](7400sCCP8_checklist/reg8_574.md)による。項目の順・数を変えたときは図面照合も更新する。
+版 A の `wiring_checklist` は、配線図集の順に各カードの `DESIGN.md` 8 章を取り込む。確認の区分は[図面照合記録](../../work-in-progress/2026-12-20_rev_a_dr.md)、出力レジスタの確認範囲は[補足](7400sCCP8_checklist/reg8_574.md)による。項目の順・数を変えたときは図面照合も更新する。
 
 ```powershell
 python scripts/build_handout.py 7400sCCP8_checklist --out .private/docs-PDF --archive

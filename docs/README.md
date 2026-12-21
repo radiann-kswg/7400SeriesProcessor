@@ -61,7 +61,7 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 
 [io](../hw/cards/io/card.json) は拡張ポートの 8 番（[単体試作条件で reviewed](../work-in-progress/2026-12-21_reviewed_bsel_io.md)）。[設計](../hw/cards/io/DESIGN.md)・[配線表](../hw/cards/io/WIRING.md)・[SVG](../hw/cards/io/svg/io.svg)・[KiCad](../hw/cards/io/io.kicad_sch)・[検証](../work-in-progress/2026-12-19_io.md)。
 
-[reg8_574](../hw/cards/reg8_574/card.json) は io 基板の出力ポートに使う実証カード（D30、`draft`）。core とは別に数える。[配線表](../hw/cards/reg8_574/WIRING.md)・[SVG](../hw/cards/reg8_574/svg/reg8_574.svg)・[KiCad](../hw/cards/reg8_574/reg8_574.kicad_sch) があり、設計解説は未作成。
+[reg8_574](../hw/cards/reg8_574/DESIGN.md) は io の出力ポート 8 用（D30、`reviewed`）。core とは別に数える。J3 に直挿しし、U1 側の C1 と io 側の C4 を併用する。[配線表](../hw/cards/reg8_574/WIRING.md)・[実線図](../hw/wiring/reg8_574/svg/reg8_574.svg)・[KiCad](../hw/cards/reg8_574/reg8_574.kicad_sch)。
 
 ### 検証と設計審査
 
