@@ -24,6 +24,8 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 
 ## 8 bit 版の設計を追う
 
+[ローダの使い方と信号の流れ](handouts/7400sCCP8_loader/led.md)では、LED 4 個で 16 進数を 1 桁読む練習から始め、[FF 番地への書込みと読戻し](handouts/7400sCCP8_loader/use.md)、IC のピン、CPU の実行、断線時の復旧までを追える。
+
 1. [アーキテクチャ](ARCHITECTURE.md)で命令が読み書きするレジスタとメモリを確認する。符号化は [isa.py](../sim/isa.py)、受け付ける書式は [asm.py](../sim/asm.py) にある。
 2. [システム設計](design/SYSTEM.md)の 4〜5 章で制御と位相、6 章で電気条件、7 章で基板境界、8〜10 章で検証結果と残る設計項目を確認する。
 3. [全体図](design/generated/README.md#全体図)で送受信元を探し、[信号辞書](design/generated/README.md#信号辞書)で極性と確定期限を確認する。カード間の正本は [system.json](../hw/system.json)。[スロット](../hw/slots.json)は役割、[既定構成](../hw/builds/default.json)は採用カードと実型番を示す。

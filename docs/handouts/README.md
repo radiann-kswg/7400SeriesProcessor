@@ -6,9 +6,12 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 ここに置くのは組み方（構成ファイル）と、その資料のための書き下ろしの章だけ。本文の正本は各 Markdown のままで、ここには写さない。
 同じ構成ファイルで、設計の途中の写し（設計資料 PDF。`AGENTS.md`「設計資料の定期 PDF」）も組む。
 
+入門向けの説明は [『TTM8実践解説』の公開見本](https://tatsu-zine.com/books/ttm8-custom-cpu/samplepage)と[『CPUの創りかた』の出版社解説](https://book.mynavi.jp/manatee/detail/id=115477)を読みやすさの目安にする。最初に表示を自分で読める例を置く。操作、期待する変化、そうなる理由を一つの値で追い、信号名を使うところで意味を説明する。表示が違ったときの確かめ方と、配線表の部品番号までたどる手掛かりを添える。
+
 | 資料 | 構成ファイル | 内容 |
 |---|---|---|
 | 7400sCCP8 設計資料 | [`7400sCCP8_design.json`](7400sCCP8_design.json) | 要件・アーキテクチャ・システム設計。`README.md`・`REQUIREMENTS.md`・`ARCHITECTURE.md`・`SYSTEM.md`・`DESIGN_DOCS.md`、付録にシステム階層の生成物と閲覧用の図面の一覧 |
+| 7400sCCP8 手動ローダ入門 | [`7400sCCP8_loader.json`](7400sCCP8_loader.json) | [LED と 16 進数](7400sCCP8_loader/led.md)、[FF 番地への書込みと読戻し](7400sCCP8_loader/use.md)、信号の順序、J12 と pmem のピン、3 語の実行例、D50〜D79 の復旧条件、[試験語・再検査・再登録](7400sCCP8_loader/maintenance.md)、[入力訂正・SRAM 修正・READY・INIT ERR と再試行](7400sCCP8_loader/final_check.md)、[キーと信号の早見表](7400sCCP8_loader/quick.md)。設計レビュー用 |
 | 7400sCCP8 配線図集（別冊） | [`7400sCCP8_wiring.json`](7400sCCP8_wiring.json) | [IC 間の配線と本体の接続](../../hw/wiring/README.md)を 1 図 1 頁で収録。HTML 版の信号例と解説も兼ねる |
 | 7400sCCP8 配線チェックリスト（別冊） | [`7400sCCP8_checklist.json`](7400sCCP8_checklist.json) | 配線図集と同じ 3〜17 頁に、設計書の確認 94 項目と出力レジスタの補足 4 項目を掲載。[組み方](#配線チェックリストの記入欄) |
 | 7400sCCP8 訂正表と差し替え用紙 | [`7400sCCP8_errata.json`](7400sCCP8_errata.json) | 2026-12-20 発行分の[訂正表](7400sCCP8_errata/index.md)・[回路図の対応表](7400sCCP8_errata/wiring.md)・用紙 16 枚。[組み方](#訂正表と差し替え用紙) |

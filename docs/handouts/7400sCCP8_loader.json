@@ -1,0 +1,60 @@
+{
+  "title": "7400sCCP8　手動ローダ入門",
+  "subtitle": "キー操作から SRAM、CPU、出力まで信号を追う",
+  "cover_image": "docs/design/images/arch_loader.png",
+  "status": "設計レビュー用 ｜ 版 A・J12 は 29 信号。ローダの内部制御は設計案。断線時の保護と復旧は未実装。",
+  "contents": "3〜5 頁　表示と操作　　6〜7 頁　配線　　8 頁　実行　　9〜11 頁　復旧　　12 頁　早見表",
+  "note": "操作例はモデルで確かめました。実機での操作と断線試験は未検証です。表紙は通常操作の回路案です。初めての方は 3 頁から、記号やキーの働きを調べる方は 12 頁からお読みください。",
+  "chapters": [
+    {
+      "num": "1",
+      "md": "docs/handouts/7400sCCP8_loader/led.md",
+      "source_label": "表示の読み方　｜　pmem 3 章・配線表"
+    },
+    {
+      "num": "2",
+      "md": "docs/handouts/7400sCCP8_loader/use.md",
+      "source_label": "操作例　｜　LOADER 3・4 章"
+    },
+    {
+      "num": "3",
+      "md": "docs/handouts/7400sCCP8_loader/bus.md",
+      "source_label": "信号の順序　｜　pmem 3.2・6.2 節"
+    },
+    {
+      "num": "4",
+      "md": "docs/handouts/7400sCCP8_loader/connector.md",
+      "source_label": "接続口　｜　J1 版 A・D49"
+    },
+    {
+      "num": "5",
+      "md": "docs/handouts/7400sCCP8_loader/pins.md",
+      "source_label": "実線を追う　｜　pmem 配線表・本体配線表"
+    },
+    {
+      "num": "6",
+      "md": "docs/handouts/7400sCCP8_loader/run.md",
+      "source_label": "命令実行　｜　SYSTEM 4・5 章・io 2 章"
+    },
+    {
+      "num": "7",
+      "md": "docs/handouts/7400sCCP8_loader/recovery.md",
+      "source_label": "復旧要件　｜　D50〜D58・未実装"
+    },
+    {
+      "num": "8",
+      "md": "docs/handouts/7400sCCP8_loader/maintenance.md",
+      "source_label": "番地検査と登録　｜　D62・D66・D67・D69 ほか"
+    },
+    {
+      "num": "9",
+      "md": "docs/handouts/7400sCCP8_loader/final_check.md",
+      "source_label": "照合と再開　｜　D63〜D65・D68・D70〜D79"
+    },
+    {
+      "num": "10",
+      "md": "docs/handouts/7400sCCP8_loader/quick.md",
+      "source_label": "早見表　｜　通常操作と保守の違い"
+    }
+  ]
+}
