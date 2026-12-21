@@ -137,6 +137,14 @@ def book():
     return pages
 
 
+def register_view(pages):
+    """同じ信号を io の J3 と reg8_574 の J1 の両側で強調する。"""
+    template = Path(__file__).with_name("register_wiring.html").read_text(encoding="utf-8")
+    pair = {name: {key: pages[name][key] for key in ("svg", "links", "pins", "jacks")}
+            for name in ("io", "reg8_574")}
+    return template.replace("/*SHEETS*/", json.dumps(pair, ensure_ascii=False).replace("<", "\\u003c"))
+
+
 def main():
     pages = book()
     html = Path(__file__).with_name("wiring_viewer.html").read_text(encoding="utf-8")
@@ -145,6 +153,9 @@ def main():
     target.write_text(html.replace("/*SHEETS*/", json.dumps(pages, ensure_ascii=False).replace("<", "\\u003c")),
                       encoding="utf-8")
     print(target)
+    register = target.with_name("reg8_574_DR.html")
+    register.write_text(register_view(pages), encoding="utf-8")
+    print(register)
 
 
 if __name__ == "__main__":

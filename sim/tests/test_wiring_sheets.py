@@ -64,6 +64,28 @@ class WiredSheets(unittest.TestCase):
         self.assertNotIn("PANEL_OK", pages["main"]["pins"])
         self.assertNotIn("NC", pages["main"]["links"])
 
+    def test_register_view_follows_both_ends_of_j3(self):
+        from scripts.build_wiring_viewer import register_view
+
+        pages = book()
+        html = register_view(pages)
+        self.assertNotIn("/*SHEETS*/", html)
+        embedded, _ = json.JSONDecoder().raw_decode(html.split("const pages=", 1)[1])
+        for card in ("io", "reg8_574"):
+            self.assertEqual(embedded[card]["svg"], pages[card]["svg"])
+        signals = [("OSTB8_n", "CLK", 11), ("OE_n", "OE_n", 1)]
+        signals += [(f"A{i}", f"D{i}", 2+i) for i in range(8)]
+        signals += [(f"OUT{i}", f"Q{i}", 19-i) for i in range(8)]
+        for pin, (io, reg, chip) in enumerate(signals, 3):
+            with self.subTest(pin=pin):
+                self.assertIn(["io", io, f"J3.{pin}"], pages["reg8_574"]["links"][reg])
+                self.assertIn(["reg8_574", reg, f"J1.{pin}"], pages["io"]["links"][io])
+                self.assertEqual({p[0] for p in pages["reg8_574"]["pins"][reg]},
+                                 {f"J1.{pin}", f"U1.{chip}"})
+                for card, net in (("io", io), ("reg8_574", reg)):
+                    self.assertIn(f'data-net="{net}"', pages[card]["svg"])
+        self.assertEqual({p[0] for p in pages["io"]["pins"]["OSTB8_n"]}, {"U2.15", "J3.3"})
+
     def test_review_sheets_match_the_wiring_book(self):
         root = g.ROOT / "docs/handouts"
         config = json.loads((root / "7400sCCP8_checklist.json").read_text(encoding="utf-8"))
