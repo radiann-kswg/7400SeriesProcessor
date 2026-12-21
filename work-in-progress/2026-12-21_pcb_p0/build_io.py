@@ -23,7 +23,9 @@ MM = pcbnew.FromMM
 OX, OY = bb.ORG
 CARD = "io"
 W, H = 100.0, 96.0
-REV = "P1"
+REV = "P2"
+LED_X0 = 52.77     # D8 の 1 番（陰極）の x。D1 の外形が右手前の穴 H4 の外形に掛からず、D8 が reg8_574 の角に掛からない位置
+NOTE_MMPX = 0.20   # 和文の注記は DotGothic16 の 1 px = 0.20 mm・字枠 3.2 mm（D83。P1 は 0.15 で、ORDER.md と食い違っていた）
 P = 2.54
 J3_P1 = (17.5, 82.5)                  # J3 の 1 番
 MEZZ_P1 = (15.84, 28.26)              # reg8_574 の基板上での J1 の 1 番（build_board.py reg8_574 の結果。外形 52 x 32 mm）
@@ -110,9 +112,9 @@ def layout(board, fps, comps):
         hole(board, i, MX + hx, MY + hy)
     at(fps["C4"], "1", 16.0, 75.6, 0)
     # --- 手前右: スイッチ ---
-    at(fps["RN1"], "1", 80.32, 56.2, 180)   # 2〜9 番が SW1〜8 の列の真上（INSW0 が右）
-    ref_at(fps["RN1"], 70.16, 53.85)
-    at(fps["R9"], "1", 84.9, 56.2, 0)
+    at(fps["RN1"], "1", 80.32, 55.2, 180)   # 2〜9 番が SW1〜8 の列の真上（INSW0 が右）
+    ref_at(fps["RN1"], 56.7, 55.2)        # 本体の左。上は U3 の型番、下は注記の行
+    at(fps["R9"], "1", 84.9, 55.2, 0)
     # SW1〜8 は 8 極の DIP スイッチ 1 個、SW9 は 1 極。回路図は 1 極ずつなので、パッドは 1 極のフットプリントを並べ、
     # 外形は基板のシルクに描く。フットプリントの図形は消すと pcbnew の Python が壊れるので、Eco1.User へ移す
     for k in range(1, 10):
@@ -134,15 +136,15 @@ def layout(board, fps, comps):
         for x in xs:                                                        # つまみの溝
             for ax, ay, bx, by in ((x - 0.6, 63.9, x + 0.6, 63.9), (x + 0.6, 63.9, x + 0.6, 67.72), (x + 0.6, 67.72, x - 0.6, 67.72), (x - 0.6, 67.72, x - 0.6, 63.9)):
                 line(board, ax, ay, bx, by, width=0.12)
-    ktext(board, "SW1-8", 61.6, 59.35, size=1.0)
+    ktext(board, "SW1-8", 61.6, 58.7, size=1.0)
     ktext(board, "ON", 55.8, 69.6, size=1.0)      # ON は手前側（閉じると 0。つまみを奥へ倒すと 1）
     ktext(board, "ON", 92.4, 69.6, size=1.0)
     # --- 手前右: LED（OUT7 が左） ---
-    led_y = 88.0
+    led_y = 88.6   # reg8_574 の右手前の角（53.66, 86.24）と D8 の外形（上端 led_y - 2.25）が平面で重ならない位置
     for k in range(1, 9):
-        kx = 53.77 + (8 - k) * 5.08          # カソード（1 番）
+        kx = LED_X0 + (8 - k) * 5.08          # カソード（1 番）
         at(fps[f"D{k}"], "1", kx, led_y, 0)
-        ref_at(fps[f"D{k}"], kx + 1.27, 94.3)
+        ref_at(fps[f"D{k}"], kx + 1.27, 94.9)
         at(fps[f"R{k}"], "1", kx + P, 76.55, 270)
     at(fps["J4"], "1", 11.0, 92.0, 90)
     # 外形
@@ -153,14 +155,14 @@ def layout(board, fps, comps):
     # --- シルク ---
     # 書体の使い分け（所有者決定 2026-12-21）: でんきチップは大きい英数字（カード名・IC の型番）だけ。
     # 和文・LED とスイッチの桁・版の行は DotGothic16。部品番号と 1 番印は KiCad 標準
-    tw = silk_text.add(board, "7400sCCP8 IO", OX + 33.0, OY + 90.6, 0.20)
+    tw = silk_text.add(board, "7400sCCP8 IO", OX + 33.0, OY + 91.0, 0.20)
     if 33.0 + tw > 52.6: raise SystemExit(f"カード名が LED の左に入らない: {tw:.1f} mm")
     rev = f"J1 rev A/PCB {REV} 2026-12-21"
     silk_text.add(board, rev, OX + 90.0, OY + 14.2, bb.REV_MMPX, align="right", font="dotg")
-    ref_at(fps["J1"], 20.0, 13.2); silk_text.add(board, "本体へ", OX + 22.0, OY + 12.0, 0.15, font="dotg")
-    ref_at(fps["J2"], 20.0, 17.8); silk_text.add(board, "次の基板へ", OX + 22.0, OY + 16.6, 0.15, font="dotg")
+    ref_at(fps["J1"], 20.0, 13.1); silk_text.add(board, "本体へ", OX + 22.0, OY + 11.5, NOTE_MMPX, font="dotg")
+    ref_at(fps["J2"], 20.0, 17.2); silk_text.add(board, "次の基板へ", OX + 22.0, OY + 15.6, NOTE_MMPX, font="dotg")
     ref_at(fps["J3"], 29.0, 76.9)
-    ref_at(fps["J4"], 32.2, 88.6)
+    ref_at(fps["J4"], 12.0, 87.0)
     for ref in ("U1", "U2", "U3"):
         l, t, r_, b = bb.bbox(fps[ref])
         name = comps[ref]["value"]
@@ -180,12 +182,14 @@ def layout(board, fps, comps):
     for k in range(1, 9):
         silk_text.add(board, str(k - 1), OX + 60.0 + (8 - k) * P, OY + 71.4, 0.20, align="center", font="dotg")
     silk_text.add(board, "IN", OX + 58.6, OY + 71.4, 0.20, align="right", font="dotg")
-    silk_text.add(board, "ON で 0", OX + 66.0, OY + 58.15, 0.15, font="dotg")
-    silk_text.add(board, "ON で出力", OX + 88.0, OY + 58.15, 0.15, align="center", font="dotg")
+    silk_text.add(board, "ON で 0", OX + 66.0, OY + 57.1, NOTE_MMPX, font="dotg")
+    w9 = silk_text.add(board, "ON で出力", OX + 88.0, OY + 57.1, NOTE_MMPX, align="center", font="dotg")
+    if 88.0 + w9 / 2 > W - 1.5: raise SystemExit(f"SW9 の注記が基板の右に入らない: {w9:.1f} mm")
     # LED の桁と点灯の向き
     for k in range(1, 9):
-        silk_text.add(board, str(k - 1), OX + 53.77 + (8 - k) * 5.08 + 1.27, OY + led_y + 2.3, 0.20, align="center", font="dotg")
-    silk_text.add(board, "OUT H で点灯", OX + 51.8, OY + 87.0, 0.15, align="right", font="dotg")
+        silk_text.add(board, str(k - 1), OX + LED_X0 + (8 - k) * 5.08 + 1.27, OY + led_y + 2.3, 0.20, align="center", font="dotg")
+    wl = silk_text.add(board, "OUT H で点灯", OX + 51.0, OY + led_y - 1.6, NOTE_MMPX, align="right", font="dotg")
+    if 51.0 - wl < 31.0: raise SystemExit(f"LED の注記が J4 の右に入らない: {wl:.1f} mm")
     # 1 番印（表と裏）
     for x, y in ((11.5, 12.6), (11.5, 30.4), (14.9, 82.5), (8.7, 92.0)):   # J1・J2 はフットプリントの三角印の左
         ktext(board, "1", x, y)
