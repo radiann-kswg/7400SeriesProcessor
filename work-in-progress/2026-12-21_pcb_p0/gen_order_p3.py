@@ -1,11 +1,12 @@
-"""P2（書体の方針の反映とメーカーロゴ。配線と外形は P1 のまま）の ORDER.md を作る。
-python3 gen_order_p2.py <parts.json> <measure.json> <out_repo_dir> <card>...
-parts.json は端末の dump_parts.py、measure.json は fab_p2.ps1 の出力から拾った値。"""
+"""P2・P3（書体の方針の反映とメーカーロゴ。mul は P3 で試験パターンを外した。配線と外形は P1 のまま）の ORDER.md を作る。
+python3 gen_order_p3.py <parts.json> <measure.json> <out_repo_dir> <card>...
+parts.json は端末の dump_parts.py、measure.json は fab_p2.ps1・fab_p3.ps1 の出力から拾った値。"""
 import json, collections, os, sys
 parts_json, measure_json, OUT = sys.argv[1:4]
 ONLY = sys.argv[4:]
 d = json.load(open(parts_json, encoding='utf-8'))
 M = json.load(open(measure_json, encoding='utf-8'))
+REV = {"mul": "P3"}  # 書いていないカードは P2
 TITLE = {"mul": "mul カード（4 bit × 4 bit 乗算器）", "alu8": "alu8 カード（8 bit ALU）", "ram": "ram カード（16 × 8 bit RAM）",
          "acc": "acc カード（A レジスタ）", "rsel": "rsel カード（R バスの選択とゼロ判定）", "bsel": "bsel カード（B 入力の選択と表示）"}
 P0 = {"mul": "61 × 36", "alu8": "81 × 57", "ram": "94 × 36", "acc": "71 × 46", "rsel": "94 × 59"}
@@ -19,11 +20,11 @@ LED = {
  "bsel": f"- [x] D1〜D8 の下に B0〜B7、列の左に「H で点灯」を、どちらも {NOTE_FONT} で印刷した（[設計書](../DESIGN.md)の「シルクには信号名と点灯極性を記す」による）。上位桁 B7 を左にした",
 }
 EXTRA_A = {
- "mul": ["- [x] J1 の上の帯に書体の試験パターンを印刷した。左の 3 つがでんきチップの英数字「74S08」（札 DC15・DC20・DC25）、右の 3 つが DotGothic16 の和文と英数字「点灯A8」（札 DG15・DG20・DG25）。札の数字は 1 px の大きさ（0.15・0.20・0.25 mm）で、字枠の高さはでんきチップが 1.8・2.4・3.0 mm、DotGothic16 が 2.4・3.2・4.0 mm"],
+ "mul": [],
  "alu8": ["- [ ] U1・U2 の下の型番は `card.json` の `device` どおり SN74S181NC と印刷してある。手持ちの現物の刻印（末尾の記号）と照合した", "- [x] U1・U2（SN74S181N）の列間隔が 15.24 mm（600 mil）であることを手持ちの現物で確かめた。2026-12-21 に所有者が足の外側どうしを測って約 16.1 mm。TI の外形図では 600 mil 品の列の幅が 14.99〜15.49 mm（足先は 0〜15° 開く）、本体の幅が 13.21〜14.22 mm、300 mil 品は足先の外側でも 10.80 mm 以下なので、600 mil 品と判定した。基板の 600 mil の DIP-24 ソケットのままでよい"],
  "ram": [], "acc": [LED["acc"]], "rsel": [LED["rsel"]], "bsel": [LED["bsel"]],
 }
-EXTRA_F = {"mul": ["- [ ] 届いた基板で試験パターンの線・隙間・欠けを見て、でんきチップの英数字と DotGothic16 の和文・英数字に使える最小の大きさを記録した"]}
+EXTRA_F = {}
 FPNAME = {
  "Package_DIP:DIP-24_W15.24mm_Socket": "DIP-24 ソケット 600 mil",
  "Package_DIP:DIP-20_W7.62mm_Socket": "DIP-20 ソケット 300 mil",
@@ -56,22 +57,24 @@ for c in ONLY:
     npins = int(j1["fp"].split("_2x")[1].split("_")[0]) * 2
     review = BSEL if c == "bsel" else FIVE
     size = f"{v['w']:.0f} × {v['h']:.0f}"
-    chg = "版の行" + ("と LED の信号名" if c in LED else "") + "を DotGothic16 に替え、メーカーロゴを足した" + ("。試験パターンのでんきチップを英数字に、DotGothic16 を和文と英数字にした" if c == "mul" else "")
-    old = "P0・P1" if c in P0 else "P1"
-    rev = f"- 版: P2（2026-12-21）。P1 からの変更はシルクだけ（{chg}）。外形・穴・配線は P1 と同じ。{old} の ZIP は発注に使わない"
+    R = REV.get(c, "P2")
+    chg = "版の行" + ("と LED の信号名" if c in LED else "") + "を DotGothic16 に替え、メーカーロゴを足した"
+    if R == "P3":
+        chg += "。P3 で J1 の上の帯にあった書体の試験パターンを外した（2026-12-21 の所有者の指示: 点検用の文字は発注用のデータに入れない）。配線を変えないために帯の高さ 6 mm は空きのまま残した"
+    old = ("P0・P1" if c in P0 else "P1") + ("・P2" if R == "P3" else "")
+    rev = f"- 版: {R}（2026-12-21）。P1 からの変更はシルクだけ（{chg}）。外形・穴・配線は P1 と同じ。{old} の ZIP は発注に使わない"
     if c in P0:
         rev += f"。P0 から P1 への変更は、支柱の穴のまわり直径 8.0 mm の銅の禁止、IC の型番、J1 の 1 番印を表と裏の両方へ、外形 {P0[c]} → {size} mm"
-    px = "1 px = 0.20 mm。試験パターンだけ 0.15・0.25 mm もある" if c == "mul" else "1 px = 0.20 mm"
-    px = "1 px = 0.15 mm と 0.20 mm。試験パターンには 0.25 mm もある" if c == "mul" else "1 px = 0.15 mm と 0.20 mm"
+    px = "1 px = 0.15 mm と 0.20 mm"
     fonts = "でんきチップと DotGothic16 "
-    txt = f"""# {TITLE[c]}の PCB 発注チェックリスト（P2）
+    txt = f"""# {TITLE[c]}の PCB 発注チェックリスト（{R}）
 
 [`collection/pcb-demo/ORDER_CHECKLIST.md`](../../../../collection/pcb-demo/ORDER_CHECKLIST.md) から、裸基板（PCB だけ）の発注に当てはまる項目を写した。部品実装（PCBA）の項目は適用外（D38: 挿入部品・IC 全数ソケット・全数手はんだ）。**発注前の A〜E がすべて確認済みになるまで発注しない。** 発注・支払い・JLCPCB へのログインは所有者だけが行う。
 
 - 対象: 7400sCCP8 の {c} カード 1 枚。状態 reviewed（2026-12-21、{review}）
 - 基板: [`{c}.kicad_pcb`]({c}.kicad_pcb)（KiCad 10.0.9）、設計規則 [`{c}.kicad_dru`]({c}.kicad_dru)。作り方と道具は [基板の作業ログ](../../../../work-in-progress/2026-12-21_pcb_p0_claude.md)
 {rev}
-- 製造データ: Git に入れない。`hw/.temp/fab/7400sCCP8_{c}_P2_2026-12-21_gerber.zip`（Gerber 7 層、Excellon のドリル PTH・NPTH）
+- 製造データ: Git に入れない。`hw/.temp/fab/7400sCCP8_{c}_{R}_2026-12-21_gerber.zip`（Gerber 7 層、Excellon のドリル PTH・NPTH）
 - 仕様: 2 層 FR-4、板厚 1.6 mm、外形 {size} mm、最小線幅 0.30 mm、最小穴 0.35 mm（ビア {v['vias']} 個）、銅箔と基板端の間 0.5 mm 以上、両面 GND 面
 - 発注日:
 - 発注枚数:

@@ -19,10 +19,11 @@ MM = pcbnew.FromMM
 ORG = (100.0, 100.0)  # 基板の左上（KiCad 座標、mm）
 LED_LABEL = {"acc": ("A", "H で点灯"), "bsel": ("B", "H で点灯"), "rsel": ("R", "0 点灯")}  # LED の桁名と点灯の向き（DESIGN.md の指定）
 IC_NAME_LANE = 3.2  # IC の行の下に取る型番の帯（0.4 + 文字 2.4 + 0.4 mm）
-TEST_LANE = 6.0  # mul の書体の試験パターンの帯（文字 4.0 + 札 1.0 + 余白）
+TEST_LANE = 6.0  # mul の J1 の上の空きの帯。P2 までは書体の試験パターンを置いた。配線を変えないために高さだけ残す
+TEST_PATTERN = False  # 試験パターンを刷るか。発注用のデータには入れない（所有者の指示 2026-12-21）
 J1_GAP_EXTRA = {'ram': 2.0, 'bsel': 2.0, 'rsel': 2.0}  # 自動配線が J1 の手前で詰まったカードは、J1 の上の通り道を広げる（mm）
 NOTE_FONT = "dotg"  # LED の列の左の和文注記の書体（dotg = DotGothic16、denki = でんきチップ）。幅はどちらでも DotGothic16 の分を取る
-PCB_REV = "P2"  # 基板の版（シルクの版の行と製造データの名前）
+PCB_REV = {"mul": "P3"}  # 基板の版（シルクの版の行と製造データの名前）。書いていないカードは P2
 LABEL_MMPX = 0.20  # LED の信号名（DotGothic16）の 1 px の大きさ
 REV_MMPX = 0.15  # 版の行（DotGothic16）の 1 px の大きさ
 KEEPOUT_D = 8.0  # 支柱の穴のまわりの銅の禁止範囲の直径（mm）。M3 の座金 7 mm に 0.5 mm の余裕
@@ -220,7 +221,7 @@ def layout(board, fps, comps, card):
     # 書体の使い分け（所有者決定 2026-12-21）: でんきチップは大きい英数字（カード名・IC の型番）だけ。
     # 和文、LED の信号名、版の行は DotGothic16。部品番号と 1 番印は KiCad 標準
     silk_text.add(board, f"7400sCCP8 {card.upper()}", ORG[0] + holes[2][0] + 4.5, ORG[1] + 0.9, 0.20)
-    rev = f"J1 rev A/PCB {PCB_REV} 2026-12-21"
+    rev = f"J1 rev A/PCB {PCB_REV.get(card, 'P2')} 2026-12-21"
     rev_w = silk_text.width_px(rev, "dotg") * REV_MMPX
     if rev_w > holes[3][0] - holes[2][0] - 9.0:
         raise SystemExit(f"版の行が上の支柱の間に入らない: {rev_w:.1f} mm")
@@ -236,7 +237,7 @@ def layout(board, fps, comps, card):
             raise SystemExit(f"{ref} {name}: 型番がソケットの幅に入らない")
         silk_text.add(board, name, (l + r_) / 2, b + 0.4, mmpx, align="center")
         print(f"ic {ref} {name} {mmpx} mm/px")
-    if test_y is not None:
+    if test_y is not None and TEST_PATTERN:
         # 書体の試験パターン（U1）。左 3 つがでんきチップの英数字（DC）、右 3 つが DotGothic16 の和文と英数字（DG）。
         # 札の数字は 1 px の大きさ（0.15・0.20・0.25 mm）。下端をそろえる
         samples = [("denki", "74S08", "DC"), ("dotg", "点灯A8", "DG")]
