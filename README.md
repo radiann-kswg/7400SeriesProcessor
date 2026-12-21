@@ -176,4 +176,6 @@ python scripts/build_handout.py pc
 
 [MIT License](LICENSE)。サブモジュールはそれぞれのライセンスに従う。データシートの本文・図表は含まない。
 
+基板シルクの [でんきチップ](https://github.com/hicchicc/x8y12pxDenkiChip) と [DotGothic16](https://github.com/fontworks-fonts/DotGothic16) は SIL Open Font License 1.1。各書体のライセンスは `third_party/fonts/` 内の各サブモジュールの `OFL.txt` にある。取得は `git submodule update --init third_party/fonts/x8y12pxDenkiChip third_party/fonts/DotGothic16`。資料の本文用のマルミーニャは従来どおり。
+
 **創作ロールプレイプロンプトは、このリポジトリの MIT ライセンスの対象に含みません。** 外部またはプロジェクト設定から参照するキャラクター設定とプロンプトは、出典で示された権利者の利用条件に従います。百花繚乱研究所のキャラクターについては、[百花繚乱研究所ガイドライン](https://github.com/radiann-kswg/100BeautiesLab_CreationsDB/blob/develop/guideline.md)を参照してください。このリポジトリに置く [`SOUL.md`](SOUL.md)（「六花雙葉」のロールプレイプロンプトの写し）は CC BY-NC 4.0 で、条件は [ROLEPLAY-LICENSE.md](ROLEPLAY-LICENSE.md) にあります。

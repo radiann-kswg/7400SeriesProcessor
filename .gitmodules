@@ -12,3 +12,7 @@
 	path = third_party/fonts/x8y12pxDenkiChip
 	url = https://github.com/hicchicc/x8y12pxDenkiChip
 	shallow = true
+[submodule "third_party/fonts/DotGothic16"]
+	path = third_party/fonts/DotGothic16
+	url = https://github.com/fontworks-fonts/DotGothic16
+	shallow = true
