@@ -4,7 +4,7 @@
   "roles": [
     "MUL"
   ],
-  "status": "draft",
+  "status": "checked",
   "notes": [
     "SN74284・SN74285 は 4bit × 4bit の乗算器で、語 1（1A〜1D）と語 2（2A〜2D）の積 8bit を 74285 が下位 4bit、74284 が上位 4bit に分けて出す。出力はオープンコレクタ（TI 3-922〜3-923 頁）。",
     "出力有効の GA・GB は GND に直結し、常に積を出す。積を使うかどうかは rsel カードの結果選択（SEL_MUL）で決める。",

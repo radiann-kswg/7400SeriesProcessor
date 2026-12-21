@@ -4,7 +4,7 @@
 
 - 名称: 乗算器カード（74284 + 74285）
 - 実装する役割: MUL
-- 状態: draft
+- 状態: checked
 - 回路図: [`mul.kicad_sch`](mul.kicad_sch) / [`svg/mul.svg`](svg/mul.svg)
 
 - 補足: SN74284・SN74285 は 4bit × 4bit の乗算器で、語 1（1A〜1D）と語 2（2A〜2D）の積 8bit を 74285 が下位 4bit、74284 が上位 4bit に分けて出す。出力はオープンコレクタ（TI 3-922〜3-923 頁）。
