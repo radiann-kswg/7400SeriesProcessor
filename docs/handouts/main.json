@@ -1,0 +1,34 @@
+{
+  "title": "main　本体の接続口とカード間配線",
+  "subtitle": "7400sCCP8　版 A　J1〜J13 の 488 極",
+  "cover_image": "docs/design/images/arch_boards.png",
+  "status": "draft　所有者の目視 3 項目を確認。四者照合、嵌合と実測は未了",
+  "contents": "1 章 役割と目視確認、2 章 信号ごとの配線図、3 章 接続口ごとの回路図、4 章 配線表",
+  "note": "端子番号の読み方は J7.37 なら J7 の 37 番。端子図は論理上の接続を示す。物理的な向きは相手側の部品と照合する。",
+  "chapters": [
+    {
+      "num": "1",
+      "md": "hw/cards/main/DESIGN.md",
+      "figure_before": {
+        "src": "docs/design/images/mb_j1_map.png",
+        "caption": "図 1-1　本体の接続口とカードの対応（版 A）"
+      }
+    },
+    {
+      "num": "2",
+      "title": "カードをまたぐ信号をたどる",
+      "schematic": "hw/wiring/main/svg/main.svg",
+      "note": "左右別々の表。ACK の行の J7.37 と J4.3、PCK の行の J7.38 と J8.3 を追う。緑の点が接続先。"
+    },
+    {
+      "num": "3",
+      "title": "J1〜J13 の端子番号を確かめる",
+      "schematic": "hw/cards/main/svg/main.svg",
+      "note": "青い×は独立した未接続。J10.75 と J12.61 をつながない。GND* は現版では GND。"
+    },
+    {
+      "num": "4",
+      "md": "hw/cards/main/WIRING.md"
+    }
+  ]
+}
