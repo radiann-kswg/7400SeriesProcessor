@@ -2,7 +2,7 @@
   "title": "alu8 カード設計資料",
   "subtitle": "8bit ALU カード（SN74S181 × 2 + SN74S182）— 回路図とアーキテクチャの中の位置づけ",
   "cover_image": "docs/design/images/alu8_carry.png",
-  "status": "alu8 は draft（DR 待ち）。システム設計は承認済み",
+  "status": "draft　所有者の目視 11 項目を確認。四者照合、嵌合と実測は未了",
   "contents": "1・2 章は書き下ろし（2 章の表と節は SYSTEM.md・ARCHITECTURE.md から取り込み）、3〜5 章と付録はリポジトリの DESIGN.md・回路図・WIRING.md・verify.wl・出典表",
   "note": "正本は hw/cards/alu8/card.json と hw/system.json で、この PDF はその時点の写し。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
