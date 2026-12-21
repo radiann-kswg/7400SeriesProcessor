@@ -35,22 +35,42 @@ def outline(parts, sizes, *, split=True):
     return w, h
 
 
-def compare(sizes, a, b):
+def shared(a, b, *, io_left=True):
     main = load_card("main")
-    # io 口は A、ローダと操作部の口は B。電源・帰路と独立 NC は共有信号に数えない。
-    groups = (set(a) | {"io"}, set(b) | {"loader", "panel"})
+    # ローダと操作部の口は B。電源・帰路と独立 NC は共有信号に数えない。
+    groups = (set(a), set(b) | {"loader", "panel"})
+    groups[0 if io_left else 1].add("io")
     ports = [main["connector"], *main["extra_connectors"]]
     names = {p["mate"] for p in ports} | {"D85"}
     if groups[0] & groups[1] or groups[0] | groups[1] != names:
         raise ValueError("接続先の重複または不足")
     nets = [set(n for p in ports if p["mate"] in g for n in p["signals"]) for g in groups]
     common = (nets[0] & nets[1]) - {"VCC", "GND", "NC"}
-    return outline(a, sizes), outline(b, sizes), sorted(common)
+    return sorted(common)
+
+
+def compare(sizes, a, b):
+    common = shared(a, b)
+    return outline(a, sizes), outline(b, sizes), common
 
 
 def report(title, result):
     (w, h), (x, y), wires = result
     print(title, (w, h), (x, y), "横並び下限", (w+x, max(h, y)), "信号", len(wires), wires)
+
+
+def revision_one():
+    # v1 は実際に比較した枠寸法。案 2 の右だけ手前の帯を省く。
+    for i, (left, w, x, y) in enumerate([
+        ({"ctrl", "D85"}, 290, 231, 194),
+        (set(), 191, 297, 210),
+        ({"pc"}, 233, 297, 210),
+    ], 1):
+        a = set(SIX) | left
+        b = set(SIZE) - a
+        normal = shared(a, b)
+        print("v1 案", i, (w, 210), (x, y), "横並び（隙間 10 mm）", (w+10+x, 210),
+              "信号", len(normal), "J11 を右に置く場合", len(shared(a, b, io_left=False)), normal)
 
 
 if __name__ == "__main__":
@@ -61,3 +81,4 @@ if __name__ == "__main__":
                            dict(pc=(0, 0), clk=(0, 48), pmem=(98, 0))))
     report("位相信号優先", compare(dict(SIZE, ctrl=(83, 120), clk=(73, 120)), SIX,
                              dict(pmem=(0, 0), ctrl=(127, 0), clk=(214, 0), pc=(127, 124), D85=(225, 124))))
+    revision_one()
