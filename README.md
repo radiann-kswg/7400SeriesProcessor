@@ -21,7 +21,7 @@
 
 ## 開発状況
 
-- **7400sCCP8 は詳細設計中（Phase 2）。** [mul](hw/cards/mul/DESIGN.md) は本人確認済み（checked、四者の照合待ち）。alu8・ram・acc・pc・[bsel](hw/cards/bsel/DESIGN.md)・[rsel](hw/cards/rsel/DESIGN.md)・[clk](hw/cards/clk/DESIGN.md)・[ctrl](hw/cards/ctrl/DESIGN.md)・[pmem](hw/cards/pmem/DESIGN.md) の 9 枚は draft。全体の電源過渡・カード間のタイミングと残りの目視 DR は未了。[PC カード](hw/cards/pc/DESIGN.md)の計数・分岐に続き、[プログラムメモリの論理モデル](sim/pmem.py)で分岐直後の停止、ローダ書き込み、再開を検証した。
+- **7400sCCP8 は詳細設計中（Phase 2）。** [mul](hw/cards/mul/DESIGN.md) は本人確認済み（checked）。alu8・ram・acc・pc・[bsel](hw/cards/bsel/DESIGN.md)・[rsel](hw/cards/rsel/DESIGN.md)・[clk](hw/cards/clk/DESIGN.md)・[ctrl](hw/cards/ctrl/DESIGN.md)・[pmem](hw/cards/pmem/DESIGN.md) の 9 枚は draft。目視 DR は Codex・Claude・Muse・所有者の 4 者が同じ 98 項目を別々に記録して突き合わせており（2026-12-21、不一致 0）、本体・alu8・mul・ram・acc・bsel・rsel・pmem・io・reg8_574 は図面で確かめられる項目がそろった。ctrl・clk・pc の 1 項目と、ローダ・操作部の接続口は所有者の確認待ち。現物と波形で確かめる項目、pmem の断線保護（D50、未達）、全体の電源過渡・カード間のタイミングは未了。[PC カード](hw/cards/pc/DESIGN.md)の計数・分岐に続き、[プログラムメモリの論理モデル](sim/pmem.py)で分岐直後の停止、ローダ書き込み、再開を検証した。
 - **7400sCCP16 は初版の要件を定め、8 と並行して設計中。** 最初のアプリは[対話式電卓](docs/design/7400sCCP16.md#受入例)。`2＋3×4` は `14`、`√2` は `1.4142136`、`10^8` は `1.0000000e+08` と表示する計画。将来は同じキーと表示器でオセロの一局を完了し、最初の合法手かパスを最長 5 秒で返すことを目指す。
 - 両機ともカード単位で差し替え、手動で動作を追えるようにする。基板製作・実機試験は未実施。
 
