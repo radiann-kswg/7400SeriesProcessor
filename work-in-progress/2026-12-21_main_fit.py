@@ -1,4 +1,4 @@
-"""2 枚の母板案の矩形・共有信号を再照合する。採用寸法や配線可能性を決めない。"""
+"""1 枚・2 枚の母板案の矩形・共有信号を再照合する。採用寸法や配線可能性を決めない。"""
 from itertools import combinations
 from pathlib import Path
 import sys
@@ -13,7 +13,15 @@ SIZE = dict(alu8=(81, 63), mul=(61, 46), ram=(94, 42), acc=(72, 49), bsel=(94, 5
 SIX = dict(acc=(0, 0), bsel=(76, 0), alu8=(0, 55), mul=(0, 122), ram=(85, 55), rsel=(85, 101))
 
 
-def outline(parts, sizes):
+COMPACT = dict(SIZE, ctrl=(80, 65), pc=(60, 30), clk=(60, 60), pmem=(118, 65))
+SINGLE = dict(alu8=(0, 0), ctrl=(85, 0), pmem=(169, 0), ram=(0, 69), rsel=(0, 115),
+              acc=(98, 69), bsel=(174, 69), mul=(98, 124), clk=(163, 124),
+              pc=(227, 124), D85=(227, 158))
+
+
+def outline(parts, sizes, *, split=True):
+    if not split and set(parts) != set(SIZE):
+        raise ValueError("1 枚案のカードまたは印刷枠が過不足")
     box = {name: (x, y, x+sizes[name][0], y+sizes[name][1]) for name, (x, y) in parts.items()}
     for a, b in combinations(box, 2):
         x, y, r, d = box[a]
@@ -21,7 +29,7 @@ def outline(parts, sizes):
         if max(u-r, x-s, v-d, y-t) < 4:
             raise ValueError(f"間隔不足 {a} {b}")
     w = max(b[2] for b in box.values()) + 10
-    h = max(b[3] for b in box.values()) + 10 + 2*16
+    h = max(b[3] for b in box.values()) + 10 + (32 if split else 16)
     if w > 297 or h > 210 or any(min(x, y) < 0 for x, y in parts.values()):
         raise ValueError(f"範囲外 {w} × {h}")
     return w, h
@@ -40,9 +48,16 @@ def compare(sizes, a, b):
     return outline(a, sizes), outline(b, sizes), sorted(common)
 
 
+def report(title, result):
+    (w, h), (x, y), wires = result
+    print(title, (w, h), (x, y), "横並び下限", (w+x, max(h, y)), "信号", len(wires), wires)
+
+
 if __name__ == "__main__":
     print("10 枚の仮面積", sum(w*h for k, (w, h) in SIZE.items() if k != "D85"))
-    print("現寸優先", compare(SIZE, dict(SIX, ctrl=(183, 0), D85=(183, 130)),
+    print("単位 mm。全体寸法は母板間の隙間・ケーブル・外部装置を除く")
+    print("1 枚の縮小目標", outline(SINGLE, COMPACT, split=False))
+    report("現寸優先", compare(SIZE, dict(SIX, ctrl=(183, 0), D85=(183, 130)),
                            dict(pc=(0, 0), clk=(0, 48), pmem=(98, 0))))
-    print("位相信号優先", compare(dict(SIZE, ctrl=(83, 120), clk=(73, 120)), SIX,
+    report("位相信号優先", compare(dict(SIZE, ctrl=(83, 120), clk=(73, 120)), SIX,
                              dict(pmem=(0, 0), ctrl=(127, 0), clk=(214, 0), pc=(127, 124), D85=(225, 124))))
