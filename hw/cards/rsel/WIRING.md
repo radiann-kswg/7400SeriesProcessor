@@ -4,7 +4,7 @@
 
 - 名称: 結果選択、R バスの解放とゼロ検出
 - 実装する役割: RSEL, ZDET
-- 状態: draft
+- 状態: reviewed
 - 回路図: [`rsel.kicad_sch`](rsel.kicad_sch) / [`svg/rsel.svg`](svg/rsel.svg)
 
 - 補足: DIP ソケット。IN=H で両 257 が解放。黄 LED は 0 で点灯。

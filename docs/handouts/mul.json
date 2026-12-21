@@ -2,7 +2,7 @@
   "title": "mul カード設計資料",
   "subtitle": "乗算器カード（SN74284 + SN74285）— 回路図と配線表",
   "cover_image": "docs/design/images/mul_context.png",
-  "status": "版 A checked（2026-12-21）。回路の目視 DR 全 9 項目を確認。四者の照合待ち",
+  "status": "版 A reviewed（2026-12-21）。目視 9 項目は四者照合済み。基板と実機は未検証",
   "contents": "1 章 DESIGN.md、2 章 回路図、3 章 WIRING.md、4 章 乗算と電流の検証式",
   "note": "正本は hw/cards/mul/card.json と hw/system.json で、この PDF はその時点の写し。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [

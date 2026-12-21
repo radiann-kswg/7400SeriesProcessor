@@ -4,7 +4,7 @@
   "roles": [
     "ACC"
   ],
-  "status": "draft",
+  "status": "reviewed",
   "notes": [
     "U1・U2 用に 20 ピン DIP ソケットを 2 個手はんだする。D1〜D8 は 1 番 K、2 番 A。"
   ],

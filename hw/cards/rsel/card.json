@@ -5,7 +5,7 @@
     "RSEL",
     "ZDET"
   ],
-  "status": "draft",
+  "status": "reviewed",
   "notes": [
     "DIP ソケット。IN=H で両 257 が解放。黄 LED は 0 で点灯。",
     "RN1 は R バス用。RN2 は LED の電流制限、RN3 は消灯時の漏れ対策。"

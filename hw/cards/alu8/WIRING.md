@@ -4,7 +4,7 @@
 
 - 名称: 8bit ALU カード（74S181 × 2 + 74S182）
 - 実装する役割: ALU, CLA
-- 状態: draft
+- 状態: reviewed
 - 回路図: [`alu8.kicad_sch`](alu8.kicad_sch) / [`svg/alu8.svg`](svg/alu8.svg)
 
 - 補足: 74S181 はアクティブ High データ（SDLS136 Table 2）で使う。桁上げは負論理（Cn・Cn+4 が L で桁上げあり）。

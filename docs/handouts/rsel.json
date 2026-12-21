@@ -2,7 +2,7 @@
   "title": "rsel カード設計資料",
   "subtitle": "7400sCCP8　演算結果の選択、外部入力とゼロ検出",
   "cover_image": "docs/design/images/rsel_context.png",
-  "status": "draft　本人の目視確認済み。四者の照合と実機検証は未了",
+  "status": "版 A reviewed（2026-12-21）。目視 5 項目は四者照合済み。基板と実機は未検証",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 検証式",
   "note": "正本は hw/cards/rsel/card.json と hw/system.json。J1 は版 A。受動部品は暫定。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [

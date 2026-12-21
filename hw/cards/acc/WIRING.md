@@ -4,7 +4,7 @@
 
 - 名称: A レジスタと黄 LED 8 灯
 - 実装する役割: ACC
-- 状態: draft
+- 状態: reviewed
 - 回路図: [`acc.kicad_sch`](acc.kicad_sch) / [`svg/acc.svg`](svg/acc.svg)
 
 - 補足: U1・U2 用に 20 ピン DIP ソケットを 2 個手はんだする。D1〜D8 は 1 番 K、2 番 A。

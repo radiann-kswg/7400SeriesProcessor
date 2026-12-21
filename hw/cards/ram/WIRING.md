@@ -4,7 +4,7 @@
 
 - 名称: データ RAM カード（7489 + 74LS189A + 74LS240）
 - 実装する役割: RAM
-- 状態: draft
+- 状態: reviewed
 - 回路図: [`ram.kicad_sch`](ram.kicad_sch) / [`svg/ram.svg`](svg/ram.svg)
 
 - 補足: 16 語 × 8bit のデータ RAM。下位 4bit を SN7489（オープンコレクタ出力）、上位 4bit を SN74LS189A（3 ステート出力）が持つ。どちらも記憶内容の反転を出す（TI D1416 5-3 頁、D2417 5-19 頁）。D36 に従い、同じ役割の 2 個目をファミリ違いにした。

@@ -2,7 +2,7 @@
   "title": "acc カード設計資料",
   "subtitle": "7400sCCP8　A レジスタと黄 LED 8 灯",
   "cover_image": "docs/design/images/acc_context.png",
-  "status": "draft　所有者の目視6項目を確認。四者照合と実機検証は未了",
+  "status": "版 A reviewed（2026-12-21）。目視 6 項目は四者照合済み。基板と実機は未検証",
   "contents": "1 章 動作と計算、2 章 回路図、3 章 配線表、4〜6 章 目視項目 6 の読み方",
   "note": "正本は hw/cards/acc/card.json と hw/system.json。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
