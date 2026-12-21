@@ -21,7 +21,7 @@
 
 ## 開発状況
 
-- **7400sCCP8 は詳細設計中（Phase 2）。** 先行試作の対象は [mul](hw/cards/mul/DESIGN.md)・[alu8](hw/cards/alu8/DESIGN.md)・[ram](hw/cards/ram/DESIGN.md)・[acc](hw/cards/acc/DESIGN.md)・[rsel](hw/cards/rsel/DESIGN.md) の 5 枚（`reviewed`）。[目視 DR 集計](work-in-progress/2026-12-21_quad_results.md)は全 15 図に本人回答あり。四者の照合は確定 83、現物待ち 14、未了 1、不一致 0（2026-12-21）。[pc](hw/cards/pc/DESIGN.md)・[bsel](hw/cards/bsel/DESIGN.md)・[clk](hw/cards/clk/DESIGN.md)・[ctrl](hw/cards/ctrl/DESIGN.md)・[pmem](hw/cards/pmem/DESIGN.md) は `draft`。断線保護 D50、電源過渡とタイミングの実測、基板の製造確認が残る。[プログラムメモリの論理モデル](sim/pmem.py)では分岐直後の停止、ローダ書き込み、再開を検証した。
+- **7400sCCP8 は詳細設計中（Phase 2）。** [全体進捗](work-in-progress/7400sCCP8_progress.md)を参照。先行試作の候補は [mul](hw/cards/mul/DESIGN.md)・[alu8](hw/cards/alu8/DESIGN.md)・[ram](hw/cards/ram/DESIGN.md)・[acc](hw/cards/acc/DESIGN.md)・[rsel](hw/cards/rsel/DESIGN.md)・[bsel](hw/cards/bsel/DESIGN.md)・[io](hw/cards/io/DESIGN.md) の 7 枚（`reviewed`）。[目視 DR 集計](work-in-progress/2026-12-21_quad_results.md)は全 15 図に本人回答あり。四者の照合は確定 83、現物待ち 14、未了 1、不一致 0（2026-12-21）。[pc](hw/cards/pc/DESIGN.md)・[clk](hw/cards/clk/DESIGN.md)・[ctrl](hw/cards/ctrl/DESIGN.md)・[pmem](hw/cards/pmem/DESIGN.md) は `draft`。断線保護 D50、電源過渡とタイミングの実測、基板の製造確認が残る。[プログラムメモリの論理モデル](sim/pmem.py)では分岐直後の停止、ローダ書き込み、再開を検証した。
 - **7400sCCP16 は初版の要件を定め、8 と並行して設計中。** 最初のアプリは[対話式電卓](docs/design/7400sCCP16.md#受入例)。`2＋3×4` は `14`、`√2` は `1.4142136`、`10^8` は `1.0000000e+08` と表示する計画。将来は同じキーと表示器でオセロの一局を完了し、最初の合法手かパスを最長 5 秒で返すことを目指す。
 - 両機ともカード単位で差し替え、手動で動作を追えるようにする。基板製作・実機試験は未実施。
 

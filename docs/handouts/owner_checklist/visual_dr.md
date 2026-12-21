@@ -2,16 +2,16 @@
 
 Codex が保存 SVG・配線表・KiCad の XML を照合した結果（2026-12-20、`64c871a`）。94 項目のうち図と整合 80・不一致 0・実物と測定待ち 13・未確認 1。これは所有者の目視に先立つ集計。本人の確認日は各カードの 8 章と reg8_574 の補足に記録する。
 
-2026-12-21　全 15 図に本人回答あり。四者で確定 83、現物待ち 14、未了 1、不一致 0。先行 5 枚は reviewed。pc 7 は保持を保証できる回路と計算がそろうまで未了。
+2026-12-21　全 15 図に本人回答あり。四者で確定 83、現物待ち 14、未了 1、不一致 0。core 6 枚と io が reviewed。pc 7 は保持を保証できる回路と計算がそろうまで未了。
 
-## 2.1　確認順
+## 2.1　図面の確認順（済は本人回答あり。実機合格とは別）
 
 | 順 | 対象 | 図で見ること | 確認 |
 |---|---|---|---|
-| ① | pmem・main・loader_port | pmem J1.75 の NC と 76 の GND、本体 J10.75 と J12.61 が別々の NC（main 2）、ローダ J1.61 の NC と 63 の VCC（loader_port 2）、LOE_n・PWE_n・LBUF_n の別線 | ☐ |
-| ② | clk・ctrl・pc・io | clk のジャンパ（JP1 の奇数が分周、偶数が DIV_OUT）、ctrl の J1 と U1〜13 の向き、pc の J1、io の入力の解放と給電 | ☐ |
-| ③ | bsel・rsel・clk の残り（#7） | 3 枚の `DESIGN.md` の目視チェックリスト。bsel 5 項目・rsel 5 項目・clk 6 項目は図と整合 | ☐ |
-| ④ | 残りのカード | acc・alu8・mul・ram・panel_port、io の残り、reg8_574（別枠） | ☐ |
+| ① | pmem・main・loader_port | pmem J1.75 の NC と 76 の GND、本体 J10.75 と J12.61 が別々の NC（main 2）、ローダ J1.61 の NC と 63 の VCC（loader_port 2）、LOE_n・PWE_n・LBUF_n の別線 | 済 |
+| ② | clk・ctrl・pc・io | clk のジャンパ（JP1 の奇数が分周、偶数が DIV_OUT）、ctrl の J1 と U1〜13 の向き、pc の J1、io の入力の解放と給電 | 済 |
+| ③ | bsel・rsel・clk（#7 完了） | 3 枚の図面を確認。bsel の嵌合方向と clk の JP1 は現物で再確認 | 済 |
+| ④ | 残りのカード | acc・alu8・mul・ram・panel_port、io の残り、reg8_574（別枠） | 済 |
 
 ## 2.2　図だけでは決まらない 1 項目
 

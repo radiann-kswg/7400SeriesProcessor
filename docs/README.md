@@ -16,12 +16,13 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 - 入力だけの訂正・試験語の回路生成・不合格後の全番地再検査（D65〜D67）、専用照合キー・試験語と期待値の別経路・保守後の早い RUN 要求の破棄（D68〜D70）
 - 保守解除と連動する PC 初期化・専用 READY LED・初回実行までの通常書込み禁止（D71〜D73）、初回 T1 の判定・本体の緑色 READY LED・初期化の時間切れ保持と手動再試行（D74〜D76）
 - 時間切れの優先・INIT ERR 表示・専用再試行ボタン（D77〜D79）、赤い INIT ERR の消灯時点と点検完了の申告を兼ねる操作（D80〜D82）
+- シルクの書体・各 IC の型番・本体の CPU 名とロゴ、QR コード（D83〜D85）。[印字試験](../work-in-progress/2026-12-21_silkscreen.md)
 
 ## 両機の現在地
 
 | 調べたいこと | 7400sCCP8 | 7400sCCP16 |
 |---|---|---|
-| 仕様と根拠 | [決定事項 D1〜D82](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
+| 仕様と根拠 | [決定事項 D1〜D85](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
 | 命令を追う | [13 × 11 のプログラム](../sim/programs/mul_nixie.asm)・[命令モデル](../sim/machine.py) | [255 × 255 のプログラム](../sim/programs/ccp16_mul.asm)・[比較モデル v0.1](../sim/explore16.py) |
 | 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../hw/cards/pmem/DESIGN.md)の切り替え | [演算の入出力](design/7400sCCP16.md#3-演算の入出力)と[拡張命令の実行順](design/7400sCCP16.md#拡張命令の実行順) |
 | 決定の境界 | [未決事項](REQUIREMENTS.md#4-未決事項)・[リスク](REQUIREMENTS.md#5-リスク)・[段階計画](REQUIREMENTS.md#6-段階計画) | [ロジック番号の継承と追加](design/7400sCCP16.md#1-ロジック番号をどう増やすか)・[比較用 v0.1 の仕様](design/7400sCCP16_PROPOSAL.md) |
@@ -41,7 +42,7 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 
 ### カード別の資料
 
-[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚中、mul・alu8・ram・acc・rsel の 5 枚は `reviewed`、残る 5 枚は `draft`（[2026-12-21 の目視結果](../work-in-progress/2026-12-21_quad_results.md)）。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
+[要件 D28](REQUIREMENTS.md#2-決定事項) の core 10 枚中、mul・alu8・ram・acc・rsel・bsel の 6 枚は `reviewed`、残る 4 枚は `draft`（[全体進捗](../work-in-progress/7400sCCP8_progress.md)）。各行のカード名は配線の正本を開く。回路図はブラウザで拡大できる SVG と KiCad ファイルの両方を掲載した。
 
 | カード | 役割と設計理由 | ピンと回路図 | 検証記録 |
 |---|---|---|---|
@@ -58,7 +59,7 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 
 [ローダと電源の検証](../sim/tests/test_pmem_card.py)は整定後の論理を扱う。各ブロックの所属は[基板とカード](design/generated/README.md#基板とカード)を参照。
 
-[io](../hw/cards/io/card.json) は拡張ポートの 8 番（draft）。[設計](../hw/cards/io/DESIGN.md)・[配線表](../hw/cards/io/WIRING.md)・[SVG](../hw/cards/io/svg/io.svg)・[KiCad](../hw/cards/io/io.kicad_sch)・[検証](../work-in-progress/2026-12-19_io.md)。
+[io](../hw/cards/io/card.json) は拡張ポートの 8 番（[単体試作条件で reviewed](../work-in-progress/2026-12-21_reviewed_bsel_io.md)）。[設計](../hw/cards/io/DESIGN.md)・[配線表](../hw/cards/io/WIRING.md)・[SVG](../hw/cards/io/svg/io.svg)・[KiCad](../hw/cards/io/io.kicad_sch)・[検証](../work-in-progress/2026-12-19_io.md)。
 
 [reg8_574](../hw/cards/reg8_574/card.json) は io 基板の出力ポートに使う実証カード（D30、`draft`）。core とは別に数える。[配線表](../hw/cards/reg8_574/WIRING.md)・[SVG](../hw/cards/reg8_574/svg/reg8_574.svg)・[KiCad](../hw/cards/reg8_574/reg8_574.kicad_sch) があり、設計解説は未作成。
 
