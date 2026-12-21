@@ -1,6 +1,6 @@
 {
   "title": "reg8_574 カード設計資料",
-  "subtitle": "8bit レジスタカード（SN74ABT574A）— 回路図生成工程の実証カード。既定の構成では io 基板の出力ポート 0",
+  "subtitle": "8bit レジスタカード（SN74ABT574A）　io 基板の出力ポート 8（D48）",
   "cover_image": "docs/design/images/reg8_574_context.png",
   "status": "reg8_574 は draft。カード階層の解説（DESIGN.md）は未作成で、接続口の信号並びは暫定",
   "contents": "1 章 回路図、2 章 WIRING.md（リポジトリの生成物）",
