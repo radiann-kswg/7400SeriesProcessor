@@ -4,7 +4,7 @@ import unittest
 
 from sim.clock import ClockCard
 from sim.loader import Loader
-from sim.panel_ok import Permit, receive, transmit
+from sim.panel_ok import Permit, RecheckedLoader, receive, transmit
 from sim.pmem_card import ProgramCard
 
 
@@ -77,6 +77,99 @@ class PanelOKTests(unittest.TestCase):
         self.assertFalse(self.permit.clear_if_lost(None, 0))
         self.assertEqual(self.step(), ("LOCK", 1, 255, 0))
         self.assertEqual(self.step(), ("READ", 1, 255, 0))
+
+    def pending(self):
+        self.panel = RecheckedLoader()
+        self.panel.la, self.panel.ld = 255, 0xA55A
+        for state in ("LOCK", "LOCK", "READ", "SELECT", "WRITE"):
+            self.assertEqual(self.step(write=state in ("SELECT", "WRITE"))[0], state)
+        self.assertEqual(self.step(key="WI", write=True), ("CHECK", 1, 255, 0))
+        self.assertEqual((self.bus["LBUF_n"], self.bus["PWE_n"]), (0, 1))
+        self.assertEqual(self.card.words, [0] * 256)
+
+    def test_recheck_commit_then_release(self):
+        clk = ClockCard()
+        clk.eval(reset=1)
+        self.pending()
+        for keys, expected in (
+            (dict(key="WI", write=True), ("PULSE", 0, 255, 0)),
+            (dict(key="WI", want_run=True), ("PULSE", 0, 255, 0)),
+            (dict(want_run=True), ("HOLD", 1, 255, 0)),
+            (dict(want_run=True), ("RETURN", 1, 0, 0)),
+            (dict(want_run=True), ("READ", 1, 0, 1)),
+        ):
+            result = self.step(**keys)
+            self.assertEqual(result, expected)
+            request = result[-1]
+            clk.eval(run_sw=request)
+            pins = clk.eval(run_sw=request, step=1)
+            self.assertEqual((pins["RUN"], pins["T0_n"]), (expected[-1], 0))
+        clk.eval(run_sw=1)
+        self.assertEqual(clk.eval(run_sw=1, step=1)["T0_n"], 1)
+        self.assertEqual(self.card.words, [0] * 255 + [0xA55A])
+
+    def test_recheck_cancel_and_no_replay(self):
+        for cause in (dict(cable=False), dict(power_good=0), dict(ce2=0), dict(rst_n=0),
+                      dict(t0_n=1), dict(run=1), dict(key=None), dict(key="MULTI"),
+                      dict(key="RI"), dict(write=False), dict(want_run=True)):
+            with self.subTest(cause=cause):
+                self.setUp()
+                self.pending()
+                args = dict(key="WI", write=True)
+                args.update(cause)
+                state, we, la, request = self.step(**args)
+                lost = set(cause) & {"cable", "power_good", "ce2", "rst_n", "t0_n", "run"}
+                self.assertEqual(state, "LOCK" if lost else "RETURN")
+                self.assertEqual((we, la, request), (1, 255, 0))
+                for _ in range(4):
+                    self.assertEqual(self.step(key="WI", write=True)[1:], (1, 255, 0))
+                self.assertEqual(self.step(), ("READ", 1, 255, 0))
+                self.assertEqual(self.card.words, [0] * 256)
+
+    def test_recheck_inputs(self):
+        for ok, run, buf, write, want, key in product(
+                (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (None, "WI", "MULTI", "AS", "RI", 7)):
+            panel = RecheckedLoader()
+            panel.state, panel.previous, panel.la, panel.ld = "CHECK", "WI", 255, 0xA55A
+            out = panel.tick(panel_ok=ok, run=run, lbuf_n=buf, write=write, want_run=want, key=key)
+            valid = (ok, run, buf, write, want, key) == (1, 0, 0, 1, 0, "WI")
+            expected = "LOCK" if not ok or run or buf else ("PULSE" if valid else "RETURN")
+            self.assertEqual(panel.state, expected)
+            self.assertEqual((out["pwe_n"], out["loe_n"]), (int(not valid),) * 2)
+            self.assertEqual((out["la"], out["data"]), (255, 0xA55A))
+            self.assertEqual(out["run_sw"], int(run and want))
+
+    def test_two_sample_window(self):
+        # WRITE・直前全解放から。1 回目の不成立を 2 回目の新規 WI で取り返せない。
+        inputs = list(product((0, 1), repeat=6))
+        valid = (1, 0, 0, 1, 0, 1)
+        for first, last in product(inputs, repeat=2):
+            panel = RecheckedLoader()
+            panel.state = "WRITE"
+            for i, sample in enumerate((first, last)):
+                ok, run, buf, write, want, wi = sample
+                pins = panel.tick(panel_ok=ok, run=run, lbuf_n=buf, write=write,
+                                  want_run=want, key="WI" if wi else None)
+                if i == 0:
+                    self.assertEqual(pins["pwe_n"], 1)
+            self.assertEqual(pins["pwe_n"] == 0, first == last == valid, (first, last))
+
+    def test_break_at_first_or_final_sample(self):
+        # 受端に直前の H が残る 50 ns と、放電済みの次の正縁を区別。
+        from math import exp
+        for elapsed, expected in ((60050, ("LOCK", 1, 255, 0)), (50, ("PULSE", 0, 255, 0))):
+            with self.subTest(ns_since_open=elapsed):
+                self.setUp()
+                self.pending()
+                voltage = .00231 + (5.25 - .00231) * exp(-elapsed / 115.5)
+                self.assertTrue(voltage < .5 or voltage > 2.1)
+                # 残留 H を接続時と同じ論理値で入力。短い WE_n の成否は扱わない。
+                actual = self.step(key="WI", write=True, cable=voltage > 2.1)
+                self.assertEqual(actual, expected)
+                self.assertEqual(self.bus["PWE_n"], expected[1])
+                self.assertEqual(self.step(key="WI", write=True, cable=False), ("LOCK", 1, 255, 0))
+                if elapsed == 60050:
+                    self.assertEqual(self.card.words[255], 0)
 
     def test_open_before_wi(self):
         for _ in range(3):
