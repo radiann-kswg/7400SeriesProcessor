@@ -2,7 +2,7 @@
   "title": "io カード設計資料",
   "subtitle": "7400sCCP8　8 番の入出力と拡張ポート",
   "cover_image": "docs/design/images/arch_io.png",
-  "status": "draft　四者の照合で 2 項目が確定。残る 6 項目は組立時に確認する",
+  "status": "reviewed　版 A・後段なし。図面と測定条件を確認。1・4〜8 の実機判定は組立時",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 保持と遅延の検証",
   "note": "正本は hw/cards/io/card.json と hw/system.json。J3 に挿す reg8_574 は別冊。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [

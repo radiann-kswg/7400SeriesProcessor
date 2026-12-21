@@ -4,7 +4,7 @@
 
 - 名称: 入出力 8 番（拡張ポート）
 - 実装する役割: IOSEL, INPORT
-- 状態: draft
+- 状態: reviewed
 - 回路図: [`io.kicad_sch`](io.kicad_sch) / [`svg/io.svg`](svg/io.svg)
 
 - 補足: D48。出力は別カード reg8_574 を J3 に挿す。J1 が本体側、J2 が後段。

@@ -4,7 +4,7 @@
   "roles": [
     "BSEL"
   ],
-  "status": "draft",
+  "status": "reviewed",
   "notes": [
     "U1・U2 は 16 ピン、U3 は 20 ピンの DIP ソケット。D1〜D8 は 1 番 K、2 番 A。RN1 の共通端子は GND。"
   ],

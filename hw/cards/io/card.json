@@ -5,7 +5,7 @@
     "IOSEL",
     "INPORT"
   ],
-  "status": "draft",
+  "status": "reviewed",
   "notes": [
     "D48。出力は別カード reg8_574 を J3 に挿す。J1 が本体側、J2 が後段。",
     "D49。J1・J2 の 28〜44 番の偶数は版 A で GND 直結。別版の局を挿さない。",

@@ -4,7 +4,7 @@
 
 - 名称: 即値と RAM の選択、B バスと黄 LED 8 灯
 - 実装する役割: BSEL
-- 状態: draft
+- 状態: reviewed
 - 回路図: [`bsel.kicad_sch`](bsel.kicad_sch) / [`svg/bsel.svg`](svg/bsel.svg)
 
 - 補足: U1・U2 は 16 ピン、U3 は 20 ピンの DIP ソケット。D1〜D8 は 1 番 K、2 番 A。RN1 の共通端子は GND。
