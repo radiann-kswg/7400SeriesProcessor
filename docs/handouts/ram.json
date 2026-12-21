@@ -2,7 +2,7 @@
   "title": "ram カード設計資料",
   "subtitle": "データ RAM カード（SN7489 + SN74LS189A + SN74LS240）— 回路図と配線表",
   "cover_image": "docs/design/images/ram_context.png",
-  "status": "ram は draft（DR 待ち）。システム設計は承認済み",
+  "status": "draft　所有者の目視 10 項目を確認。四者照合、嵌合と実測は未了",
   "contents": "1 章 DESIGN.md、2 章 回路図、3 章 WIRING.md（リポジトリの文書と生成物）",
   "note": "正本は hw/cards/ram/card.json と hw/system.json で、この PDF はその時点の写し。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
