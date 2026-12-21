@@ -58,7 +58,7 @@ def load(folder):
     return parts
 
 
-def check(old, trial):
+def check(old, trial, front):
     # 現行の手前 2 穴を逆向きに合わせると、末尾から 3 番目が母板 1 番に重なる。
     first = {}
     for c, count in zip(CARDS, (40, 24, 28, 22, 36, 40, 20)):
@@ -68,11 +68,18 @@ def check(old, trial):
         first[c] = part.copy()
         first[c]["H2"] += 3.81 if c == "rsel" else 1.27
         assert part.keys() == trial[c].keys()
-        dx = {"H2": 3.81 if c in ("mul", "ram", "rsel") else 1.27}
-        if c == "mul":
-            dx["H4"] = -1.27
-        if c == "acc":
-            dx["H3"] = 1.27
+        if front:
+            dx = {"H1": {"mul": -1.27, "ram": -2.54, "rsel": -2.54}.get(c, 0),
+                  "H2": 2.54 if c == "mul" else 1.27}
+            # D14。手前の支柱対の中心が端子列の中心より 1 番側にあること。
+            t = trial[c]
+            assert (t["H1"] + t["H2"]).real < t[f"J1.{count-1}"].real
+        else:
+            dx = {"H2": 3.81 if c in ("mul", "ram", "rsel") else 1.27}
+            if c == "mul":
+                dx["H4"] = -1.27
+            if c == "acc":
+                dx["H3"] = 1.27
         for k, p in part.items():
             assert abs(trial[c][k] - p - dx.get(k, 0)) < EPS, (c, k)
     for src, dst in product(CARDS, repeat=2):
@@ -85,4 +92,6 @@ def check(old, trial):
 
 
 if __name__ == "__main__":
-    check(load(Path(sys.argv[1])), load(Path(sys.argv[2])))
+    if sys.argv[3:] not in ([], ["--front"]):
+        raise SystemExit("old_dir trial_dir [--front]")
+    check(load(Path(sys.argv[1])), load(Path(sys.argv[2])), "--front" in sys.argv[3:])
