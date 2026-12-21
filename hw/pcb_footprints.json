@@ -1,8 +1,8 @@
 {
-  "title": "7400sCCP8 基板の型番と外形の対応表（案 B の試作）",
+  "title": "7400sCCP8 基板の型番と外形の対応表（案 B）",
   "status": "draft",
   "date": "2026-12-21",
-  "scope": "reviewed にしたカードのうち alu8・ram・acc・rsel の P0 基板で使った外形だけ。ほかのカードと未決の部品には当てはめない",
+  "scope": "基板を作ったカード（alu8・ram・acc・rsel・mul・bsel・io・reg8_574）で使った外形だけ。ほかのカードと未決の部品には当てはめない",
   "rules": [
     "IC は実型番（card.json の device）ごとに 1 行。同じ part でも外形や列間隔が違う個体があるので part では引かない",
     "IC は全数 DIP ソケットの外形（D38）。外形名は KiCad 10 の標準ライブラリ",
@@ -21,19 +21,31 @@
     {"device": "SN74ALS257AN", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
     {"device": "SN74F257N", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
     {"device": "SN74ALS521N", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"},
-    {"device": "SN74ALS760N", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"}
+    {"device": "SN74ALS760N", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74F138N", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74ALS138AN", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74ALS244CN", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"},
+    {"device": "SN74ABT574A", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed", "note": "reg8_574 の card.json の device。挿入形の注文型番は SN74ABT574AN"}
   ],
   "passive": [
     {"kind": "C", "value": "0.1u", "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm", "state": "assumed", "note": "積層セラミック、足の間隔 5.0 mm"},
     {"kind": "CP", "value": "47u/16V", "footprint": "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm", "state": "assumed", "note": "電解 Ø5 mm、足の間隔 2.0 mm"},
     {"kind": "R", "value": "1k", "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal", "state": "assumed", "note": "1/4 W、横置き"},
     {"kind": "RN", "value": "8 素子・共通端子 1 番（9 端子）", "footprint": "Resistor_THT:R_Array_SIP9", "state": "assumed", "note": "回路図で 1 番が VCC であることを確認（ram・acc・rsel）"},
+    {"kind": "R", "value": "1.3k・470", "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal", "state": "assumed", "note": "io の R1〜R8 と R9。1/4 W、横置き"},
+    {"kind": "RN", "value": "6 素子・共通端子 1 番（7 端子）", "footprint": "Resistor_THT:R_Array_SIP7", "state": "assumed", "note": "io の RN3"},
+    {"kind": "SW", "value": "DIP スイッチ 8 極 1 個（SW1〜SW8）と 1 極 1 個（SW9）", "footprint": "Button_Switch_THT:SW_DIP_SPSTx01_Slide_9.78x4.72mm_W7.62mm_P2.54mm のパッドだけ（基板専用。ライブラリ名なし）", "state": "assumed", "note": "回路図が 1 極ずつなので 1 極ぶんのパッドを 2.54 mm 間隔で並べ、本体の枠はシルクで描いた。列の幅 7.62 mm。ON の印が手前。実物の外形は未確認（所有者決定 2026-12-21: DIP スイッチ）"},
     {"kind": "LED", "value": "黄 Ø3 mm", "footprint": "LED_THT:LED_D3.0mm", "state": "assumed", "note": "1 番が陰極。回路図の LED 記号の 1 番（K）と一致"}
   ],
   "connector": [
-    {"ref": "J1", "pins": [22, 28, 40], "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x{n}_P2.54mm_Vertical", "rotation": 90, "state": "assumed", "note": "ヘッダの樹脂部をカード裏に置く。嵌合品の部品図と高さ約 11 mm は未確認"}
+    {"ref": "J1", "pins": [20, 22, 24, 28, 36, 40], "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x{n}_P2.54mm_Vertical", "rotation": 90, "state": "assumed", "note": "ヘッダの樹脂部をカード裏に置く。嵌合品の部品図と高さ約 11 mm は未確認"},
+    {"ref": "io J1・J2", "pins": [60], "footprint": "Connector_IDC:IDC-Header_2x30_P2.54mm_Latch_Vertical", "rotation": 90, "state": "assumed", "note": "ラッチ付きの箱形ヘッダで仮置き。1 番が左、奇数番が手前。候補品（io の DESIGN.md 5.2 節）の部品図との照合は未了"},
+    {"ref": "io J3", "pins": [20], "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical", "rotation": 90, "state": "assumed", "note": "実装するのは 2 列ソケット。穴の並びを reg8_574 の J1 と同じ上面視にするためピンヘッダの外形を使った。ソケットの外形と高さは未確認"},
+    {"ref": "io J4", "pins": [16], "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical", "rotation": 90, "state": "assumed", "note": "表に立てる観測用のピンヘッダ。奇数番が手前"}
   ],
   "mounting": [
-    {"ref": "H1-H4", "footprint": "MountingHole:MountingHole_3.2mm_M3", "state": "assumed", "note": "J1 の 1 番を原点に H1 (-8.89, -1.27)、H2 (最後の奇数番 + 6.35, -1.27)、H3・H4 は同じ x で上辺から 4.0 mm。D14 の非対称は H1 を 2.54 mm 外へずらしたもの。実部品での確認待ち"}
+    {"ref": "H1-H4", "footprint": "MountingHole:MountingHole_3.2mm_M3", "state": "assumed", "note": "J1 の 1 番を原点に H1 (-8.89, -1.27)、H2 (最後の奇数番 + 6.35, -1.27)、H3・H4 は同じ x で上辺から 4.0 mm。D14 の非対称は H1 を 2.54 mm 外へずらしたもの。実部品での確認待ち。穴のまわりの銅の禁止範囲は頂点の半径 4.03 mm の 32 角形（GND 面まで 4.0 mm 以上）"},
+    {"ref": "io H1-H4", "footprint": "MountingHole:MountingHole_3.2mm_M3", "state": "assumed", "note": "基板の四隅の仮置き (4.0, 15.42)・(96.0, 15.42)・(4.0, 92.0)・(96.0, 92.0) mm。io 基板の固定のしかたは未決"},
+    {"ref": "io H5-H8", "footprint": "MountingHole:MountingHole_3.2mm_M3", "state": "assumed", "note": "reg8_574 の H1〜H4 と同じ位置（J3 の 1 番から (-8.89, -1.27)・(+29.21, -1.27)、奥の 2 個は 22.99 mm 奥）"}
   ]
 }
