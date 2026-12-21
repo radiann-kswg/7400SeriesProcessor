@@ -77,3 +77,15 @@ class WiredSheets(unittest.TestCase):
         self.assertIn('class="later">向き', pages[7][3])
         self.assertEqual(pages[11][3].count('class="later">実測'), 6)
         self.assertEqual(pages[12][3].count(">補足</td>"), 4)
+
+        # 再点検の印刷用。確認状態が混ざっても項番・本文・確認方法は変えない。
+        def mixed_checks(spec, images):
+            text = build_handout.expand_include(spec, images)
+            if spec.startswith("hw/cards/mul/DESIGN.md"):
+                text = text.replace("- [x] ", "- [ ] ").replace("- [ ] ", "- [X] ", 3)
+            return text
+
+        reprint = wiring_checklist.chapters(config["wiring_checklist"], build_handout.repo_path,
+                                            mixed_checks)
+        self.assertEqual(reprint, pages)
+        self.assertNotIn("[x]", pages[4][3])

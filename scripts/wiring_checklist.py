@@ -54,7 +54,9 @@ def chapters(config, repo_path, expand_include):
         extra = card == "reg8_574"
         source = config["supplement"] if extra else f"hw/cards/{card}/DESIGN.md"
         section = "" if extra else ' section="## 8."'
-        items = expand_include(f'{source}{section} lines="- [ ]"', set()).splitlines()
+        # 再点検用の印刷欄は空欄。確認済みの項目も元の順と項番で載せる。
+        block = expand_include(f'{source}{section}', set())
+        items = re.findall(r"^- \[[ xX]\] (.+)$", block, re.MULTILINE)
         hint = ""
         if extra:
             kinds = ["補足"] * len(items)
@@ -71,7 +73,7 @@ def chapters(config, repo_path, expand_include):
         rows = []
         for i, (line, kind) in enumerate(zip(items, kinds, strict=True), 1):
             # 印刷ではリンク先のパスを出さず、ピン情報と出典は残す。
-            item = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line.removeprefix("- [ ] "))
+            item = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)
             item = item.replace("`", "").replace("R/W̄", "R/W（W は負論理）")
             late = ' class="later"' if kind in ("向き", "実測") else ""
             rows.append(f'<tr><td><span class="tick"></span></td><td>{i:02}</td>'
