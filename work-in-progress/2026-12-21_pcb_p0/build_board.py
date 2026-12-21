@@ -23,7 +23,7 @@ TEST_LANE = 6.0  # mul の J1 の上の空きの帯。P2 までは書体の試�
 TEST_PATTERN = False  # 試験パターンを刷るか。発注用のデータには入れない（所有者の指示 2026-12-21）
 J1_GAP_EXTRA = {'ram': 2.0, 'bsel': 2.0, 'rsel': 2.0}  # 自動配線が J1 の手前で詰まったカードは、J1 の上の通り道を広げる（mm）
 NOTE_FONT = "dotg"  # LED の列の左の和文注記の書体（dotg = DotGothic16、denki = でんきチップ）。幅はどちらでも DotGothic16 の分を取る
-PCB_REV = {"mul": "P3", "reg8_574": "P1"}  # 基板の版（シルクの版の行と製造データの名前）。書いていないカードは P2
+PCB_REV = {"mul": "P4", "reg8_574": "P1"}  # 基板の版（シルクの版の行と製造データの名前）。書いていないカードは P3
 LABEL_MMPX = 0.20  # LED の信号名（DotGothic16）の 1 px の大きさ
 REV_MMPX = 0.15  # 版の行（DotGothic16）の 1 px の大きさ
 KEEPOUT_D = 8.0  # 支柱の穴のまわりの銅の禁止範囲の直径（mm）。M3 の座金 7 mm に 0.5 mm の余裕
@@ -224,7 +224,7 @@ def layout(board, fps, comps, card):
     # 書体の使い分け（所有者決定 2026-12-21）: でんきチップは大きい英数字（カード名・IC の型番）だけ。
     # 和文、LED の信号名、版の行は DotGothic16。部品番号と 1 番印は KiCad 標準
     silk_text.add(board, f"7400sCCP8 {card.upper()}", ORG[0] + holes[2][0] + 4.5, ORG[1] + 0.9, 0.20)
-    rev = f"J1 rev A/PCB {PCB_REV.get(card, 'P2')} 2026-12-21"
+    rev = f"J1 rev A/PCB {PCB_REV.get(card, 'P3')} 2026-12-21"
     rev_w = silk_text.width_px(rev, "dotg") * REV_MMPX
     if rev_w > holes[3][0] - holes[2][0] - 9.0:
         # 幅の狭いカード（reg8_574）は日付を刷らない。日付は ORDER.md に残す
