@@ -1,6 +1,6 @@
 # alu8 — 8bit ALU カード（74S181 × 2 + 74S182）
 
-> 状態: `draft`（2026-11-23）。カードの中のネットは 7 章の検証まで済み。2026-12-17 に F の負荷を照合。COUT_n は ctrl の実型番待ち（5.3 節）。
+> 状態: `draft`（2026-12-21）。カード内の検証は 7 章、F と COUT_n の直流負荷は 5.3 節。配線を含む最短経路と実波形は未確認。
 > 配線の事実は [`card.json`](card.json)、ピンごとの表は [`WIRING.md`](WIRING.md)、回路図は [`alu8.kicad_sch`](alu8.kicad_sch) / [`svg/alu8.svg`](svg/alu8.svg)。この文書はピン番号を写さず、それらを指す。
 > 清書図（Claude Design で作図。正本と食い違ったら正本を正とする）: [つながるカード](../../../docs/design/images/alu8_context.png)・[桁上げの流れ](../../../docs/design/images/alu8_carry.png)・[接続口 J1](../../../docs/design/images/alu8_j1.png)。
 
@@ -86,7 +86,9 @@
 
 `CN_n` の H 側に含まれる U3 の Cn の IIH 50 µA は、SDLS206 4 頁で照合した（SYSTEM.md 10 章 15 項で出典待ちだった値）。
 
-このカードの出力（`F0..7`・`COUT_n`）は、各 IOL 20 mA・IOH −1 mA まで駆動できる。[rsel 5.1 節](../rsel/DESIGN.md)の入力は下位 0.1 mA、上位 0.6 mA、H はともに 20 µA でこの範囲に収まる。COUT_n は ctrl のフラグ C の負荷を確認する。
+このカードの出力（`F0..7`・`COUT_n`）は、各 IOL 20 mA・IOH −1 mA まで駆動できる。[rsel 5.1 節](../rsel/DESIGN.md)の入力は下位 0.1 mA、上位 0.6 mA、H はともに 20 µA でこの範囲に収まる。
+
+`COUT_n` は U2.16 → J1.39 → 本体 J1.39 → J7.17 → ctrl J1.17 → U4.2（1D）。[ctrl 5 章](../ctrl/DESIGN.md)の SN74ALS74AN 1 入力は L で 0.2 mA、H で 20 µA（絶対値）。駆動側との差は L で 19.8 mA、H で 0.98 mA。電圧の余裕は L で 0.8 − 0.5 = 0.3 V、H で 2.7 − 2.0 = 0.7 V。各規格の試験点での比較であり、CCK での取り込み時刻は別に確認する（SDLS136 p.8、SDAS143C p.3）。
 
 ### 5.4 電源
 
