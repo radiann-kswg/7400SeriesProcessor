@@ -12,6 +12,7 @@
 | `arch_control.png` | 制御の流れ（命令語のビット、制御信号、ストローブ） | `SYSTEM.md` 4 章 |
 | `arch_phase.png` | クロック位相と位相表示 LED、74x89 の書き込みタイミング、CK4 の作り方（clk カードの発振・分周・手動と自動の選択）、停止中の位相保持（PH-HOLD） | `SYSTEM.md` 5 章 |
 | `arch_boards.png` | 基板の構成（本体・ローダ基板・io 基板と接続口） | `SYSTEM.md` 7.1 節 |
+| `main_split.png` | 比較中の案。左右 2 枚の母板のカード配置と外形、60 極のブリッジ基板、案内棒に通して水平に降ろす手順 | `docs/REQUIREMENTS.md` の D87・D88・D91〜D93、`hw/cards/main/DESIGN.md` |
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
 | `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC・PH-HOLD） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
@@ -130,6 +131,8 @@
 `wiring_guide.png` は 2026-12-20 に、同日の別冊の配線図集（`hw/wiring/README.md`、基準 `eac79c4`）から書き出した。端子と信号名は各カードの `WIRING.md` と照合した。配線図集の PDF とチェックリストは図番号と頁番号をそろえているので、この図は別冊には綴じず、`hw/wiring/README.md` から開く。キャンバス「7400sCCP8 アーキテクチャ図」の頁「基板の構成と io・ローダ」に WiringGuide を置いた（版 1797725908-faaf）。
 
 `errata_rev_a.png` は 2026-12-20 に、同日の訂正表と差し替え表（`docs/handouts/7400sCCP8_errata/`、基準 `4aa7d0e`）から書き出した。訂正表の PDF は頁番号と差し込み先を印刷頁で照合するので、この図は綴じない。同時に `pmem_j1.png` の 75 番の説明を「PANEL_OK の生成回路を足すまで開放」から「版 A では NC。PANEL_OK は未採用」に直した（訂正表の pmem p. 12 と同じ扱い。配置と高さは変えていない）。キャンバスの頁「基板の構成と io・ローダ」に Errata を置き、頁「pmem カード」の PmemJ1 を直した（版 1797728093-211b）。同日、日付付きの revised ZIP が訂正と別冊を取り込んだ本冊 15 冊の統合版になった（`scripts/integrate_handouts.py`）ので、4 章「統合版の本冊 15 冊」を足し、本冊の箱の説明を統合版に合わせた（高さ 1200 → 1420、版 1797729410-7c9f）。
+
+`main_split.png` は 2026-12-22 に、`docs/REQUIREMENTS.md` の D87・D88・D91〜D93 と `hw/cards/main/DESIGN.md`（基準 `94b709c`）、母板の試作 T2 の外形から描いた。札は「比較中の案」。母板の採否、配線、部品は決まっていない。同時に `arch_boards.png` の副題へ「母板 2 枚の案も比較中。」を足した（配置と高さは変えていない）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「基板の構成と io・ローダ」に MainSplit を置いた（版 1797896073-be01）。
 
 ## 図の約束（2026-12-11 から）
 
