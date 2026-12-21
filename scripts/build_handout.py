@@ -439,7 +439,7 @@ def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, 
         elif kind == 'code':
             body = f'<pre><code>{html.escape(read_text(path).rstrip())}</code></pre>'
         else:
-            cropped = work / (path.stem + '_crop.svg')
+            cropped = work / f'{i}_{path.stem}_crop.svg'
             crop_svg(path, cropped)
             note = f'<p class="schem-note">{html.escape(ch["note"])}</p>' if ch.get('note') else ''
             body = f'{note}<img class="schem-img" src="{cropped.resolve().as_uri()}" alt="{html.escape(title or "回路図")}">'

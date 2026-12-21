@@ -4,6 +4,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts import build_handout, wiring_checklist
 from scripts import gen_card as g
@@ -85,6 +86,29 @@ class WiredSheets(unittest.TestCase):
                 for card, net in (("io", io), ("reg8_574", reg)):
                     self.assertIn(f'data-net="{net}"', pages[card]["svg"])
         self.assertEqual({p[0] for p in pages["io"]["pins"]["OSTB8_n"]}, {"U2.15", "J3.3"})
+
+    def test_same_svg_filename_in_two_chapters(self):
+        # 配線図と端子図の両方に main.svg がある。印刷直前の参照を比較する。
+        config = {"title": "main", "chapters": [
+            {"title": name, "schematic": f"hw/{name}/main/svg/main.svg"}
+            for name in ("wiring", "cards")
+        ]}
+
+        class BeforePrint(Exception):
+            pass
+
+        def check(doc):
+            images = re.findall(r'<img class="schem-img" src="([^"]+)"', doc)
+            self.assertEqual(len(images), 2)
+            self.assertNotEqual(*images)
+            raise BeforePrint
+
+        with tempfile.TemporaryDirectory() as out, \
+                patch.object(build_handout.shutil, "which", return_value="pandoc"), \
+                patch.object(build_handout, "git_state", return_value="test"), \
+                patch.object(build_handout, "read_text", return_value=json.dumps(config)), \
+                self.assertRaises(BeforePrint):
+            build_handout.build("main", "2026-12-21", Path(out), None, False, prepare_print=check)
 
     def test_review_sheets_match_the_wiring_book(self):
         root = g.ROOT / "docs/handouts"
