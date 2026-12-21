@@ -78,7 +78,8 @@ def _occupancy(board):
     for z in board.Zones():
         if z.GetIsRuleArea(): box(z.GetBoundingBox(), 0.0)
     for d in board.GetDrawings():
-        if d.GetLayer() == pcbnew.F_SilkS: box(d.GetBoundingBox(), 0.1)
+        # Cmts.User の図形は「上に別の基板が重なる範囲」の印（io の reg8_574）。そこにも置かない
+        if d.GetLayer() in (pcbnew.F_SilkS, pcbnew.Cmts_User): box(d.GetBoundingBox(), 0.1)
     for t in board.GetTracks():
         if t.GetClass() == "PCB_VIA":
             p = t.GetPosition(); r = pcbnew.ToMM(t.GetWidth(pcbnew.F_Cu)) / 2 + 0.25

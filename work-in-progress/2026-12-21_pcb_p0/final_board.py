@@ -16,7 +16,15 @@ for d in board.GetDrawings():
 # メーカーロゴを表のシルクの空きに置く（所有者の指定 2026-12-21。高さは 6 枚で同じにする）
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import logo
-logo.place(board, LOGO_H)
+try:
+    logo.place(board, LOGO_H)
+except SystemExit:
+    # 小さいカード（reg8_574）は 10 mm が入らない。入る最大の高さ（5 mm 以上）にし、それも無ければ置かない
+    r = logo.find(board)
+    if r:
+        logo.place(board, r[0])
+    else:
+        print("logo: 入る場所が無いので置かない")
 bb = board.GetBoardEdgesBoundingBox()
 gnd = board.FindNet("GND")
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):

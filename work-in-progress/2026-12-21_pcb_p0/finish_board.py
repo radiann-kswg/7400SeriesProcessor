@@ -6,7 +6,14 @@ import pcbnew
 src, ses, out = sys.argv[1:4]
 board = pcbnew.LoadBoard(src)
 # ImportSpecctraSES は既存の配線を置き換える
+before = {f.GetReference(): (f.GetPosition().x, f.GetPosition().y, f.GetOrientationDegrees()) for f in board.GetFootprints()}
 ok = pcbnew.ImportSpecctraSES(board, ses)
+# SES は配線したときの部品の位置も持っていて、取り込むと部品がその位置へ戻る。
+# 配置を変えたあとに古い SES を使い回すと、部品だけが黙って動く（禁止範囲などの図形は動かない）ので止める
+moved = [r for r, v in before.items() for f in board.GetFootprints() if f.GetReference() == r
+         and (abs(f.GetPosition().x - v[0]) > 1000 or abs(f.GetPosition().y - v[1]) > 1000 or abs(f.GetOrientationDegrees() - v[2]) > 0.01)]
+if moved:
+    raise SystemExit(f"SES の取り込みで部品が動いた（配置を変えたら配線し直す）: {' '.join(sorted(moved))}")
 board.BuildConnectivity()
 conn = board.GetConnectivity()
 removed = 0

@@ -20,8 +20,8 @@ brd = {}
 brd_parts = {}
 for fp in board.GetFootprints():
     ref = fp.GetReference()
-    if ref.startswith("H"):
-        continue
+    if ref.startswith("H") or (fp.GetAttributes() & pcbnew.FP_BOARD_ONLY):
+        continue  # 支柱の穴と、基板専用の図形（io の 8 極 DIP スイッチの外形）は回路図に無い
     brd_parts[ref] = fp.GetValue()
     for p in fp.Pads():
         brd[(ref, p.GetNumber())] = p.GetNetname().lstrip("/")

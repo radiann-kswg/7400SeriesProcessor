@@ -23,10 +23,11 @@ TEST_LANE = 6.0  # mul の J1 の上の空きの帯。P2 までは書体の試�
 TEST_PATTERN = False  # 試験パターンを刷るか。発注用のデータには入れない（所有者の指示 2026-12-21）
 J1_GAP_EXTRA = {'ram': 2.0, 'bsel': 2.0, 'rsel': 2.0}  # 自動配線が J1 の手前で詰まったカードは、J1 の上の通り道を広げる（mm）
 NOTE_FONT = "dotg"  # LED の列の左の和文注記の書体（dotg = DotGothic16、denki = でんきチップ）。幅はどちらでも DotGothic16 の分を取る
-PCB_REV = {"mul": "P3"}  # 基板の版（シルクの版の行と製造データの名前）。書いていないカードは P2
+PCB_REV = {"mul": "P3", "reg8_574": "P1"}  # 基板の版（シルクの版の行と製造データの名前）。書いていないカードは P2
 LABEL_MMPX = 0.20  # LED の信号名（DotGothic16）の 1 px の大きさ
 REV_MMPX = 0.15  # 版の行（DotGothic16）の 1 px の大きさ
 KEEPOUT_D = 8.0  # 支柱の穴のまわりの銅の禁止範囲の直径（mm）。M3 の座金 7 mm に 0.5 mm の余裕
+KEEPOUT_R = 4.03  # 禁止範囲を描く 32 角形の頂点の半径（mm）。内接円の半径 4.03 cos(π/32) = 4.0106 が 4.0 を下回らないようにする（Codex の指摘 2026-12-21）
 
 def fp_for(ref, libpart, pins):
     """型番・種別から Footprint を選ぶ（提案の対応表）。"""
@@ -189,6 +190,8 @@ def layout(board, fps, comps, card):
     jy_odd = jy + pitch
     jx1 = (W - span) / 2 + (hole_left - hole_right) / 2
     place(j1, ORG[0] + jx1, ORG[1] + jy_odd, 90)
+    # J1 の部品番号は右端の外（最終番と H2 の間）へ。標準の位置は左端で、1 番印と重なる（P2・mul P3 までは重なっていた）
+    j1.Reference().SetPosition(pcbnew.VECTOR2I(MM(ORG[0] + jx1 + span + 2.7), MM(ORG[1] + jy_odd - 1.27)))
     H = math.ceil(jy_odd + 1.27 + 2.0)
     holes = [(jx1 - hole_left, jy_odd - 1.27), (jx1 + span + hole_right, jy_odd - 1.27)]
     holes += [(holes[0][0], 4.0), (holes[1][0], 4.0)]
@@ -205,7 +208,7 @@ def layout(board, fps, comps, card):
         o = z.Outline(); o.NewOutline()
         for k in range(32):
             a = 2 * math.pi * k / 32
-            o.Append(MM(ORG[0] + hx + KEEPOUT_D / 2 * math.cos(a)), MM(ORG[1] + hy + KEEPOUT_D / 2 * math.sin(a)))
+            o.Append(MM(ORG[0] + hx + KEEPOUT_R * math.cos(a)), MM(ORG[1] + hy + KEEPOUT_R * math.sin(a)))
         board.Add(z)
     # 外形
     rect = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_RECT)
@@ -223,6 +226,10 @@ def layout(board, fps, comps, card):
     silk_text.add(board, f"7400sCCP8 {card.upper()}", ORG[0] + holes[2][0] + 4.5, ORG[1] + 0.9, 0.20)
     rev = f"J1 rev A/PCB {PCB_REV.get(card, 'P2')} 2026-12-21"
     rev_w = silk_text.width_px(rev, "dotg") * REV_MMPX
+    if rev_w > holes[3][0] - holes[2][0] - 9.0:
+        # 幅の狭いカード（reg8_574）は日付を刷らない。日付は ORDER.md に残す
+        rev = rev.rsplit(" ", 1)[0]
+        rev_w = silk_text.width_px(rev, "dotg") * REV_MMPX
     if rev_w > holes[3][0] - holes[2][0] - 9.0:
         raise SystemExit(f"版の行が上の支柱の間に入らない: {rev_w:.1f} mm")
     silk_text.add(board, rev, ORG[0] + holes[2][0] + 4.5, ORG[1] + 3.7, REV_MMPX, font="dotg")
