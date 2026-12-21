@@ -2,7 +2,7 @@
   "title": "ctrl カード設計資料",
   "subtitle": "7400sCCP8　命令の解読、状態の更新と制御表示",
   "cover_image": "docs/design/images/ctrl_context.png",
-  "status": "draft　配線と論理を照合。外部負荷、保持時間、実機と目視 DR は未了",
+  "status": "draft　版 A の目視 3 項目を確認。嵌合方向・切欠きと波形の 3 項目は現物待ち",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 制御論理の検証",
   "note": "正本は hw/cards/ctrl/card.json と hw/system.json。A VALID は試作。J1 は版 A。部品は暫定。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
