@@ -2,7 +2,7 @@
   "title": "pmem カード設計資料",
   "subtitle": "7400sCCP8　命令語の記憶、ローダと電源の切替",
   "cover_image": "docs/design/images/pmem_context.png",
-  "status": "draft　版 A の目視 8 項目を確認、2 項目は実機待ち。D50 は未達。四者照合と電源過渡は未了",
+  "status": "draft　四者の照合で 8 項目が確定、2 項目は実機待ち。D50 は未達。電源過渡は未確認",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 書込許可の検証",
   "note": "正本は hw/cards/pmem/card.json と hw/system.json。J1 は版 A の 76 極。電池・R1 は暫定。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [

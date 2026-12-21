@@ -2,7 +2,7 @@
   "title": "clk カード設計資料",
   "subtitle": "7400sCCP8　手動ステップと自動運転、命令境界での停止",
   "cover_image": "docs/design/images/clk_context.png",
-  "status": "draft　版 A の目視 7 項目を確認。発振・接点・非同期入力の実測と四者照合は未了",
+  "status": "draft　所有者の目視 7 項目を確認。四者で 6 項目が確定。JP1 の短絡片は現物待ち",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 検証式",
   "note": "正本は hw/cards/clk/card.json と hw/system.json。J1 は版 A。受動部品は暫定。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [

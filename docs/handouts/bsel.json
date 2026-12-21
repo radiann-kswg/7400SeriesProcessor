@@ -2,7 +2,7 @@
   "title": "bsel カード設計資料",
   "subtitle": "7400sCCP8　即値と RAM の選択、B バスと黄 LED 8 灯",
   "cover_image": "docs/design/images/bsel_context.png",
-  "status": "draft　所有者が図上の配線を確認。嵌合、四者照合、PM-B の駆動条件と実測は未了",
+  "status": "draft　四者の照合で 5 項目が確定。嵌合は現物待ち。PM-B の駆動条件と実測は未了",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表、付録 選択回路の検証",
   "note": "正本は hw/cards/bsel/card.json と hw/system.json。J1 は版 A。受動部品は暫定。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [

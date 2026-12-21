@@ -2,7 +2,7 @@
   "title": "reg8_574 カード設計資料",
   "subtitle": "8bit レジスタカード（SN74ABT574A）　io 基板の出力ポート 8（D48）",
   "cover_image": "docs/design/images/reg8_574_context.png",
-  "status": "reg8_574 は draft。カード階層の解説（DESIGN.md）は未作成で、接続口の信号並びは暫定",
+  "status": "draft　補足 4 項目は四者照合済み。カードの設計書とバイパスコンデンサの扱いは未確定",
   "contents": "1 章 回路図、2 章 WIRING.md（リポジトリの生成物）",
   "note": "正本は hw/cards/reg8_574/card.json で、この PDF はその時点の写し。清書図は Claude Design で作図したもので、正本と食い違ったら正本を正とする。",
   "chapters": [
