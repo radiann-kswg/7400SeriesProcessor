@@ -1,4 +1,4 @@
-"""案 2 改 T0 の割当を版 A から独立照合し、ケーブル単体の導通試験表を出す。"""
+"""案 2 改 T0・T1 の割当を版 A から独立照合し、ケーブル単体の導通試験表を出す。"""
 import csv
 from pathlib import Path
 import sys
@@ -14,10 +14,10 @@ BUS += [f"IR{i}" for i in range(13)] + ["EXTC5", "EXTC6", "EXTC7"]
 SERVICE = ["READY(service)", "INIT_ERR", "RETRY"]
 
 
-def read(folder):
+def read(folder, revision="T0"):
     pads = {}
     for side in "LR":
-        board = pcbnew.LoadBoard(str(folder / f"main_{side}_T0.kicad_pcb"))
+        board = pcbnew.LoadBoard(str(folder / f"main_{side}_{revision}.kicad_pcb"))
         for fp in board.GetFootprints():
             ref = fp.GetReference()
             for pad in fp.Pads():
@@ -57,7 +57,7 @@ def verify(pads):
     expected["R", "J20"] = dict(enumerate(reversed(row), 1))
     for side in "LR":
         expected[side, "J21"] = {1: "VCC", 2: "GND", 3: "VCC", 4: "GND"}
-    expected["L", "J22"] = {1: "", 2: "", 3: ""}  # T0 は外形の代役のみ
+    expected["L", "J22"] = {1: "", 2: "", 3: ""}  # T0・T1 は外形の代役のみ
     if pads.keys() != expected.keys():
         raise ValueError(("接続口", pads.keys() ^ expected.keys()))
     for key, pins in expected.items():
@@ -65,9 +65,9 @@ def verify(pads):
             raise ValueError((key, pins.items() ^ pads[key].items()))
 
 
-def checklist(pads, file):
+def checklist(pads, file, revision):
     writer = csv.writer(file)
-    writer.writerow(["T0 左 J20", "右 J20", "割当", "左板の接続先", "右板の接続先", "単体導通", "他線と絶縁"])
+    writer.writerow([revision + " 左 J20", "右 J20", "割当", "左板の接続先", "右板の接続先", "単体導通", "他線と絶縁"])
     for k, name in sorted(pads["L", "J20"].items()):
         def ends(side):
             if name == "GND":
@@ -82,8 +82,11 @@ def checklist(pads, file):
 
 
 if __name__ == "__main__":
-    pads = read(Path(sys.argv[1]))
+    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] not in ("T0", "T1", "T0_routed", "T1_routed", "T1_check")):
+        raise SystemExit("link.py <基板のコピーがあるフォルダ> <出力.csv> [T0|T1|T0_routed|T1_routed|T1_check]")
+    revision = sys.argv[3] if len(sys.argv) == 4 else "T0"
+    pads = read(Path(sys.argv[1]), revision)
     verify(pads)
-    print("T0 pad assignments:", sum(map(len, pads.values())))
+    print(revision, "pad assignments:", sum(map(len, pads.values())))
     with Path(sys.argv[2]).open("x", encoding="utf-8-sig", newline="") as f:
-        checklist(pads, f)
+        checklist(pads, f, revision)
