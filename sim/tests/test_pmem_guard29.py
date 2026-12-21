@@ -1,4 +1,5 @@
 """版 A の 29 信号での比較。反例を再現する試験は、採用判定と区別する。"""
+from fractions import Fraction
 from itertools import product
 import unittest
 
@@ -186,6 +187,30 @@ class Guard29Tests(unittest.TestCase):
             after = panel.tick(write=True, key="WI", run=arrived["RUN"], lbuf_n=at_panel)
             self.assertEqual(after["pwe_n"], int(broken))
         self.assertEqual(results, [(0, 0, 0, 0), (1, 0, 0, 0)])
+
+    def test_d50_delayed_notice_at_last_gate(self):
+        # 仮想の最終ゲート。検出と同時に禁止でき、同着でも禁止を優先する。
+        # 単位は任意。実機の遅延値でも SRAM 書込みの成否でもない。
+        card, guard = ProgramCard(), LocalWrite()
+        guard.sample(card.cycle(loe_n=1, pwe_n=1))
+        before = guard.sample(card.cycle(loe_n=0, pwe_n=1))
+        request = guard.sample(card.cycle(loe_n=0, pwe_n=0))
+        self.assertEqual((before, request), (1, 0))
+        for start, delay in product((1, 10, 10**6), (Fraction(1, 1000), 1, 100)):
+            with self.subTest(start=start, delay=delay):
+                def we_at_start(opened):
+                    return int(request or opened + delay <= start)
+
+                # 正常時は書込み可能。開始後の断線は D51 の範囲。
+                self.assertEqual(we_at_start(start + 1), 0)
+                if delay < start:
+                    self.assertEqual(we_at_start(start - delay), 1)
+                opened = start - Fraction(min(start, delay), 2)
+                self.assertLess(0, opened)
+                self.assertLess(opened, start)
+                self.assertLess(start, opened + delay)
+                # D50 不合格の再現。断線後でも、通知が未着なら H → L。
+                self.assertEqual((before, we_at_start(opened)), (1, 0))
 
     def test_pwe_interruption_and_recontact(self):
         # 送端は WI 継続。J12.21 の開放で R4 が受端を H にし、再接触で L。

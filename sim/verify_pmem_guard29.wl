@@ -3,7 +3,7 @@
 Module[{rows, pins, spec, bad, old, held, tWE, tRx, words, pairs, flight,
         lbufN, inhibitHigh, pweN, wasQualified,
         disarm, valid, gate, simpler, identical, tOpen, normal, broken,
-        late, release, accepted, mask, idle, active, warned},
+        late, release, accepted, mask, idle, active, warned, delay, blind},
  rows = Select[Tuples[{0,1},9], Last[#] <= #[[8]] &];
  pins[{ce_,pf_,rst_,run_,tn_,loe_,pw_,arm_,seen_}] := Module[
    {ready, qa, inhibit, read, buf, we, next},
@@ -54,12 +54,17 @@ Module[{rows, pins, spec, bad, old, held, tWE, tRx, words, pairs, flight,
  late = Resolve[ForAll[{tRx,tWE},
    Implies[0 < tRx < tWE, Exists[tOpen,0 < tOpen < tRx]]],Reals] &&
    flight[1] === {{1,1},{0,0}} && flight[0] === {{0,1},{0,0}};
- <|"pass"->(bad === {} && {old,held,accepted} === {2,1,1} &&
+ (* D50 failure witness even with a final gate and priority for notice at equality.
+    The scheduled write is useful; no other input changes before the notice. *)
+ blind = Resolve[ForAll[{tWE,delay}, Implies[tWE > 0 && delay > 0,
+   Exists[tOpen,0 < tOpen < tWE < tOpen + delay]]], Reals];
+ <|"pass"->(bad === {} && {old,held,accepted} === {2,1,1} && blind &&
      simpler && identical && normal === broken && pins[active][[2]] == 0 &&
      release[[2]] == 1 && disarm[[5]] == 0 && late && Total[pairs] == 524288),
    "cases"->Length[rows],"errors"->Length[bad],"oldStartsOrHolds"->old,
    "blockedUnqualified"->held,"qualified"->accepted,"equivalent"->simpler,
    "allPdAliases"->identical,"pdChangedPairs"->Total[pairs],
    "sameFeedback"->(normal===broken),
-   "normalAndRefusedWE"->{pins[active][[2]],release[[2]]},"lateOrder"->late|>
+   "normalAndRefusedWE"->{pins[active][[2]],release[[2]]},"lateOrder"->late,
+   "d50CounterexampleForEveryPositiveDelay"->blind|>
 ]
