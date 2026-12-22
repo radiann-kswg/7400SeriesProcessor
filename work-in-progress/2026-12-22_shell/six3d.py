@@ -1,38 +1,41 @@
-"""先行 6 枚の囲いを、公差の悪い側で確かめる。python3 six3d.py <リポジトリ>   （要: trimesh、manifold3d、scipy。code.json のある所で動かす）
-違う差し方: 筒の縁と輪の上面の形を 0.05 mm の升目にし、水平のずれを全部（1 升ごと）試して、輪の中へ降りられる位置を探す。
+"""先行 6 枚の囲いを、公差の悪い側で確かめる。python3 six3d.py <リポジトリ> [tilt]   （要: trimesh、manifold3d、shapely 2 以上。code.json のある所で動かす。4 並列で約 3 分、tilt を付けると約 10 分）
+違う差し方: 筒の縁と輪の上面を三角形に分け、ミンコフスキー差で、輪の中へ降りられる水平のずれの範囲を升目を使わずに求める。
+傾き（tilt）: 縁が載る所の凸包から、端子の近くへ来たピンまでの距離の最大。atan(入口までの残り ÷ 距離) が、入口に届く傾き。傾けたときに縁が横へ動いて外れる分は入れていないので、甘い側の目安。
 正しい差し方: 板の間隔・支柱の高さ・横のずれ・印刷の太りを重ねて傾け、囲いと母板・ソケット・輪の最小の隙間を出す。"""
 import sys, itertools
+from multiprocessing import Pool
 from pathlib import Path
-from scipy.signal import fftconvolve
+import shapely, manifold3d
+from shapely.affinity import translate
 from model3d import *
 SIX = ("acc", "alu8", "ram", "rsel", "mul", "reg8_574")
-H = 0.05
 SOCKMAX = (1.67, 2.65, 8.8)                             # ソケット: 端の端子から樹脂の端、幅の半分、高さ（図面の最大）
-def raster(cs, x0, y0, nx, ny):
-    """断面（多角形の集まり）を升目にする。中心が中にある升を 1 にする。"""
-    X = x0 + H*(np.arange(nx) + .5); Y = y0 + H*(np.arange(ny) + .5); g = np.zeros((ny, nx), bool)
-    for p in cs.to_polygons():
-        p = np.asarray(p); q = np.roll(p, -1, 0)
-        for (xa, ya), (xb, yb) in zip(p, q):
-            if ya == yb: continue
-            lo, hi = min(ya, yb), max(ya, yb); r = np.nonzero((Y > lo) & (Y <= hi))[0]
-            for j in r: g[j, X > xa + (Y[j] - ya)*(xb - xa)/(yb - ya)] ^= True      # 偶奇の規則
-    return g
-def free(p, q, rot, e):
-    """カード p の筒をスロット q へ。輪にもソケットにも掛からずに降りられるずれ (dx, dy) を全部返す（筒の J1.1 の位置）。"""
+NEAR = 0.9                                              # ピンが端子の中心からこの距離までに来る所を危ないとみなす
+def tris(cs): ps = [np.asarray(p, float) for p in cs.to_polygons()]; return np.vstack(ps)[np.asarray(manifold3d.triangulate(ps))]
+def rims(p, q, rot, e, dw):
+    """カード p の筒の縁（向き rot）と、スロット q の輪の上面。e は囲いの面ごとの太り、dw はソケットの幅 5.0 からの細り。"""
     size(e); s = skirt2(p)
     if rot: s = s.rotate((0, 0, 180)).translate((L(p), -P, 0))
-    a = s.slice(-float(K["SKIRT"]) + .05); b = (ring2(q) + box(-1.27, L(q) + 1.27, -P/2 - 2.5, -P/2 + 2.5, 0, 8.5)).slice(float(K["RING_H"]) - .05)
-    size(); A, B = a.bounds(), b.bounds()
-    na = [int((A[2 + i] - A[i])/H) + 4 for i in (0, 1)]; nb = [int((B[2 + i] - B[i])/H) + 4 for i in (0, 1)]
-    ga = raster(a, A[0] - H, A[1] - H, *na); gb = raster(b, B[0] - H, B[1] - H, *nb)
-    c = fftconvolve(gb.astype("f4"), ga[::-1, ::-1].astype("f4")); j, i = np.nonzero(c < 0.5)
-    dx = (B[0] - H) - (A[0] - H) + H*(i - (na[0] - 1)); dy = (B[1] - H) - (A[1] - H) + H*(j - (na[1] - 1))
-    return dx, dy
-def danger(p, q, rot, dx, dy, near):
-    """降りられる位置のうち、どれかのピンが、どれかの端子の中心から near 以内に来る所。"""
-    r = lambda v: v - P*np.round(v/P); ix, iy = np.round(dx/P), np.round(dy/P)
-    over = (ix > -N[p]/2) & (ix < N[q]/2) & (abs(iy) <= 1); k = over & (np.hypot(r(dx), r(dy)) < near); return dx[k], dy[k]
+    a, b = tris(s.slice(-float(K["SKIRT"]) + .05)), tris(ring2(q).slice(float(K["RING_H"]) - .05)); size()
+    return a, np.vstack([b, tris(box(-1.47, L(q) + 1.47, -P/2 - 2.5 + dw/2, -P/2 + 2.5 - dw/2, 0, 8.5).slice(4.0))])
+def shifts(p, q, rot): return [(i, j) for i in range(1 - N[p]//2, N[q]//2) for j in (-1, 0, 1) if (p, 0, i, j) != (q, rot, 0, 0)]
+def gap(t):
+    """輪にもソケットにも掛からずに降りられ、どれかのピンが端子の近くへ来るずれの範囲の面積。"""
+    p, q, rot, e, dw = t; a, b = rims(p, q, rot, e, dw)
+    w = shapely.union_all([shapely.Point(P*i, P*j).buffer(NEAR, 32) for i, j in shifts(p, q, rot)]); x0, y0, x1, y1 = w.bounds
+    m = (b[:, None, :, None, :] - a[None, :, None, :, :]).reshape(-1, 9, 2); lo, hi = m.min(1), m.max(1)
+    m = m[(lo[:, 0] < x1) & (hi[:, 0] > x0) & (lo[:, 1] < y1) & (hi[:, 1] > y0)]
+    return w.difference(shapely.union_all(shapely.convex_hull(shapely.multipoints(m)))).area
+def lever(t):
+    """端子の近く（0.1 mm 刻み）へ来たピンが、縁の載る所の凸包からいちばん離れる距離。載る所が無ければ無限大。向きは 0° と 180° だけ。"""
+    p, q, rot, e, dw = t; A, B = (shapely.union_all(shapely.polygons(m)).simplify(5e-3) for m in rims(p, q, rot, e, dw)); shapely.prepare(B)
+    g = np.array([(x, y) for x in np.arange(-.8, .81, .1) for y in np.arange(-.8, .81, .1) if np.hypot(x, y) < NEAR]); best = 0
+    for i, j in shifts(p, q, rot):
+        d = g + (P*i, P*j); h = shapely.convex_hull(shapely.intersection(np.array([translate(A, *v) for v in d]), B))
+        for c in {max(0, -i), min(N[p]//2, N[q]//2 - i) - 1}:
+            for r in (0, -1):
+                if -1 <= r + j <= 0: best = max(best, np.where(shapely.is_empty(h), np.inf, shapely.distance(h, shapely.points(d + (P*c, P*r)))).max())
+    return float(best)
 def rear(repo, c):
     """奥の支柱 H3・H4 の位置（J1.1 が原点）。"""
     import re; t = (repo/f"hw/cards/{c}/pcb/{c}.kicad_pcb").read_text(encoding="utf8"); d = {}
@@ -53,15 +56,14 @@ def fits(repo, c, mean, side, e=0.10):
             v = -1.0 if (q ^ f).volume() > 1e-6 else q.min_gap(f, 2.0); out[n] = min(out.get(n, (9,)), (v, g, a, d, x, y))
     return out
 if __name__ == "__main__":
-    repo = Path(sys.argv[1])
-    print("違う差し方: 囲いが面ごとに e だけ痩せたとき、輪の中へ降りられ、ピンが端子の中心から 0.9 mm 以内に来るずれ")
-    for e in (0, -.10, -.12, -.14, -.20):
-        bad = []
-        for p, q, rot in itertools.product(SIX, N, (0, 1)):
-            dx, dy = danger(p, q, rot, *free(p, q, rot, e), 0.9)
-            if p == q and not rot: k = np.hypot(dx, dy) > 1.0; ok = np.abs(np.r_[dx[~k], dy[~k]]).max() if (~k).any() else None; dx, dy = dx[k], dy[k]
-            if len(dx): bad.append((p, q, "逆" if rot else "正", len(dx), round(float(dx[0]), 2), round(float(dy[0]), 2)))
-        print(f"  e={e:+.2f}: ", len(bad), "組", bad[:3], flush=True)
+    repo = Path(sys.argv[1]); pairs = list(itertools.product(SIX, N, (0, 1))); pool = Pool(4)
+    print("違う差し方: 囲いが面ごとに e だけ痩せ、ソケットの幅が dw だけ細いとき、輪の中へ降りられてピンが端子の近くへ来る組（132 通り）")
+    for e, dw in ((-.10, 0), (-.15, 0), (-.155, 0), (-.10, .3), (-.12, .3), (-.13, .3)):
+        bad = [t[:3] for t, a in zip(pairs, pool.map(gap, [(*t, e, dw) for t in pairs], 1)) if a > 1e-7]; print(f"  e={e:+.3f} dw={dw}: ", len(bad), "組", bad[:3], flush=True)
+    if "tilt" in sys.argv:
+        print("傾き: 入口までの残り 1.96・1.25・0.85・0.45 mm のときに、入口に届く傾きの最小")
+        for e, dw in ((0, 0), (-.10, 0), (-.10, .3)):
+            d, t = max(zip(pool.map(lever, [(*t, e, dw) for t in pairs], 1), pairs)); print(f"  e={e:+.2f} dw={dw}: 距離 {d:.2f} {t} ", [round(float(np.degrees(np.arctan(l/d))), 1) for l in (1.96, 1.25, .85, .45)], flush=True)
     print("正しい差し方: 面ごとの太り 0.10、輪と筒の高さ +0.2、ソケットは図面の最大、間隔 10.85〜11.15、支柱の左右の差 0.1。最小の隙間")
     for mean, side in ((.05, .10), (.10, .10), (.15, .15)):
         print(f" 支柱の平均 ±{mean:.2f}、横のずれ 各軸 ±{side:.2f}")
