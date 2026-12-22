@@ -1,7 +1,37 @@
 {
-  "version": "0.3-draft",
+  "version": "0.4-draft",
   "note": "74 シリーズ以外の部品の一覧（D8: プログラム記憶・発振子・電源・高圧に限る）。載せるのは設計上の要件と候補の実型番まで。購入先・価格・購入予定は載せない（AGENTS.md の公開範囲）。status は candidate（候補。一次資料は未照合）→ verified（データシート照合済み。照合した値は Verified に書く）→ adopted（採用）。 キーの書き方は Collection の台帳（PartNumber など）に合わせている。 SRAM の Processor は使用する機種を示す。Quantity は機種ごとに数え、合算しない。",
   "parts": [
+    {
+      "PartNumber": "PTN78020WAH",
+      "Processor": "7400sCCP8",
+      "Category": "power",
+      "Block": "CPU 主電源 U1",
+      "Quantity": 1,
+      "Role": "D133 の第一候補。右母板の 12 V から左右の 5 V を作る",
+      "Requirements": [
+        "D119・120 の両側監視、書込み中の J10 5.00 V 以上と各 IC 4.75〜5.25 V を満たす",
+        "D130 に従い負荷変動、リップル、設定・停止回路と電源断を実測する"
+      ],
+      "Candidates": ["PTN78020WAH"],
+      "Status": "candidate",
+      "Notes": "TI SLTS228C pp.3,5,10,13,18,25。7 極挿入型。第 2 案の OKR 用回路は転用不可。work-in-progress/2026-12-22_order/buck.md"
+    },
+    {
+      "PartNumber": "TSR 0.5-2450",
+      "Processor": "7400sCCP8",
+      "Category": "power",
+      "Block": "ニキシー表示 U16",
+      "Quantity": 1,
+      "Role": "D133 の第一候補。PS1 の二次側で陰極選択回路に 5 V を供給する",
+      "Requirements": [
+        "D123 の絶縁境界を維持し、非絶縁の U16 は V12S、GNDS、V5S に限定する",
+        "D124 に従い高圧を接続せず、低負荷から走査時までの電圧と消灯動作を確認する"
+      ],
+      "Candidates": ["TSR 0.5-2450"],
+      "Status": "candidate",
+      "Notes": "TRACO POWER TSR 0.5 Series pp.1–2 と外形図。3 極挿入型。昇圧器は別。work-in-progress/2026-12-22_order/secondary_5v.md"
+    },
     {
       "PartNumber": "62256",
       "Processor": "7400sCCP16",
