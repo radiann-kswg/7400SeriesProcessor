@@ -2,12 +2,13 @@
 
 py -3 swap_fab.py <出力先（新しいフォルダ）> <条件.json>
 
-条件.json: {"bsel": {"rev": ["P3 2026-12-21", "P4 2026-12-22"], "ic": {"U2": "MC74F157AN"}}, ...}
+条件.json: {"bsel": {"rev": ["P3 2026-12-21", "P4 2026-12-22"], "ic": {"U2": "MC74F157AN"}, "shift": {"U2": [0.65, 0]}}, ...}
 カードごとに <出力先>/<card>/ へ基板・ZIP・表シルクの SVG・上面の PNG を置き、結果を <出力先>/result.csv にまとめる。
 正式な版は、これを hw/cards/<card>/pcb/ に写して ORDER.md を直し、目視してからにする。
 """
 from collections import Counter
 import csv
+from datetime import date
 from hashlib import sha256
 import json
 import os
@@ -113,6 +114,8 @@ def one(card, job, dest):
     args = [KICAD / "python.exe", Path(__file__).with_name("swap_label.py"), src / f"{card}.kicad_pcb", board]
     for ref, name in job.get("ic", {}).items():
         args += ["--ic", f"{ref}={name}"]
+    for ref, (dx, dy) in job.get("shift", {}).items():
+        args += ["--shift", f"{ref}={dx},{dy}"]
     if job.get("rev"):
         args += ["--rev", *job["rev"]]
     run(*args, quiet=False)
@@ -128,7 +131,7 @@ def one(card, job, dest):
         "--excellon-zeros-format", "decimal", "--excellon-oval-format", "alternate", "--excellon-separate-th",
         "--drill-origin", "plot", "-o", f"{plot}/", board)
     rev = job["rev"][1].split()[0] if job.get("rev") else "same"
-    zpath = out / f"7400sCCP8_{card}_{rev}_gerber.zip"
+    zpath = out / f"7400sCCP8_{card}_{rev}_{date.today()}_gerber.zip"     # 採用したら同じ名前で hw/.temp/fab/ へ写す
     with zipfile.ZipFile(zpath, "x", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(plot.iterdir()):
             z.write(f, f.name)
