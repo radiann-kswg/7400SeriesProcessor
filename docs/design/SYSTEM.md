@@ -231,7 +231,7 @@ PH-HOLD の [SN74F157AN](../../hw/elec/SN74F157A.json) は 4 回路で選択入�
 - 5 V 単電源。信号は正論理・TTL レベル（受け側は VIH 2.0 V・VIL 0.8 V で判定できること）。
 - TTL 出力を HC 入力で受ける箇所は、受けるカードの中でプルアップするか、TTL 入力の素子（LS / ALS / AS / F / HCT / ACT / ABT）を使う。
 - オープンコレクタ出力（74x89・74x284・74x285）のプルアップは、その IC が載るカードの中に置く。
-- 例外: プログラムメモリの SRAM（AS6C62256・AS6C6264）は入力の VIH が最小 2.4 V で、TTL 出力の VOH 最小 2.4 V と余裕が無い。SRAM の番地・制御線は CMOS 出力の素子（HCT・ACT など）で駆動する。SRAM の出力（IOL 2 mA）は重い負荷を直接駆動しない。
+- 例外: プログラムメモリの SRAM（AS6C6264、D24）は入力の VIH が最小 2.4 V で、TTL 出力の VOH 最小 2.4 V と余裕が無い。SRAM の番地・制御線は CMOS 出力の素子（HCT・ACT など）で駆動する。SRAM の出力（IOL 2 mA）は重い負荷を直接駆動しない。
 - 「何本まで駆動できるか」は一律の本数で決めず、ネットごとに受け側の入力電流を合計して駆動側の IOL・IOH と比べる（6.2 節）。
 
 ### 6.2 重い負荷（SN74S181・SN74S182 の入力電流による）
@@ -312,8 +312,8 @@ bsel は [5.4 節](../../hw/cards/bsel/DESIGN.md)の上限試算で 110 mA。cor
 | SN74284 / SN74285 | TI の資料（1972-05、1983-12 改訂。DocID の記載なし）3-925 頁（2026-11-25 に再び目視し、`hw/elec/SN74284_SN74285.json` に記録。読み取り信頼度 95%） | IIL −1 mA（0.4 V）、IIH 40 µA（2.4 V）、IOL 16 mA、VOL 0.4 V（12 mA）・0.45 V（16 mA）、出力オフの漏れ 40 µA・出力耐圧 5.5 V。ICC 代表 92 mA・最大 130 mA。語入力 → 出力 最大 60 ns、出力有効 → 出力 最大 30 ns |
 | SN74LS189A | TI D2417（1980-09、1985-02 改訂）5-19 頁・5-21 頁・5-22 頁（2026-12-04 に目視。走査画像で読み取り信頼度 92%。`hw/elec/SN74LS189A.json`） | 機能表（書き込み中・非選択は Hi-Z、読み出しは記憶内容の反転）。IIL −0.4 mA、IIH 20 µA、IOL 24 mA（VOL 0.5 V）・12 mA（VOL 0.4 V）、IOH −2.6 mA（VOH 2.4 V）、IOZH・IOZL ±20 µA。書き込みパルス幅 70 ns、データのセットアップ 60 ns、番地のセットアップ・ホールド 0 ns。ICC 代表 35 mA・最大 60 mA。番地 → 出力 最大 80 ns |
 | SN74LS240 | TI SDLS144D（1985-04、2016-10 改訂）3〜6 頁（2026-12-04 に目視。読み取り信頼度 95%。`hw/elec/SN74LS240.json`） | IIL −0.2 mA、IIH 20 µA、入力のヒステリシス 最小 0.2 V。IOL 24 mA（VOL 0.5 V）、IOH −3 mA（VOH 2.4 V）・−15 mA（VOH 2.0 V）。ICC 最大 44 mA（出力 L）。A → Y 最大 18 ns |
-| AS6C62256-55PCN | Alliance Memory AS6C62256 Rev 1.2（2016-03-23）2〜4 頁・7 頁・11 頁 | 2.7〜5.5 V、600 mil PDIP。VIH 最小 2.4 V・VIL 最大 0.6 V、VOH 2.4 V（−1 mA）・VOL 0.4 V（2 mA）。tAA 55 ns、tOE 30 ns、tWP 45 ns、tDW 25 ns、tAS・tWR・tDH 0 ns。ICC 最大 45 mA。データ保持 1.5 V 以上（CE# ≥ VCC − 0.2 V）、IDR 最大 20 µA |
-| AS6C6264-55PCN | Alliance Memory AS6C6264 v2.0（2017-07）2〜4 頁・7 頁・11 頁 | 62256 と同じ電圧・タイミング。1 番 NC、26 番 CE2（H で選択）。データ保持は CE# ≥ VCC − 0.2 V または CE2 ≤ 0.2 V、IDR 最大 10 µA |
+| AS6C62256-55PCN | Alliance Memory AS6C62256 Rev 1.2（2016-03-23）2〜4 頁・7 頁・11 頁 | **本機では使わない**（7400sCCP16 用、16-D08）。1 番 A14、26 番 A13。2.7〜5.5 V、600 mil PDIP。VIH 最小 2.4 V・VIL 最大 0.6 V、VOH 2.4 V（−1 mA）・VOL 0.4 V（2 mA）。tAA 55 ns、tOE 30 ns、tWP 45 ns、tDW 25 ns、tAS・tWR・tDH 0 ns。ICC 最大 45 mA。データ保持 1.5 V 以上（CE# ≥ VCC − 0.2 V）、IDR 最大 20 µA |
+| AS6C6264-55PCN | Alliance Memory AS6C6264 v2.0（2017-07）2〜4 頁・7 頁・11 頁 | 本機のプログラムメモリ（D24）。電圧・タイミングは 62256 と同じ値。1 番 NC、26 番 CE2（H で選択）なので、62256 とは差し替えられない。データ保持は CE# ≥ VCC − 0.2 V または CE2 ≤ 0.2 V、IDR 最大 10 µA |
 | SN74ALS374AN | TI SDAS167C pp.1–3、8（2026-12-15 目視 95%） | [電気特性](../../hw/elec/SN74ALS374A.json)。D のセットアップ 10 ns、ホールド 0 ns、CLK の H・L 各 14 ns 以上 |
 | SN74ALS240AN | TI SDAS214E pp.1–5（2026-12-15 目視 95%） | [電気特性](../../hw/elec/SN74ALS240A.json)。IIL −0.1 mA、IIH 20 µA、12 mA で VOL 最大 0.4 V |
 | SN74HC161N | TI SCLS297D pp.1–2, 6–8（2026-12-16 目視 95%） | [電気特性](../../hw/elec/SN74HC161.json)。下位と桁上がり |
