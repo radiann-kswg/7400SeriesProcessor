@@ -1,0 +1,97 @@
+{
+  "card": "op_panel",
+  "title": "操作部（自動・手動、STEP、RESET、速度）",
+  "roles": [],
+  "status": "draft",
+  "notes": [
+    "D96・D42。J1 は本体 J13 と同番。IC なし。",
+    "SW1 は保持式で、閉じると自動。SW2・SW3 は押している間だけ VCC。",
+    "J2 は速度つまみ（1 kΩ、B カーブ）。右へ回し切った側の端子が 3 番。"
+  ],
+  "nets": {
+    "MAN": "開で手動（clk の R7 が H にする）、GND で自動",
+    "STEP_SW": "押下で VCC。clk の R で放電",
+    "RESET_SW": "押下で VCC。pmem の D26 と合流するので GND を出さない",
+    "FREQ": "速度つまみの摺動端",
+    "FREQ_HI": "つまみの上側",
+    "FREQ_LO": "つまみの下側"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "本体 J13 へ 10 極",
+    "port": "panel"
+  },
+  "extra_connectors": [
+    {
+      "ref": "J2",
+      "note": "速度つまみ。1 が左回し側、2 が摺動端、3 が右回し側",
+      "signals": [
+        "FREQ_LO",
+        "FREQ",
+        "FREQ_HI"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "ref": "SW1",
+      "kind": "SW",
+      "value": "AUTO/MANUAL 保持式",
+      "role": "閉で自動",
+      "pins": {
+        "1": "MAN",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW2",
+      "kind": "SW",
+      "value": "STEP 押しボタン",
+      "role": "押下で 1 位相",
+      "pins": {
+        "1": "VCC",
+        "2": "STEP_SW"
+      }
+    },
+    {
+      "ref": "SW3",
+      "kind": "SW",
+      "value": "RESET 押しボタン",
+      "role": "押下で初期化",
+      "pins": {
+        "1": "VCC",
+        "2": "RESET_SW"
+      }
+    },
+    {
+      "ref": "R1",
+      "kind": "R",
+      "value": "1k",
+      "role": "つまみの上限",
+      "pins": {
+        "1": "VCC",
+        "2": "FREQ_HI"
+      }
+    },
+    {
+      "ref": "R2",
+      "kind": "R",
+      "value": "1k",
+      "role": "つまみの下限",
+      "pins": {
+        "1": "FREQ_LO",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "速度電圧の雑音よけ",
+      "pins": {
+        "1": "FREQ",
+        "2": "GND"
+      }
+    }
+  ]
+}

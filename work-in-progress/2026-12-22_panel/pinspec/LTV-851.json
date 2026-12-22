@@ -1,0 +1,30 @@
+{
+  "part": "LTV-851",
+  "package_pins": 4,
+  "source": {
+    "doc_id": "Lite-On LTV-851 Series, BNS-OD-C131/A4, Rev. D (2013-05-07)",
+    "page": "6/11・7/11（定格）。端子の図は 2/11・3/11 で未目視",
+    "checked": "2026-12-22",
+    "method": "端子割当は既存の ND712Mk00 の回路図から写した。定格は文字層の読み取りで、頁の目視はまだ",
+    "confidence": 70,
+    "url": "https://www.mouser.com/catalog/specsheets/lite-on_lites10329-1.pdf"
+  },
+  "pins": {
+    "1": {
+      "name": "A",
+      "dir": "passive"
+    },
+    "2": {
+      "name": "K",
+      "dir": "passive"
+    },
+    "3": {
+      "name": "E",
+      "dir": "passive"
+    },
+    "4": {
+      "name": "C",
+      "dir": "passive"
+    }
+  }
+}

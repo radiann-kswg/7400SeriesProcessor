@@ -1,0 +1,93 @@
+{
+  "part": "74x175",
+  "package_pins": 16,
+  "source": {
+    "doc_id": "TC74HC175AP/AF, 2014-03-01",
+    "page": "PDF pp.1–2",
+    "checked": "2026-12-15",
+    "method": "Collection の pinouts.json から写した。TC74HC175AP の照合。実際に使う型番は別途照合する",
+    "confidence": 95,
+    "url": "https://toshiba.semicon-storage.com/info/docget.jsp?did=12022&prodName=TC74HC175AF"
+  },
+  "pins": {
+    "1": {
+      "name": "CLR",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "1Q",
+      "dir": "output"
+    },
+    "3": {
+      "name": "1Q",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "4": {
+      "name": "1D",
+      "dir": "input"
+    },
+    "5": {
+      "name": "2D",
+      "dir": "input"
+    },
+    "6": {
+      "name": "2Q",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "7": {
+      "name": "2Q",
+      "dir": "output"
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "CLK",
+      "dir": "input"
+    },
+    "10": {
+      "name": "3Q",
+      "dir": "output"
+    },
+    "11": {
+      "name": "3Q",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "12": {
+      "name": "3D",
+      "dir": "input"
+    },
+    "13": {
+      "name": "4D",
+      "dir": "input"
+    },
+    "14": {
+      "name": "4Q",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "15": {
+      "name": "4Q",
+      "dir": "output"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "part": "74x251",
+  "package_pins": 16,
+  "source": {
+    "doc_id": "SCLS132F, 2022-02",
+    "page": "PDF pp.3, 9",
+    "checked": "2026-12-15",
+    "method": "Collection の pinouts.json から写した。SN74HC251N の照合。実際に使う型番は別途照合する",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc251.pdf"
+  },
+  "pins": {
+    "1": {
+      "name": "D3",
+      "dir": "input"
+    },
+    "2": {
+      "name": "D2",
+      "dir": "input"
+    },
+    "3": {
+      "name": "D1",
+      "dir": "input"
+    },
+    "4": {
+      "name": "D0",
+      "dir": "input"
+    },
+    "5": {
+      "name": "Y",
+      "dir": "tri_state"
+    },
+    "6": {
+      "name": "W",
+      "dir": "tri_state"
+    },
+    "7": {
+      "name": "OE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "C",
+      "dir": "input"
+    },
+    "10": {
+      "name": "B",
+      "dir": "input"
+    },
+    "11": {
+      "name": "A",
+      "dir": "input"
+    },
+    "12": {
+      "name": "D7",
+      "dir": "input"
+    },
+    "13": {
+      "name": "D6",
+      "dir": "input"
+    },
+    "14": {
+      "name": "D5",
+      "dir": "input"
+    },
+    "15": {
+      "name": "D4",
+      "dir": "input"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

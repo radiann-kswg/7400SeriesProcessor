@@ -1,0 +1,84 @@
+{
+  "part": "74x670",
+  "package_pins": 16,
+  "source": {
+    "doc_id": "SCHS195C, 2003-10",
+    "page": "PDF pp.1–2",
+    "checked": "2026-12-15",
+    "method": "Collection の pinouts.json から写した。CD74HC670E の照合。実際に使う型番は別途照合する",
+    "confidence": 95,
+    "url": "https://www.ti.com/lit/ds/symlink/cd74hc670.pdf"
+  },
+  "pins": {
+    "1": {
+      "name": "D1",
+      "dir": "input"
+    },
+    "2": {
+      "name": "D2",
+      "dir": "input"
+    },
+    "3": {
+      "name": "D3",
+      "dir": "input"
+    },
+    "4": {
+      "name": "RA1",
+      "dir": "input"
+    },
+    "5": {
+      "name": "RA0",
+      "dir": "input"
+    },
+    "6": {
+      "name": "Q3",
+      "dir": "tri_state"
+    },
+    "7": {
+      "name": "Q2",
+      "dir": "tri_state"
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "Q1",
+      "dir": "tri_state"
+    },
+    "10": {
+      "name": "Q0",
+      "dir": "tri_state"
+    },
+    "11": {
+      "name": "RE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "12": {
+      "name": "WE",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "13": {
+      "name": "WA1",
+      "dir": "input"
+    },
+    "14": {
+      "name": "WA0",
+      "dir": "input"
+    },
+    "15": {
+      "name": "D0",
+      "dir": "input"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}

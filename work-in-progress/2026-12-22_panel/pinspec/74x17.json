@@ -1,0 +1,70 @@
+{
+  "part": "74x17",
+  "package_pins": 14,
+  "source": {
+    "doc_id": "1985 The TTL Data Book Vol. 2（印刷 p.3-45） · 1983-12",
+    "page": "PDF p.96",
+    "checked": "2026-12-15",
+    "method": "Collection の pinouts.json から写した。SN7417N の照合。実際に使う型番は別途照合する",
+    "confidence": 91,
+    "url": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1985_TI_The_TTL_Data_Book_Vol_2.pdf"
+  },
+  "pins": {
+    "1": {
+      "name": "1A",
+      "dir": "input"
+    },
+    "2": {
+      "name": "1Y",
+      "dir": "open_collector"
+    },
+    "3": {
+      "name": "2A",
+      "dir": "input"
+    },
+    "4": {
+      "name": "2Y",
+      "dir": "open_collector"
+    },
+    "5": {
+      "name": "3A",
+      "dir": "input"
+    },
+    "6": {
+      "name": "3Y",
+      "dir": "open_collector"
+    },
+    "7": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "8": {
+      "name": "4Y",
+      "dir": "open_collector"
+    },
+    "9": {
+      "name": "4A",
+      "dir": "input"
+    },
+    "10": {
+      "name": "5Y",
+      "dir": "open_collector"
+    },
+    "11": {
+      "name": "5A",
+      "dir": "input"
+    },
+    "12": {
+      "name": "6Y",
+      "dir": "open_collector"
+    },
+    "13": {
+      "name": "6A",
+      "dir": "input"
+    },
+    "14": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  }
+}
