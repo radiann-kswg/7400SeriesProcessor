@@ -1,0 +1,72 @@
+"""16 進表示の作り直し（D115）。前の下書き ../2026-12-22_panel/cards/hex_view/card.json の表示部を使い、確定値を保持する段を足す。
+引数: 回路図の出力先（省くと card.json だけ）。hw/ には何も書かない。"""
+import json, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+CARD = "hex_view2"
+BASE = HERE.parent / "2026-12-22_panel"
+
+def ic(ref, part, device, role, wires, **nc):
+    pins = {str(i): n for i, n in enumerate(wires.split(), 1)}
+    return dict(ref=ref, part=part, device=device, role=role, pins=pins, nc={k[1:]: v for k, v in nc.items()})
+def r(ref, value, role, a, b): return dict(ref=ref, kind="R", value=value, role=role, pins={"1": a, "2": b})
+def hold(ref, role, oe, src, dst, start):
+    d, q = [f"{src}{i}" for i in range(start, start + 8)], [f"{dst}{i}" for i in range(start, start + 8)]
+    return ic(ref, "74x574", "HCT574（TTL 入力の CMOS）", role, " ".join([oe, *d, "GND", "SHOW_B", *reversed(q), "VCC"]))
+
+def card():
+    c = json.loads((BASE / "cards/hex_view/card.json").read_text(encoding="utf-8"))
+    parts = {p["ref"]: p for p in c["components"]}
+    # 値を選ぶ 240 の入力を、生の線から保持した値へ付け替える
+    for u in ("U1", "U2", "U3"):
+        for k, n in parts[u]["pins"].items():
+            if n[:2] in ("LA", "PD") and n[2:].isdigit(): parts[u]["pins"][k] = {"LA": "HA", "PD": "HD"}[n[:2]] + n[2:]
+    # SHOW の波形を整える（余っていたゲート 2 個）
+    p = parts["U9"]; p["role"] = "発振と SHOW の整形"
+    p["pins"].update({"5": "SHOW", "6": "SHOW_n", "9": "SHOW_n", "8": "SHOW_B"})
+    for k in ("6", "8"): p["nc"].pop(k)
+    parts["U8"]["pins"]["5"] = "BLANK"
+    c["components"] += [
+        ic("U10", "74x273", "HCT273（TTL 入力の CMOS）", "番地の保持",
+           "INIT_n HA0 LA0 LA1 HA1 HA2 LA2 LA3 HA3 GND SHOW_B HA4 LA4 LA5 HA5 HA6 LA6 LA7 HA7 VCC"),
+        hold("U11", "読出語の下位の保持", "WRSEL", "PD", "HD", 0), hold("U12", "読出語の上位の保持", "WRSEL", "PD", "HD", 8),
+        hold("U13", "入力語の下位の保持", "RDSEL", "LD", "HD", 0), hold("U14", "入力語の上位の保持", "RDSEL", "LD", "HD", 8),
+        ic("U15", "74x74", "HCT74（TTL 入力の CMOS）", "読出語と入力語の選択、最初の SHOW までの消灯",
+           "INIT_n WR SHOW_B VCC WRSEL RDSEL GND BLANK NC VCC SHOW_B VCC INIT_n VCC", n9="使わない側の出力")]
+    c["components"] += [dict(ref=f"C{i+2}", kind="C", value="0.1u", role=f"U{i} の電源", pins={"1": "VCC", "2": "GND"}) for i in range(10, 16)]
+    c["components"] += [r("R4", "10k", "J2 が抜けたら SHOW を L", "SHOW", "GND"), r("R5", "10k", "J2 が抜けたら消灯", "INIT_n", "GND"), r("R6", "10k", "J2 が抜けたときの入力を決める", "WR", "GND")]
+    c["components"] += [dict(ref=f"RN{3+i}", kind="RN", value="47k x8", role="J2 が抜けたときの入力を決める", pins={"1": "GND", **{str(b+2): f"LD{8*i+b}" for b in range(8)}}) for i in (0, 1)]
+    c["card"], c["title"] = CARD, "16 進 6 桁表示（確定した値だけを取り込む形、下書き）"
+    c["notes"] = ["D101・D115。Codex の審査前。hw/ に入れない。", "J1 は J12 のリボンの途中に圧接する。J2 はローダの基板から来る。",
+                  "SHOW の立上りでだけ表示が変わる。保護処理の間は SHOW を出さない。"]
+    c["nets"].update({"LD0..15": "ローダの入力語（桁送りの後）", "HA0..7": "保持した番地", "HD0..15": "保持した 16 bit。読出語か入力語", "SHOW": "確定の合図。立上りで取り込む",
+        "SHOW_n": "整形の途中", "SHOW_B": "整形した確定の合図", "WR": "H で入力語、L で読出語を選ぶ", "WRSEL": "保持した選択。H で入力語", "RDSEL": "WRSEL の反転",
+        "INIT_n": "投入時とローダの初期化で L", "BLANK": "最初の SHOW までは H で消灯"})
+    c["nets"]["LA0..7"] = "J12 の番地。保護処理中は通信に使われる"; c["nets"]["PD0..15"] = "J12 のデータ。保護処理中は通信に使われる"
+    j2 = [x for b in range(16) for x in ([f"LD{b}"] + (["GND"] if b % 4 == 3 else []))] + ["SHOW", "GND", "WR", "INIT_n", "GND", "GND"]
+    c["extra_connectors"].insert(0, dict(ref="J2", note="ローダから。26 極のリボン", signals=j2))
+    return c
+
+if __name__ == "__main__":
+    data = card()
+    (HERE / "card.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import gen_card
+    gen_card.PINSPEC_DIRS.append(BASE / "pinspec")
+    comps, nets, warnings = gen_card.check_card(data)
+    # U11・U12 か U13・U14 のどちらかが常に出す線。生成器は 3 状態の出力を駆動元に数えない。check_hex.py で確かめる
+    known = {f"ネット HD{i} に駆動元が無い（直流経路なし）" for i in range(16)}
+    assert known <= set(warnings); warnings = [w for w in warnings if w not in known]
+    print(f"IC {sum('part' in c['def'] for c in comps)}、部品 {len(comps)}、ネット {len(nets)}、警告 {len(warnings)}（ほかに HD0〜15 の既知の 16 件）")
+    for w in warnings: print(" ", w)
+    if len(sys.argv) > 1:
+        out = Path(sys.argv[1]).resolve(); (out / CARD).mkdir(parents=True, exist_ok=True)
+        gen_card.CARDS = out
+        gen_card.write_wiring(CARD, data, comps, nets, warnings)
+        sch = gen_card.write_schematic(CARD, data, comps)
+        cli = gen_card.find_cli()
+        if cli:
+            n = gen_card.run_erc(cli, sch); print(f"ERC 違反 {n} 件"); warnings += ["ERC"] * n
+    raise SystemExit(bool(warnings))
