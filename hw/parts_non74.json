@@ -1,25 +1,24 @@
 {
-  "version": "0.2-draft",
-  "note": "74 シリーズ以外の部品の一覧（D8: プログラム記憶・発振子・電源・高圧に限る）。載せるのは設計上の要件と候補の実型番まで。購入先・価格・購入予定は載せない（AGENTS.md の公開範囲）。status は candidate（候補。一次資料は未照合）→ verified（データシート照合済み。照合した値は Verified に書く）→ adopted（採用）。 キーの書き方は Collection の台帳（PartNumber など）に合わせている。",
+  "version": "0.3-draft",
+  "note": "74 シリーズ以外の部品の一覧（D8: プログラム記憶・発振子・電源・高圧に限る）。載せるのは設計上の要件と候補の実型番まで。購入先・価格・購入予定は載せない（AGENTS.md の公開範囲）。status は candidate（候補。一次資料は未照合）→ verified（データシート照合済み。照合した値は Verified に書く）→ adopted（採用）。 キーの書き方は Collection の台帳（PartNumber など）に合わせている。 SRAM の Processor は使用する機種を示す。Quantity は機種ごとに数え、合算しない。",
   "parts": [
     {
       "PartNumber": "62256",
+      "Processor": "7400sCCP16",
       "Category": "program_memory",
-      "Block": "PM-M",
+      "Block": "主記憶",
       "Quantity": 2,
-      "Role": "プログラムメモリ。バイト幅の SRAM 2 個で 16bit 語 × 256 語（D24）。上位の番地入力は固定して使う",
+      "Role": "7400sCCP16 の主記憶。命令・データ共用の案では 2 個で 32,768 語 × 16 bit。構成と番地割当は別途審査する",
       "Requirements": [
-        "5 V 単電源で動作する",
+        "32K × 8 の SRAM を 16 bit 語の上下バイトに使う",
         "DIP（挿入部品）",
-        "バイト幅・256 語以上",
-        "データ保持電圧が電池バックアップ（D24）で保てる範囲にある",
-        "入力が TTL レベルの H を H と判定できる"
+        "電源、入出力レベル、タイミングを 16 bit 機の接続先と照合する"
       ],
       "Candidates": [
         "AS6C62256-55PCN"
       ],
       "Status": "verified",
-      "Notes": "32K × 8。要件のうち 5 V 単電源・DIP・容量・データ保持は満たす。入力の VIH が 2.4 V なので、TTL 出力（VOH 最小 2.4 V）で直接駆動すると余裕が無い。番地・制御線は CMOS 出力の素子（HCT・ACT など）で駆動する（SYSTEM.md 6.1）。電池で保持する間は CE# を VCC − 0.2 V 以上に保つ回路が要る",
+      "Notes": "1 番は A14、26 番は A13。6264 と選択条件が異なる。上位番地の折返しと誤書込みを防ぐ回路は未確定。VIH 最小 2.4 V に対して VOH 最小 2.4 V の直接駆動では余裕がない。",
       "Verified": {
         "Source": "Alliance Memory AS6C62256 Rev 1.2（2016-03-23）。2〜4 頁・7〜8 頁・11 頁を 2026-11-23 に目視、読み取り信頼度 95%",
         "Pinspec": "hw/pinspec/62256.json",
@@ -34,18 +33,23 @@
     },
     {
       "PartNumber": "6264",
+      "Processor": "7400sCCP8",
       "Category": "program_memory",
       "Block": "PM-M",
       "Quantity": 2,
-      "Role": "プログラムメモリの別候補（62256 と同じ役割。どちらか一方を使う）",
+      "Role": "7400sCCP8 のプログラムメモリ（D24）。U8・U9 で 256 語 × 16 bit。A8〜A12 は GND に固定する",
       "Requirements": [
-        "62256 の項と同じ"
+        "5 V 単電源で動作する",
+        "DIP（挿入部品）",
+        "バイト幅・256 語以上",
+        "データ保持電圧が電池バックアップ（D24）で保てる範囲にある",
+        "入力が TTL レベルの H を H と判定できる"
       ],
       "Candidates": [
         "AS6C6264-55PCN"
       ],
       "Status": "verified",
-      "Notes": "pmem 草案に選定。1 番は NC、26 番は CE2。62256 は差し替え用の別案で、本構成との直挿し互換を前提にしない。",
+      "Notes": "8K × 8。1 番は NC、26 番は CE2。D109 の復旧記録用 SRAM はこの 2 個に含めない。62256 は直挿し不可。",
       "Verified": {
         "Source": "Alliance Memory AS6C6264 v2.0（2017-07）。2〜4 頁・7〜8 頁・11 頁を 2026-11-23 に目視、読み取り信頼度 95%",
         "Pinspec": "hw/pinspec/6264.json",
@@ -53,7 +57,7 @@
         "SupplyVoltage": "2.7〜5.5 V",
         "Inputs": "VIH 最小 2.4 V・VIL 最大 0.6 V、入力リーク ±1 µA",
         "Outputs": "VOH 最小 2.4 V（IOH −1 mA）、VOL 最大 0.4 V（IOL 2 mA）",
-        "Timing": "62256 と同じ値（-55）",
+        "Timing": "-55: 読み出し tRC・tAA・tACE 55 ns、tOE 30 ns、tOH 10 ns。書き込み tWC 55 ns、tAW・tCW 50 ns、tWP 45 ns、tAS・tWR・tDH 0 ns、tDW 25 ns",
         "SupplyCurrent": "ICC 代表 15 mA・最大 45 mA（最小サイクル）、ISB1 最大 10 µA（商用温度）",
         "DataRetention": "VDR 1.5〜5.5 V、保持の条件は CE# ≥ VCC − 0.2 V または CE2 ≤ 0.2 V。IDR 最大 10 µA（VCC 1.5 V）。tCDR 0 ns、復帰 tR = tRC"
       }

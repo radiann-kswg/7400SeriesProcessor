@@ -46,6 +46,29 @@ class TestProgramCard(unittest.TestCase):
             self.assertEqual((m.pc, m.a, m.c, m.z, m.out, m.ram_lo.mem, m.ram_hi.mem),
                              (s.pc, s.a, s.c, s.z, s.out, s.ram_lo.mem, s.ram_hi.mem), pc)
 
+    def test_sram_by_processor(self):
+        hw = ROOT / "hw"
+        parts = json.loads((hw / "parts_non74.json").read_text(encoding="utf-8"))["parts"]
+        memory = {p["PartNumber"]: p for p in parts if p["PartNumber"] in ("6264", "62256")}
+        for pn, cpu, special in (("6264", "7400sCCP8", ["NC", "CE2"]),
+                                 ("62256", "7400sCCP16", ["A14", "A13"])):
+            entry = memory[pn]
+            self.assertEqual(entry["Processor"], cpu)
+            spec = json.loads((ROOT / entry["Verified"]["Pinspec"]).read_text(encoding="utf-8"))
+            self.assertEqual(spec["part"], pn)
+            self.assertIn(spec["source"]["mpn"], entry["Candidates"])
+            self.assertEqual([spec["pins"][n]["name"] for n in ("1", "26")], special)
+
+        build = json.loads((hw / "builds/default.json").read_text(encoding="utf-8"))
+        slot = next(s for s in build["assignments"] if s["slot"] == "PMM")
+        self.assertEqual(slot["parts"], ["6264", "6264"])
+        self.assertIn(slot["device"], memory["6264"]["Candidates"])
+        components = {c["ref"]: c for c in load_card("pmem")["components"]}
+        for ref in ("U8", "U9"):
+            chip = components[ref]
+            self.assertEqual((chip["part"], chip["device"]), ("6264", slot["device"]))
+            self.assertEqual([chip["pins"][n] for n in ("1", "26")], ["NC", "CE2"])
+
     def test_backup_and_reset_path(self):
         parts = {p["ref"]: p for p in load_card("pmem")["components"]}
         pins = {ref: part["pins"] for ref, part in parts.items()}
