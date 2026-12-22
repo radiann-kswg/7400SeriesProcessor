@@ -18,9 +18,9 @@ def begin(ram, store, address, word, *, retained=False):
     return bytes(ram) == target
 
 
-def finish(ram, store, read_address, read_word, *, retained=False, pins=None, drained=False, manual=False):
+def finish(ram, store, read_address, read_word, *, retained=False, pins=None, drained=False, pulse_ok=False, manual=False):
     """有効な再読出し時に呼ぶ。drained は連続監視の待ち完了、manual は復旧照合後の手動解除の縁。"""
-    normal = (pins is not None and drained
+    normal = (pins is not None and drained and pulse_ok is True
               and all(pins[s] for s in ("TOKEN", "USED", "WE_n", "LOE_n", "PWE_n", "LBUF_n"))
               and not any(pins[s] for s in ("PROBE", "TRACK", "FIRE")))
     if not retained or not (normal or manual) or read_word is None or read_address is None:

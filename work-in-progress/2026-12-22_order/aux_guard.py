@@ -18,6 +18,7 @@ class Trial:
         self.armed = True  # 正常な初期確認を経た場合を仮定。故障後の再武装はここでは行わない。
         self.logged = False
         self.completed = False
+        self.pulse_state = "idle"
         self.releasing = False
         self.link(left, right, powered)
         self.supply(*window)
@@ -76,7 +77,16 @@ class Trial:
         self.g.set(TRACK=1, FIRE=1)
 
     def tick(self):
+        prev = self.g.n["WE_n"]
         self.g.edge("TICK")
+        # This older trial assumes both chips selected. A short or second pulse cannot complete.
+        now = self.g.n["WE_n"]
+        if self.pulse_state == "idle" and prev == 1 and now == 0 and self.g.n["FIRE"]:
+            self.pulse_state = "active"
+        elif self.pulse_state == "active" and (prev, now) == (0, 1):
+            self.pulse_state = "ended"
+        elif (prev, now) != (1, 1) or self.pulse_state == "active":
+            self.pulse_state = "invalid"
         return self.g.n["WE_n"]
 
     def finish(self, address=0x35, word=0xA55A):
@@ -84,7 +94,8 @@ class Trial:
             return False
         self.g.set(FIRE=0, TRACK=0, PROBE=0, PWE_n=1)
         self.completed = journal.finish(self.ram, self.store, address, word,
-                                        retained=True, pins=self.g.n, drained=True)
+                                        retained=True, pins=self.g.n, drained=True,
+                                        pulse_ok=self.pulse_state == "ended")
         if not self.completed:
             self.armed = False
         self.g.set(LOG=0)

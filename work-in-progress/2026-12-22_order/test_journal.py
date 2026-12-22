@@ -96,6 +96,7 @@ class JournalTest(unittest.TestCase):
             g.set(TRACK=1, FIRE=1)
             g.edge("TICK")
             self.assertEqual(g.n["WE_n"], int(case == "stale"))
+            started = g.n["WE_n"] == 0
             if case == "drop":
                 g.set(PWE_n=1)
                 g.set(PWE_n=0)
@@ -107,6 +108,6 @@ class JournalTest(unittest.TestCase):
                 g.set(PWE_n=int(case != "stuck"))
             # 読戻し値が偶然合っていても未完了や異常を消してはならない。
             ok = finish(self.ram, self.write, 53, 0xA55A, retained=True,
-                        pins=g.n, drained=case != "no_wait")
+                        pins=g.n, pulse_ok=started and g.n['WE_n'] == 1, drained=case != "no_wait")
             self.assertEqual(ok, case == "ok")
             self.assertEqual(restore(self.ram), "clean" if ok else "verify")

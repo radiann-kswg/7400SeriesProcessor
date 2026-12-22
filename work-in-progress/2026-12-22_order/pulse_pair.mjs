@@ -14,8 +14,10 @@ assert.equal(createHash("sha256").update(readSource(new URL("netlist.py",pathToF
   "6637940f822acfff6c9f2fed516c46d32d0aa21778996658ebc5932d39add5a5")
 const body=src.toString().split("function classify(")[0].replaceAll("import.meta.url", JSON.stringify(pathToFileURL(path).href))
 const compareMode=process.argv[3]==="compare"
-const {lateHarness,compareSelect}=await import("./select_compare.mjs")
-const api=(compareMode?lateHarness(body):body)+"\nexport {chips,split,faults,run,script,judge,longest,falls,SCENES,wrong,INPUTS,PROBES}"
+const {seriesHarness,lateHarness,compareSelect}=await import("./select_compare.mjs")
+const series=compareMode && process.argv[4]==="series"
+const model=series?seriesHarness(body):body
+const api=(compareMode?lateHarness(model):model)+"\nexport {chips,split,faults,run,script,judge,longest,falls,SCENES,wrong,INPUTS,PROBES}"
 const {chips,split,faults,run,script,judge,longest,falls,SCENES,wrong,INPUTS,PROBES}=
   await import("data:text/javascript;base64,"+Buffer.from(api).toString("base64"))
 const pinFaults=faults.filter(f=>!f.chip)
@@ -69,7 +71,7 @@ function build() {
 normal.splice(0,normal.length,...boot(normal))
 const paired=build()
 if (compareMode) {
-  compareSelect({chips,paired,boot,script,run,falls,longest,PROBES,SCENES},process.argv[4])
+  await compareSelect({chips,paired,boot,script,run,falls,longest,PROBES,INPUTS,SCENES,wrong},process.argv[4])
   process.exit()
 }
 chips.splice(0,chips.length,...paired)
