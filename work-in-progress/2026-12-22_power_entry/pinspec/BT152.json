@@ -1,0 +1,24 @@
+{
+ "part": "BT152",
+ "package_pins": 3,
+ "source": {
+  "doc_id": "WeEn BT152-600R, 2018-09-05, p.2",
+  "checked": "2026-12-22",
+  "method": "頁の図は未目視",
+  "confidence": 80
+ },
+ "pins": {
+  "1": {
+   "name": "K",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "A",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "G",
+   "dir": "passive"
+  }
+ }
+}

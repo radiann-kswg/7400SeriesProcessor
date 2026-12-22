@@ -1,0 +1,24 @@
+{
+ "part": "LM4040-LP",
+ "package_pins": 3,
+ "source": {
+  "doc_id": "TI SLOS456Q",
+  "checked": "2026-12-22",
+  "method": "頁の図は未目視",
+  "confidence": 80
+ },
+ "pins": {
+  "1": {
+   "name": "NC/A",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "K",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "A",
+   "dir": "passive"
+  }
+ }
+}

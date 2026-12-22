@@ -1,0 +1,24 @@
+{
+ "part": "PNP-EBC",
+ "package_pins": 3,
+ "source": {
+  "doc_id": "KiCad 10 の 2N3906",
+  "checked": "2026-12-22",
+  "method": "KiCad の記号だけが根拠",
+  "confidence": 70
+ },
+ "pins": {
+  "1": {
+   "name": "E",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "B",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "C",
+   "dir": "passive"
+  }
+ }
+}

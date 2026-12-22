@@ -1,0 +1,32 @@
+{
+ "part": "OKR-T10",
+ "package_pins": 5,
+ "source": {
+  "doc_id": "Murata OKR-T/10-W12 series, MDC_OKR-T/10-W12 A02",
+  "checked": "2026-12-22",
+  "method": "頁の図は未目視",
+  "confidence": 80
+ },
+ "pins": {
+  "1": {
+   "name": "ON/OFF",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "+VIN",
+   "dir": "power"
+  },
+  "3": {
+   "name": "GND",
+   "dir": "ground"
+  },
+  "4": {
+   "name": "+VOUT",
+   "dir": "passive"
+  },
+  "5": {
+   "name": "TRIM",
+   "dir": "passive"
+  }
+ }
+}

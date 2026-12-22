@@ -1,0 +1,20 @@
+{
+ "part": "FUSE",
+ "package_pins": 2,
+ "source": {
+  "doc_id": "5×20 mm の管ヒューズ",
+  "checked": "2026-12-22",
+  "method": "極性なし",
+  "confidence": 95
+ },
+ "pins": {
+  "1": {
+   "name": "1",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "2",
+   "dir": "passive"
+  }
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "part": "TL431-LP",
+ "package_pins": 3,
+ "source": {
+  "doc_id": "TI SLVS543S",
+  "checked": "2026-12-22",
+  "method": "端子の順は KiCad 10 の TL431LP の記号だけが根拠。資料の図で確かめるまで使わない",
+  "confidence": 70
+ },
+ "pins": {
+  "1": {
+   "name": "REF",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "A",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "K",
+   "dir": "passive"
+  }
+ }
+}

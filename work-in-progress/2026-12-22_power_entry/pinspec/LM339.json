@@ -1,0 +1,68 @@
+{
+ "part": "LM339",
+ "package_pins": 14,
+ "source": {
+  "doc_id": "TI SLCS006Z",
+  "checked": "2026-12-22",
+  "method": "資料の文字と KiCad 10 の記号が一致。頁の図は未目視",
+  "confidence": 90
+ },
+ "pins": {
+  "1": {
+   "name": "1OUT",
+   "dir": "open_collector"
+  },
+  "2": {
+   "name": "2OUT",
+   "dir": "open_collector"
+  },
+  "3": {
+   "name": "VCC",
+   "dir": "power"
+  },
+  "4": {
+   "name": "2IN-",
+   "dir": "input"
+  },
+  "5": {
+   "name": "2IN+",
+   "dir": "input"
+  },
+  "6": {
+   "name": "1IN-",
+   "dir": "input"
+  },
+  "7": {
+   "name": "1IN+",
+   "dir": "input"
+  },
+  "8": {
+   "name": "3IN-",
+   "dir": "input"
+  },
+  "9": {
+   "name": "3IN+",
+   "dir": "input"
+  },
+  "10": {
+   "name": "4IN-",
+   "dir": "input"
+  },
+  "11": {
+   "name": "4IN+",
+   "dir": "input"
+  },
+  "12": {
+   "name": "GND",
+   "dir": "ground"
+  },
+  "13": {
+   "name": "4OUT",
+   "dir": "open_collector"
+  },
+  "14": {
+   "name": "3OUT",
+   "dir": "open_collector"
+  }
+ }
+}
