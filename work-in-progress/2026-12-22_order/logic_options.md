@@ -27,6 +27,6 @@
 
 ## 調達と検査
 
-- TTL 受けは HCT・AHCT・ACT を先に照合。CMOS レベルを保証できる場合は HC・AC も比較する。入手性は DIP の完全型番・メーカーごとの現廃と小口販売で判定する。[Mouser の ACT74](https://www.mouser.jp/en/ProductDetail/Texas-Instruments/SN74ACT74N?qs=6aLkNDRfRUbI6DFYpMiI4Q%3D%3D)・[DigiKey の ACT244](https://www.digikey.jp/ja/products/detail/texas-instruments/CD74ACT244E/375618) は掲載例。数量・納期の確約なし。
+- TTL 受けは HCT・AHCT・ACT を先に照合。CMOS レベルを保証できる場合は HC・AC も比較する。入手性は DIP の完全型番・メーカーごとの現廃と小口販売で判定する。
 - `test_logic_options.py` 3 件、表示試験 3 件、sim/tests 182 件が成功。Wolfram Language で制御 1,024 組と入出力 256 組が一致。G1 固定で 2 件検出。157 選択の 16 組と負荷、時間差の式も照合。
 - KiCad 10.0.9 の一時コピーで io / bsel / pmem / clk / nixie_scan / hex_mux の順に XML 295 / 121 / 493 / 224 / 447 / 617 端子で差分 0。ERC エラー 0。外部ライブラリ card 未登録の警告は各 41 / 17 / 76 / 46 / 51 / 96 件。WSL の代替フォントで外観は未判定。前段 8 図（元案と比較図を含む、重複加算不可）も 3,032 端子差分 0、同警告 517 件。基板変更なし、DRC 未実施。
