@@ -1,5 +1,12 @@
+const guarded=process.argv.includes("guarded")
 // Independent time limit on the actual active-low output. No TICK or WATCH edge needed.
 export function seriesHarness(code) {
+  if (guarded) {
+    // Extend the external fault memory from PREARM. No change to the pre-arm test.
+    code=code.replace("seen.READY===0)", "seen.READY===0 || seen.STOP===0)")
+      .replace("i>8&&v[n]===0","i>=8&&v[n]===0")
+      .replace("if (n==='STOP' && s.cut<2) return false","if (n==='STOP') return r[at].WE_n===0 || falls(r,at)>0")
+  }
   return code
     .replace("  for (const p of fault.split?",`  if (chips.some(p=>p.ref==='G2')) put('NAND',[fault.openA?'GND':fault.shortA?'VCC':'PULSE',fault.openB?'GND':fault.shortB?'VCC':'OPEN'],'WE_n')
   for (const p of fault.split?`)
@@ -33,6 +40,7 @@ import {pathToFileURL} from "node:url"
 export async function compareSelect({chips,paired,boot,script,run,falls,longest,PROBES,INPUTS,SCENES,wrong},variant) {
   const pair=variant==="pair"
   const series=variant==="series", tick=series||variant==="tick_live"
+  assert(!guarded || series)
   const init=pair||series, prepare=s=>init?boot(s):s
   assert(tick||["pair","claude","feedback","fire"].includes(variant))
   if (pair) chips.splice(0,chips.length,...paired)
@@ -57,6 +65,15 @@ export async function compareSelect({chips,paired,boot,script,run,falls,longest,
         Object.assign(chips.find(p=>p.ref==="Y1").pins,{11:"OPEN_CLK",12:"INIT_n"})
         add("G1","74x11","STOP INIT_n LOG SAFE2 FIX KEEP2 GND SAFE_B SAFE2 TRIP2_n ON_TIME SAFE2 PWR VCC")
         add("G2","74x132","FIRE PASS2 nFB nFB VCC FB GND TRIP2_n HOT2 VCC SENSE WE_n VCC VCC")
+        if (guarded) {
+          const wire=(ref,pins)=>Object.assign(chips.find(p=>p.ref===ref).pins,pins)
+          wire("G3",{3:"PWE_n",4:"WE_n",5:"PWR",6:"RDW",9:"PWE_n",10:"PWR",11:"VCC",8:"RDC"})
+          wire("Y2",{4:"RDW",5:"VCC"})
+          wire("X2",{9:"WE_n",10:"SEL_n",8:"WS_n"})
+          add("Z1","74x74","VCC WS_n TICK INIT_n CAUGHT_n NC GND NC SEEN CAUGHT_n GND GND INIT_n VCC")
+          add("R1","74x74","RDC SEL_n TICK VCC BAD1 NC GND BADR_n NC VCC TICK BAD1 RDC VCC")
+          PROBES.push("SEEN","BADR_n","RDW","RDC")
+        }
       }
     } else {
       add("Y1","74x74","RESP WE_n TRACK VCC OPEN NC1 GND DONE_n NC2 VCC WE_n VCC INIT_n VCC")
@@ -94,6 +111,10 @@ export async function compareSelect({chips,paired,boot,script,run,falls,longest,
   console.log("D141",variant,active,"active in",SCENES.離脱.length)
   assert.equal(active,6)
   if (process.argv[5]==="link") return
+  if (series && process.argv[5]==="stack") {
+    const {checkStack}=await import("./stack_check.mjs")
+    return checkStack({guarded,normal,write,simulate:t=>valid(run(prepare(t),{fault:{}})),script,falls})
+  }
   const checks={healthy:observed(normal)}
   const rejected=(key,r)=>{ if (tick) checks[key]=observed(r) }
   if (tick) {
@@ -217,7 +238,7 @@ export async function compareSelect({chips,paired,boot,script,run,falls,longest,
     checkJournal(checks)
   }
   assert.equal(runs,79*fixed.pins)
-  assert.deepEqual([fixed.pins,fixed.packages,fixed.rc],series?[368,40,3]:tick?[294,32,3]:pair?[348,36,3]:[variant==="claude"?290:292,32,3])
+  assert.deepEqual([fixed.pins,fixed.packages,fixed.rc],guarded?[416,44,3]:series?[368,40,3]:tick?[294,32,3]:pair?[348,36,3]:[variant==="claude"?290:292,32,3])
   assert.deepEqual(fixed.bad,variant==="claude"?["U7.11=H"]:[])
   assert.equal(hits.outside.size,0)
   assert.equal(hits.x.size,0)
