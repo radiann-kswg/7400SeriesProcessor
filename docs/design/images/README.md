@@ -13,6 +13,8 @@
 | `arch_phase.png` | クロック位相と位相表示 LED、74x89 の書き込みタイミング、CK4 の作り方（clk カードの発振・分周・手動と自動の選択）、停止中の位相保持（PH-HOLD） | `SYSTEM.md` 5 章 |
 | `arch_boards.png` | 基板の構成（本体・ローダ基板・io 基板と接続口） | `SYSTEM.md` 7.1 節 |
 | `main_split.png` | 比較中の案。左右 2 枚の母板のカード配置と外形、60 極のブリッジ基板、案内棒に通して水平に降ろす手順 | `docs/REQUIREMENTS.md` の D87・D88・D91〜D93、`hw/cards/main/DESIGN.md` |
+| `main_key.png` | 採用前の案。違うカード・逆向き・列ずれを、ピンが届く前に止める囲い（母板の輪とカードの筒）の平面、降ろす途中の断面、11 種類の突起の位置 | `docs/REQUIREMENTS.md` の D88・D102 |
+| `main_stand.png` | 仮の配置案。幅 600 × 奥行 450 mm に、母板 2 枚・ローダ・操作部・保護基板・表示を並べた形とケーブルの長さ | `docs/REQUIREMENTS.md` の D96・D98・D101・D103 |
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
 | `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC・PH-HOLD） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
@@ -138,6 +140,8 @@
 
 `main_split.png` は 2026-12-22 に、`docs/REQUIREMENTS.md` の D87・D88・D91〜D93 と `hw/cards/main/DESIGN.md`（基準 `94b709c`）、母板の試作 T2 の外形から描いた。札は「比較中の案」。母板の採否、配線、部品は決まっていない。同時に `arch_boards.png` の副題へ「母板 2 枚の案も比較中。」を足した（配置と高さは変えていない）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「基板の構成と io・ローダ」に MainSplit を置いた（版 1797896073-be01）。
 
+`main_key.png`・`main_stand.png` は 2026-12-22 に、囲いと台の検討図（基準 `612f15c`、突起の割当は同日 09:07 の計算）から描いた。札は「採用前の案」「仮の配置案」。囲いの傾きに対する限界は計算し直しているので、数字を載せていない。保護基板・ローダ・操作部・16 進表示・ニキシー表示・電池の大きさは仮。キャンバス「7400sCCP8 アーキテクチャ図」の頁「基板の構成と io・ローダ」に MainKey・MainStand を置いた（版 1797898272-32d0）。
+
 ## 図の約束（2026-12-11 から）
 
 - 緑の地が基板、白い字と線がシルク、黒い箱が IC、四隅の金の輪が取付穴。線の色は、金がデータ、水色が制御。LED は実物の色で描く。
@@ -148,4 +152,4 @@
 - 書き出しは、アートボードの `<x-dc>` の中身を HTML にして、ヘッドレス Chrome で 2 倍の解像度で撮る（2026-12-06 までは等倍で、Web フォントを読み込ませずに撮っていた）。
 - 基板の見た目への変換は、7400SeriesCollection の `scripts/pcb_style.py`（`collection/scripts/pcb_style.py`）と同じ対応表で行った。キャンバスのアートボードも同じ見た目にしてある。
 
-`manual_parts.png`・`manual_step.png`・`manual_word.png`・`manual_loop.png` は 2026-12-22 に、使用マニュアル（`docs/handouts/7400sCCP8_manual/`、基準 `e1aa1a0`）のために描いた。プログラムの値は `sim/asm.py`・`sim/run.py`、STEP の順は `sim/clock.py` で確かめた。準備の合図（READY・INIT ERR）と再試行・照合・解除のキーは、置き場所が決まっていない。キャンバス「7400sCCP8 アーキテクチャ図」の頁「使用マニュアル」に ManualParts・ManualStep・ManualWord・ManualLoop を置いた（版 1797896073-be01）。
+`manual_parts.png`・`manual_step.png`・`manual_word.png`・`manual_loop.png` は 2026-12-22 に、使用マニュアル（`docs/handouts/7400sCCP8_manual/`、基準 `e1aa1a0`）のために描いた。プログラムの値は `sim/asm.py`・`sim/run.py`、STEP の順は `sim/clock.py` で確かめた。準備の合図（READY・INIT ERR）と再試行は本体、照合のキーはローダに置く（D75・D78・D79・D105）。解除の場所と細かな並びは決まっていない。`manual_parts.png` は同日にこの区別を入れて描き直した（版 1797898272-32d0）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「使用マニュアル」に ManualParts・ManualStep・ManualWord・ManualLoop を置いた（版 1797896073-be01）。
