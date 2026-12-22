@@ -77,7 +77,7 @@
 
 `arch_datapath.png`・`arch_control.png`・`arch_boards.png` は 2026-12-04 に、RAM の上位を 74x189 にした変更（`hw/system.json` 0.4-draft）に合わせて書き出し直した。
 
-`arch_nixie.png` は 2026-11-25 に `docs/ARCHITECTURE.md` 5 章の概念図（Mermaid）と D17〜D19・D26・D35 から作図し、書き出した（キャンバスの Nixie）。設計資料 PDF では、この Mermaid の図をこの図に差し替えて載せる。 2026-12-22 に、第 1 弾の製作対象になったこと（D95）、陰極ドライバの SN74141N を独立カードのソケットに載せること（D117・D26）、7 桁から試すこと（D114）、表示制御（D113）を反映して描き直した。
+`arch_nixie.png` は 2026-11-25 に `docs/ARCHITECTURE.md` 5 章の概念図（Mermaid）と D17〜D19・D26・D35 から作図し、書き出した（キャンバスの Nixie）。設計資料 PDF では、この Mermaid の図をこの図に差し替えて載せる。 2026-12-22 に、第 1 弾の製作対象になったこと（D95）、陰極ドライバの SN74141N を独立カードのソケットに載せること（D117・D26）、7 桁から試すこと（D114）、表示制御（D113）を反映して描き直した。同日、絶縁の境界の案（D123）と高圧の通電の保留（D124）に合わせて注記を直した。
 
 `arch_loader.png`・`arch_io.png` は 2026-11-25 に `hw/system.json`（v0.3）の信号から作図し、書き出した（キャンバスの Loader・Io）。生成物の全体図（`../generated/fig_loader.svg`・`fig_io.svg`）と同じ内容を、配置を人が決めて描き直したもの。
 
