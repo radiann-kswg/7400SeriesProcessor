@@ -50,10 +50,10 @@
 | `loader_led_read.png` | 手動ローダ入門の 1 章。pmem の番地 LED 8 個（D8〜D1）と命令語 LED 16 個（D24〜D9）を 4 個ずつ区切り、8・4・2・1 を足して FF と A55A を読む。D9 も点けば A55B になる例 | `docs/handouts/7400sCCP8_loader/led.md`、`hw/cards/pmem/DESIGN.md` 3 章 |
 | `loader_write_steps.png` | 手動ローダ入門の 2 章。FF 番地に A55A を書いて読み戻す 7 つの手順（STOP・READ → F F AS → A55A → WRITE → WI → READ → RD）と、各手順でのローダの入力 LD・本体の番地・本体の命令語の表示 | `docs/handouts/7400sCCP8_loader/use.md`、`docs/design/LOADER.md` 3・4 章 |
 | `loader_bus_owner.png` | 手動ローダ入門の 3 章。1 回の書込みで LOE_n・OE_n・LBUF_n・PWE_n・WE_n の H と L が 8 つの区間でどう変わり、データ線 PD の送り手が SRAM → なし → ローダ → なし → SRAM と替わるか | `docs/handouts/7400sCCP8_loader/bus.md`、`hw/cards/pmem/DESIGN.md` 3.2・6.2 節 |
-| `manual_parts.png` | 使用マニュアルの表紙と 2 章。さわる所（ローダ・操作部・io 基板）11 か所と見る所 12 か所の名前とはたらき。並びは略図 | `docs/design/SYSTEM.md` 5.2・7.3 節、`docs/design/LOADER.md` 3 章、`hw/cards/io/DESIGN.md` |
-| `manual_step.png` | 使用マニュアルの 6 章。STEP を 5 回押すあいだの RUN・位相・番地・命令語・A の変化。A に 42 が入るのは 5 回目 | `docs/design/SYSTEM.md` 5 章、`hw/cards/clk/DESIGN.md` 3.2 節 |
-| `manual_word.png` | 使用マニュアルの 7 章。命令 4 桁（0A42・2905・3900・F201）を左から順に読む | `docs/ARCHITECTURE.md` 3 章、`sim/isa.py` |
-| `manual_loop.png` | 使用マニュアルの 8 章。3・2・1・0 と数える 6 語のプログラムと、8 番の LED・Z の変化 | `sim/run.py` の実行結果 |
+| `manual_parts.png` | 操作マニュアルの表紙と 2 章。さわる所（ローダ・操作部・io 基板）11 か所と見る所 12 か所の名前とはたらき。並びは略図 | `docs/design/SYSTEM.md` 5.2・7.3 節、`docs/design/LOADER.md` 3 章、`hw/cards/io/DESIGN.md` |
+| `manual_step.png` | 操作マニュアルの 6 章。STEP を 5 回押すあいだの RUN・位相・番地・命令語・A の変化。A に 42 が入るのは 5 回目 | `docs/design/SYSTEM.md` 5 章、`hw/cards/clk/DESIGN.md` 3.2 節 |
+| `manual_word.png` | 操作マニュアルの 7 章。命令 4 桁（0A42・2905・3900・F201）を左から順に読む | `docs/ARCHITECTURE.md` 3 章、`sim/isa.py` |
+| `manual_loop.png` | 操作マニュアルの 8 章。3・2・1・0 と数える 6 語のプログラムと、8 番の LED・Z の変化 | `sim/run.py` の実行結果 |
 | `panel_ok_review.png` | 審査案（未採用）。PANEL_OK を 30 本目の線にする場合の境界（pmem J1.75、本体 J10.75 と J12.61 を同一ネット、loader_port J1.61、J12 は 30 信号）、仮記号 T・S・G・F と 74x174 による許可の経路、許可を失ってから書込み要求が止まるまでの時間（292・489・85・106 ns の試算）、断線直後の書込みの危険、確かめたことと採用前の条件 | `docs/design/PANEL_OK.md` |
 | `rev_a_dr.png` | 版 A の図面照合（所有者の目視 DR の下準備）。94 項目（整合 80・不一致 0・実測と現物待ち 13・図だけでは未確認 1）のカードごとの内訳、所有者の確認順 ①〜④、生成器と ERC の結果 | `work-in-progress/2026-12-20_rev_a_dr.md`、`docs/design/J1.md` |
 | `wiring_guide.png` | 別冊の配線図集（版 A、全 15 図）の読み方。DIP の上面の並び・● は接続・点のない交差は通過・× は未接続・同じ名前はつながる、`U1.15` の読み方、最初の 1 本（01 pc の `CARRY` と分かれる `CK_I`）、カードをまたぐ `ACK`（ctrl → 本体 → acc）と`OSTB8_n`（io → reg8_574。受け側の名前は `CLK`）、15 図の並びとまずたどる信号 | `hw/wiring/README.md`、各カードの `WIRING.md` |
@@ -152,4 +152,4 @@
 - 書き出しは、アートボードの `<x-dc>` の中身を HTML にして、ヘッドレス Chrome で 2 倍の解像度で撮る（2026-12-06 までは等倍で、Web フォントを読み込ませずに撮っていた）。
 - 基板の見た目への変換は、7400SeriesCollection の `scripts/pcb_style.py`（`collection/scripts/pcb_style.py`）と同じ対応表で行った。キャンバスのアートボードも同じ見た目にしてある。
 
-`manual_parts.png`・`manual_step.png`・`manual_word.png`・`manual_loop.png` は 2026-12-22 に、使用マニュアル（`docs/handouts/7400sCCP8_manual/`、基準 `e1aa1a0`）のために描いた。プログラムの値は `sim/asm.py`・`sim/run.py`、STEP の順は `sim/clock.py` で確かめた。準備の合図（READY・INIT ERR）と再試行は本体、照合のキーはローダに置く（D75・D78・D79・D105）。解除の場所と細かな並びは決まっていない。`manual_parts.png` は同日にこの区別を入れて描き直した（版 1797898272-32d0）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「使用マニュアル」に ManualParts・ManualStep・ManualWord・ManualLoop を置いた（版 1797896073-be01）。
+`manual_parts.png`・`manual_step.png`・`manual_word.png`・`manual_loop.png` は 2026-12-22 に、操作マニュアル（`docs/handouts/7400sCCP8_manual/`、基準 `e1aa1a0`）のために描いた。プログラムの値は `sim/asm.py`・`sim/run.py`、STEP の順は `sim/clock.py` で確かめた。準備の合図（READY・INIT ERR）と再試行は本体、照合のキーはローダに置く（D75・D78・D79・D105）。解除の場所と細かな並びは決まっていない。`manual_parts.png` は同日にこの区別を入れて描き直した（版 1797898272-32d0）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「操作マニュアル」に ManualParts・ManualStep・ManualWord・ManualLoop を置いた（版 1797896073-be01）。
