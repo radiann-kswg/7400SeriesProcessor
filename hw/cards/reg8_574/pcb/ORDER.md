@@ -1,11 +1,11 @@
-# reg8_574 カード（OUT 8 の値を覚える）の PCB 発注チェックリスト（P1）
+# reg8_574 カード（OUT 8 の値を覚える）の PCB 発注チェックリスト（P2）
 
 [`collection/pcb-demo/ORDER_CHECKLIST.md`](../../../../collection/pcb-demo/ORDER_CHECKLIST.md) から、裸基板（PCB だけ）の発注に当てはまる項目を写した。部品実装（PCBA）の項目は適用外（D38: 挿入部品・IC 全数ソケット・全数手はんだ）。**発注前の A〜E がすべて確認済みになるまで発注しない。** 発注・支払い・JLCPCB へのログインは所有者だけが行う。
 
 - 対象: 7400sCCP8 の reg8_574 カード 1 枚。[io 基板](../../io/pcb/ORDER.md)の J3 に重ねて挿す。状態 reviewed（2026-12-21、[OUT 8 用レジスタの回路承認](../../../../work-in-progress/2026-12-21_reg8_c1.md)）
 - 基板: [`reg8_574.kicad_pcb`](reg8_574.kicad_pcb)（KiCad 10.0.9）、設計規則 [`reg8_574.kicad_dru`](reg8_574.kicad_dru)。作り方と道具は [基板の作業ログ](../../../../work-in-progress/2026-12-21_pcb_p0_claude.md)
-- 版: P1（2026-12-21）。最初の作業版。初回の発注に使う版は、下の未確認の項目を解決してから `v1.00` として出し直す（[D86](../../../../docs/REQUIREMENTS.md)）。作業版の ZIP は発注に使わない
-- 製造データ: Git に入れない。`hw/.temp/fab/7400sCCP8_reg8_574_P1_2026-12-21_gerber.zip`（Gerber 7 層、Excellon のドリル PTH・NPTH）
+- 版: P2（2026-12-22）。P1 から変えたのは U1 の型番の表記（印字と Value 欄を SN74ABT574A から注文型番の SN74ABT574AN へ）と版の行だけ。同じ部品で、[`card.json`](../card.json) の `device` にそろえた（D84）。銅・穴・外形・レジストの製造データは P1 と同じ。P1 は印字が回路図と食い違うので使わない。初回の発注に使う版は、下の未確認の項目を解決してから `v1.00` として出し直す（[D86](../../../../docs/REQUIREMENTS.md)）。作業版の ZIP は発注に使わない
+- 製造データ: Git に入れない。`hw/.temp/fab/7400sCCP8_reg8_574_P2_2026-12-22_gerber.zip`（Gerber 7 層、Excellon のドリル PTH・NPTH。SHA-256 `fb4333b9773b5427489ba345cb6f648b7331bad12f575508ebd18d335af933ae`）
 - 仕様: 2 層 FR-4、板厚 1.6 mm、外形 52 × 32 mm、最小線幅 0.30 mm、ビアなし、銅箔と基板端の間 0.5 mm 以上、両面 GND 面
 - 発注日:
 - 発注枚数:
@@ -16,10 +16,10 @@
 
 - [x] status が reviewed。基板化は reviewed のカードだけ（AGENTS.md）
 - [x] 回路図の部品と端子ごとのネットを基板のパッドと照合して差分 0（3 部品・42 端子）。回路図の Footprint 欄が空なので、KiCad の parity の代わりに `parity.py` で照合した
-- [x] IC は DIP ソケットの外形（U1 SN74ABT574A、DIP-20 300 mil）。切り欠きと 1 番の角パッドを 3D 表示で確かめた。挿入形の注文型番は SN74ABT574AN（[設計書 2 章](../DESIGN.md)）
+- [x] IC は DIP ソケットの外形（U1 SN74ABT574AN、DIP-20 300 mil）。切り欠きと 1 番の角パッドを 3D 表示で確かめた。印字も挿入形の注文型番（[設計書 2 章](../DESIGN.md)）
 - [x] C1（0.1 µF）は U1 の 20 番（VCC）のすぐ左に置いた。C1 から U1 の 10 番（GND）へは両面の GND 面で帰る
 - [x] 書体の使い分けは 2026-12-21 の所有者決定どおり（[D83・D84](../../../../docs/REQUIREMENTS.md)）。でんきチップ（x8y12pxDenkiChip v1.100）はカード名「7400sCCP8 REG8_574」と IC の型番だけで 1 px = 0.20 mm。版の行は DotGothic16（v1.101）の 1 px = 0.15 mm。部品番号と 1 番印は KiCad 標準の 1.0 mm 以上
-- [x] 版の行は「J1 rev A/PCB P1」。カードの幅が狭く、上の穴の間に日付が入らないので、日付（2026-12-21）はこの ORDER.md に残す
+- [x] 版の行は「J1 rev A/PCB P2」。カードの幅が狭く、上の穴の間に日付が入らないので、日付（2026-12-22）はこの ORDER.md に残す
 - [x] J1 の 1 番印は J1 の 1 番の左に、表と裏の両方へ置いた。部品番号「J1」は 1 番印と重ならないように J1 の右端の外へ移した
 - [x] メーカーロゴ（LustrousTechnica Instrument）を U1 の右の空きに高さ 7.75 mm・幅約 7.0 mm で印刷した。ほかのカードの高さ 10.0 mm が入らないので、入る最大の大きさにした。[採用された輪郭](../../main/silk/LustrousTechnica-Instrument.svg)を縮めただけで、形は変えていない。場所は基板の左上から (42.8, 9.0) mm
 - [ ] ロゴは原寸（高さ 20.25 mm）の約 4 割なので、細い隙間はつぶれる見込み。刷り上がりを現物で確かめた
@@ -30,7 +30,7 @@
 
 ## B. 検証
 
-- [x] ERC 0（[回路承認の記録](../../../../work-in-progress/2026-12-21_reg8_c1.md)）
+- [x] ERC 0（[回路承認の記録](../../../../work-in-progress/2026-12-21_reg8_c1.md)。型番の表記を直した回路図でも 0）
 - [x] 回路図と基板の端子照合 0 件（A の 2 項目め）
 - [x] DRC 0・未配線 0（`kicad-cli pcb drc --severity-all`、`reg8_574.kicad_dru` を適用）
 - [x] KiCad 標準の文字は高さ 1.0 mm・線 0.15 mm 以上。でんきチップと DotGothic16 は 1 px ごとの塗りつぶし図形で入れてあり、DRC の文字の検査は効かない。線と隙間のつぶれは Gerber ビューアと現物で見る（D の 2 項目め）
