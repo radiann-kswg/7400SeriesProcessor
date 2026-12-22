@@ -37,6 +37,27 @@ class ReviewChanges(unittest.TestCase):
         self.assertEqual(self.rows["nixie_iso.U16"][1], "TSR 0.5-2450")
         self.assertIn("電流", self.rows["nixie_scan.U11"][-1])
 
+    def test_stop_while_jumping_and_in_skew(self):
+        from sim.netlist import Card
+        from sim.tests.test_cards import bits, byte
+        q55, q65 = review_changes.turnaround, review_changes.check_latch
+        for build, errors in [(q55.build, 255), (q65.build, 0)]:
+            u3 = q55.devices(build("pmem"))["U3"]["pins"]
+            latched = u3["11"] == "IR_OPEN"
+            pairs = [(2+i, 19-i) for i in range(8)] if latched else q65.A_Y
+            pc, wrong = Card("pc"), 0
+            for lo in range(256):  # JP A5 実行中、RUN↓ により PD 下位が先に変わる
+                def edge(clk, data):
+                    pins = {u3[str(y)]: data[u3[str(d)]] for d, y in pairs}
+                    return byte(pc.eval(dict(pins, PCK=clk, PC_EN=1, PC_LD_n=0, RST_n=1)), "PC")
+                old = bits("PD", 0xA5, 8)
+                edge(0, old)
+                wrong += edge(1, old if latched else bits("PD", lo, 8)) != 0xA5
+            self.assertEqual(wrong, errors)
+        for name, limit in (("ACK", 32), ("RSEL", 94)):
+            self.assertGreater(q55.margins(skew=limit)[name], 0)
+            self.assertLess(q55.margins(skew=limit+1)[name], 0)
+
     def test_unwired_isolation_trial(self):
         for ref in ("nixie_scan.U11", "nixie_iso.U20", "nixie_iso.U21"):
             self.assertEqual(self.rows[ref][2:4], ("回路・基板変更", "未作図"))
