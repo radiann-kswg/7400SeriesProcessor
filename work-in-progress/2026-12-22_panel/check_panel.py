@@ -35,6 +35,13 @@ class Net:
             if g(1) == 0: q[:] = [0]*4
             elif c and not s.clk.get(r, c): q[:] = [g(4), g(5), g(12), g(13)]
             s.clk[r] = c; o = dict(zip((2,7,10,15), q)) | dict(zip((3,6,11,14), [1-x for x in q]))
+        elif t == '74x74':
+            assert g(1) and g(10) and g(13) and not (g(11) or g(12))
+            c = g(3)
+            if not g(4): s.st[r] = 1
+            elif c and not s.clk.get(r, c): s.st[r] = g(2)
+            s.clk[r] = c
+            o = {5: s.st.get(r, 1)}
         elif t == '74x157':
             o = {y: 0 if g(15) else g(b if g(1) else a) for a, b, y in ((2,3,4),(5,6,7),(11,10,9),(14,13,12))}
         elif t in ('74x151','74x251'):
@@ -98,7 +105,13 @@ def bits(name, v, n): return {f'{name}{i}': v >> i & 1 for i in range(n)}
 def nixie():
     N = Net('nixie_scan'); idle = dict(OSTB_n=1, OSC=1, POR_RC=0, **{f'IR{i}': 0 for i in (8,9,10,11)}, **bits('A',0,8))
     N.run(**idle)
-    def tick(): N.run(OSC=0); N.run(OSC=1)
+    def tick():
+        # 7 → 0 では 393 の下位ビットが先に変わる。両側の半周期に桁を出さない。
+        wrap = all(N.v[x] for x in ('T0', 'T1', 'T2'))
+        if wrap: assert N.v['BLANK'] and not dig()
+        N.run(OSC=0)
+        if wrap: assert N.v['BLANK'] and not dig()
+        N.run(OSC=1)
     def dig(): return [i for i in range(8) if N.v[f'DIG{i}'] == 1]
     for _ in range(64): tick(); assert not dig()
     N.run(POR_RC=1)
