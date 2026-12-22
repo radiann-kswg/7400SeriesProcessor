@@ -2,7 +2,7 @@ import itertools, random, subprocess, sys, json, math
 from shell_geom import *
 def feed(code, names=None):
     names = names or list(N)
-    s = " ".join(map(str, (LEAD, *SI, *SO, *RI, *RO, RIB_W, SLOT_W, H1X, H2X))) + f"\n{len(names)}\n"
+    s = " ".join(map(str, (LEAD, END, *SI[1:], *SO, *RI, *RO, RIB_W, SLOT_W, H1X, H2X))) + f"\n{len(names)}\n"
     for c in names:
         r = ribs(c, code) if code else []
         s += f"{c} {N[c]} {len(r)} {NOTCH.get(c, (99, 99))[0]} {NOTCH.get(c, (99, 99))[1]} " + " ".join(f"{x:.2f} {1 if f=='F' else -1}" for x, f in r) + "\n"

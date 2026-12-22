@@ -9,6 +9,7 @@ RING_H = 8.5          # 輪の高さ（母板の上面から）
 GAP, WALL = 0.5, 1.2
 SOCK = (1.27, 1.27, -3.81)          # 端からの張出し, 手前 y, 奥 y
 RIB_W, SLOT_W = 1.6, 2.6
+END = 1.97                          # 筒の両端の内側（端の端子から）。ソケットの樹脂は端の端子から最大 1.67 出る。screwed.py と tilt.c で使う
 M = 4                               # 端から何列に突起を置くか（片側）
 SI = (SOCK[0]+GAP, SOCK[1]+GAP, SOCK[2]-GAP)            # 筒の内側
 SO = (SI[0]+WALL, SI[1]+WALL, SI[2]-WALL)               # 筒の外側

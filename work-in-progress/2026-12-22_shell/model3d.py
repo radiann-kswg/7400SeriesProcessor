@@ -5,12 +5,12 @@ import sys
 import solid, screwed
 from screwed import *
 from step2solid import solids
-K = dict(SI=SI, SO=SO, RI=RI, RO=RO, RIB_W=RIB_W, SLOT_W=SLOT_W, WIN=WIN, PIT_R=PIT_R, RING_H=RING_H, SKIRT=SKIRT)
+K = dict(SI=SI, SO=SO, RI=RI, RO=RO, RIB_W=RIB_W, SLOT_W=SLOT_W, WIN=WIN, END=END, PIT_R=PIT_R, RING_H=RING_H, SKIRT=SKIRT)
 def size(e=0, dring=0, dskirt=0):
     """印刷の太り e（面ごと、負は痩せ）と、輪・筒の高さの誤差を入れる。"""
     v = dict(SI=tuple(a - s*e for a, s in zip(K["SI"], (1, 1, -1))), SO=tuple(a + s*e for a, s in zip(K["SO"], (1, 1, -1))),
              RI=tuple(a - s*e for a, s in zip(K["RI"], (1, 1, -1))), RO=tuple(a + s*e for a, s in zip(K["RO"], (1, -1))),
-             RIB_W=K["RIB_W"] + 2*e, SLOT_W=K["SLOT_W"] - 2*e, WIN=K["WIN"] - e, PIT_R=K["PIT_R"] - e, RING_H=K["RING_H"] + dring, SKIRT=K["SKIRT"] + dskirt)
+             RIB_W=K["RIB_W"] + 2*e, SLOT_W=K["SLOT_W"] - 2*e, WIN=tuple(w - e for w in K["WIN"]), END=K["END"] - e, PIT_R=K["PIT_R"] - e, RING_H=K["RING_H"] + dring, SKIRT=K["SKIRT"] + dskirt)
     for m in (solid, screwed): vars(m).update({k: x for k, x in v.items()})
 def flat(m): return m.mirror((0, 1, 0))
 def union(ms):

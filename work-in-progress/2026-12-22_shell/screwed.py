@@ -1,15 +1,16 @@
 """筒をカードへ、輪を母板へ、別々にねじで留める形。python3 screwed.py <リポジトリ> [check]（check は全カードの差し違えも調べる）
-筒: カードの上から M3×5 を通し、筒の座の下のナットで留める。内側の窓が J1 のヘッダの樹脂にはまって位置が決まる。
-輪: 母板の下から M3×6 を、輪の下の止まり穴へ直接ねじ込む。輪の上面には、筒のナットの入るくぼみだけがある。"""
+筒: カードの上から M3×5 を、筒の座の下のボスの止まり穴へ直接ねじ込む。位置はねじの穴で決まり、内側の窓は J1 のヘッダの樹脂を逃げる。
+輪: 母板の下から M3×6 を、輪の下の止まり穴へ直接ねじ込む。輪の上面には、筒のボスの入るくぼみだけがある。
+ボス・窓・筒の端の寸法は、Codex の比較（2026-12-22）の値。"""
 import sys
 from pathlib import Path
 import solid
 from solid import *
 from trial_plate import card, plate, T
-NUT, NUT_D = 2.4, 6.4                                   # ナットの厚さと対角
-PIT_R, PIT = 3.8, CARD_GAP - BASE - NUT - 0.2           # 輪の上のくぼみの半径と底。tilt.c の POCKET と同じ値にする
-TAP, TAP_TOP = 2.6, 6.4                                 # 輪の止まり穴の径と深さ（M3×6 の先は 4.4。M3×8 では底に当たる）
-WIN, WIN_H = 0.15, 1.8                                  # ヘッダの樹脂（幅 5.08、高さ 2.54）との隙間、窓の深さ
+BOSS, BOSS_H, BOSS_TAP = 5.4, 4.5, 3.7                  # 筒のボスの径、カードの下面からの高さ、止まり穴の深さ（M3×5 の先は 3.4）
+PIT_R, PIT = 3.8, 5.7                                   # 輪の上のくぼみの半径と底。tilt.c の POCKET と同じ値にする
+TAP, TAP_TOP = 2.6, 4.9                                 # 止まり穴の径と、輪の穴の深さ（M3×6 の先は 4.4。M3×8 では底に当たる）
+WIN, WIN_H = (0.35, 0.30), 1.8                          # ヘッダの樹脂（幅 5.08、高さ 2.54）との隙間（端、横）、窓の深さ
 def ring2(c):
     LL = L(c); m = solid_ring(c)
     for x in (H1X, LL+H2X):
@@ -17,11 +18,11 @@ def ring2(c):
         m = m - cyl(x, HY, -1, TAP_TOP, TAP) - cyl(x, HY, PIT, 20, 2*PIT_R)
     for x, s in ribs(c, code): m = m + (box(x-RIB_W/2, x+RIB_W/2, SI[1]+.2, RI[1]+.4, 0, RING_H) if s == "F" else box(x-RIB_W/2, x+RIB_W/2, RI[2]-.4, SI[2]-.2, 0, RING_H))
     return m
-def skirt2(c, nut=True):
-    """nut=True は組んだ姿（ナットつき）、False は印刷する形。"""
-    LL = L(c); m = solid_skirt(c)
-    m = m + (box(-SI[0]-.1, LL+SI[0]+.1, SI[2]-.1, SI[1]+.1, -WIN_H, 0) - box(-SOCK[0]-WIN, LL+SOCK[0]+WIN, SOCK[2]-WIN, SOCK[1]+WIN, -5, 1))
-    for x in (H1X, LL+H2X): m = m + cyl(x, HY, -BASE-NUT, -BASE, NUT_D) if nut else m - cyl(x, HY, -9, 5, M3)
+def skirt2(c):
+    LL = L(c); m = solid_skirt(c) - box(-END, LL+END, SI[2], SI[1], -20, -WIN_H)
+    m = m + (box(-SI[0]-.1, LL+SI[0]+.1, SI[2]-.1, SI[1]+.1, -WIN_H, 0) - box(-SOCK[0]-WIN[0], LL+SOCK[0]+WIN[0], SOCK[2]-WIN[1], SOCK[1]+WIN[1], -5, 1))
+    for x, s in ribs(c, code): m = m - (box(x-SLOT_W/2, x+SLOT_W/2, SI[1]-.1, SO[1]+.1, -3, -WIN_H) if s == "F" else box(x-SLOT_W/2, x+SLOT_W/2, SO[2]-.1, SI[2]+.1, -3, -WIN_H))
+    for x in (H1X, LL+H2X): m = m + cyl(x, HY, -BOSS_H, 0, BOSS) - cyl(x, HY, -BOSS_TAP, 1, TAP)
     return m
 solid_ring, solid_skirt = solid.ring, solid.skirt
 def fixed2(c): return ring2(c) + box(-SOCK[0], L(c)+SOCK[0], SOCK[2], SOCK[1], 0, SOCK_H)
@@ -67,7 +68,7 @@ if __name__ == "__main__":
         q = [down(C, 0, 0, 0, F - r + r.translate((x, y, 0))) for x in (-d, d) for y in (-d, d)]
         print(f"輪だけが四隅の向きへ ±{d} mm ずれたとき:", "どれも 11.05 mm まで降りる" if q == [None]*4 else q)
     # 筒をカードへ逆に付けられるか: 窓を合わせると穴が、穴を合わせると窓が外れる
-    b = skirt2(C, False).rotate((0, 0, 180)); h0 = head.translate((0, 0, -CARD_GAP))
+    b = skirt2(C).rotate((0, 0, 180)); h0 = head.translate((0, 0, -CARD_GAP))
     for n, dx in (("窓", L(C)), ("穴", L(C) - P)):
         q = b.translate((dx, -P, 0)); screws = cyl(H1X, HY, -3.4, 5, 3) + cyl(L(C)+H2X, HY, -3.4, 5, 3)
         print(f"筒を逆に付けて{n}を合わせたとき: ヘッダとの重なり {(q ^ h0).volume():.1f}、ねじとの重なり {(q ^ screws).volume():.1f} mm3")
@@ -84,4 +85,4 @@ if __name__ == "__main__":
                                 g = solid.stop(p, q, rot, (off if not rot else -off) + P*k, P*j); low = min(low, g or 0)
                                 if g is None or g < PIN_OUT + SOCK_H + 1: bad.append((p, q, rot, off, k, j, g))
         print("違う差し方で、入口まで 1 mm を切る組:", len(bad), bad[:5], f" 最小の残り {low - PIN_OUT - SOCK_H:.2f} mm")
-    save(r, "acc_ring2.stl"); save(skirt2(C, False), "acc_skirt2.stl", True); save(skirt2("clk", False), "clk_skirt2.stl", True)
+    save(r, "acc_ring2.stl"); save(skirt2(C), "acc_skirt2.stl", True); save(skirt2("clk"), "clk_skirt2.stl", True)
