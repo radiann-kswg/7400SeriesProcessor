@@ -1,7 +1,7 @@
-"""74x141（K155ID1 互換）: BCD → 10 進デコーダ／ニキシー管ドライバの動作モデル。"""
+"""74x141（TI SN74141N）: BCD → 10 進デコーダ／ニキシー管ドライバの動作モデル。"""
 from __future__ import annotations
 
-VERIFIED = False  # 一次資料との照合前
+VERIFIED = True  # TI The TTL Data Book Vol. 2 (1985) p.3-539。出力選択のみ。
 
 
 def ic74141(bcd: int) -> int | None:

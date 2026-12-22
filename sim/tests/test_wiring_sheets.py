@@ -59,6 +59,7 @@ class WiredSheets(unittest.TestCase):
         self.assertEqual(set(pages), {p.parent.name for p in g.CARDS.glob("*/card.json")})
         # PC の右上から 2 本目。ピン番号を押したときにこの実線の端へ寄る。
         self.assertEqual(pages["pc"]["points"]["U1.15"], (233.68, 53.34))
+        self.assertEqual({p[0] for p in pages["nixie_141"]["pins"]["K3"]}, {"U1.9", "J2.3"})
         self.assertNotIn("J12.61", pages["main"]["points"])
         self.assertIn(["reg8_574", "CLK", "J1.3"], pages["io"]["links"]["OSTB8_n"])
         self.assertIn(["ctrl", "ACK", "J1.37"], pages["main"]["links"]["ACK"])

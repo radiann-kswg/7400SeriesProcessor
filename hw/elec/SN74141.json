@@ -1,0 +1,60 @@
+{
+  "device": "SN74141N",
+  "part": "74x141",
+  "source": {
+    "url": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1985_TI_The_TTL_Data_Book_Vol_2.pdf#page=590",
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1985_TI_The_TTL_Data_Book_Vol_2.pdf",
+    "doc_id": "TI The TTL Data Book Vol. 2 (1985), SN74141",
+    "revision": "1983-12",
+    "page": "3-539–540 (PDF 590–591)",
+    "table": "N top view, function table, absolute maximum ratings, recommended operating conditions, electrical characteristics",
+    "checked": "2026-12-22",
+    "method": "両頁を目視。1981 年版 DL-S 7211801 pp.7-138–139（PDF 395–396）と相互確認。",
+    "confidence": 95
+  },
+  "vcc_V": {
+    "min": 4.75,
+    "nom": 5,
+    "max": 5.25
+  },
+  "temperature_C": [
+    0,
+    70
+  ],
+  "input": {
+    "VIH_min_V": 2.0,
+    "VIL_max_V": 0.8,
+    "abs_max_V": 5.5,
+    "IIH_at": "VCC=5.25 V, VI=2.4 V",
+    "IIL_at": "VCC=5.25 V, VI=0.4 V"
+  },
+  "inputs": [
+    {
+      "pins": [
+        "A"
+      ],
+      "IIL_mA": -1.6,
+      "IIH_uA": 40
+    },
+    {
+      "pins": [
+        "B",
+        "C",
+        "D"
+      ],
+      "IIL_mA": -3.2,
+      "IIH_uA": 80
+    }
+  ],
+  "output": {
+    "type": "open_collector",
+    "VO_on_max_V": 2.5,
+    "VO_on_at": "VCC=4.75 V, IO=7 mA",
+    "VO_off_recommended_max_V": 60,
+    "IO_off_max_uA": 50,
+    "IO_off_at": "VCC=5.25 V, VO=55 V",
+    "IO_off_abs_max_mA": 2
+  },
+  "ICC_max_mA": 25,
+  "ICC_at": "VCC=5.25 V, inputs grounded, outputs open"
+}

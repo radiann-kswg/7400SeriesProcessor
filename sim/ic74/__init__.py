@@ -5,7 +5,7 @@
 
 各モジュールの VERIFIED が、一次資料（データシート）の機能表・論理式と照合済みかを示す。
 照合の根拠は各モジュールの VERIFIED の注記と hw/pinspec/ の source を参照。
-74x141 は一次資料が未入手のため未照合（docs/REQUIREMENTS.md の R9）。
+74x141 は TI SN74141N の機能表のみ照合済み。K155ID1 との電気的な互換性は R9 で扱う。
 """
 from .ic74181 import ic74181, Out181
 from .ic74182 import ic74182, Out182

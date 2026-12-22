@@ -92,7 +92,7 @@ def mark_svg(src, segments):
 def book():
     chapters = json.loads((g.ROOT / "docs/handouts/7400sCCP8_wiring.json").read_text(encoding="utf-8"))
     pages = {}
-    for ch in chapters["chapters"]:
+    for ch in chapters["chapters"] + chapters.get("review_chapters", []):
         svg = g.ROOT / ch["schematic"]
         card = svg.stem
         data = g.load_card(card)

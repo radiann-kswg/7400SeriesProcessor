@@ -238,12 +238,12 @@
     },
     {
       "slot": "NIXIE",
-      "card": null,
+      "card": "nixie_141",
       "parts": [
         "74x141"
       ],
-      "device": "K155ID1",
-      "note": "74x141 そのものへの換装を前提にカードを設計する（D26）"
+      "device": "SN74141N",
+      "note": "D26・D117。表示側の独立カード。K155ID1 は換装候補として別途審査する。"
     },
     {
       "slot": "IOSEL",

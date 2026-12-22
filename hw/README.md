@@ -78,4 +78,4 @@ KiCad プロジェクトと `sym-lib-table` を置き、ライブラリ `card` �
 - `sim/netlist.py` は `card.json` の配線どおりに IC モデルをつないで評価する（74x181 / 74x182 / 74x284 / 74x285 / 74x157 / 74x240 / 74x244 / 74x257 / 74x521 / 74x760、透過時の 74x573、記憶を持つ 74x89 / 74x189 / 74x374 / 74x161、3 ステートの Hi-Z とプルアップに対応）。[clk の配線モデル](../sim/clock.py)は RC 整形後と原発振の値を入力し、分周と共通の縁での状態更新を扱う。`sim/tests/test_pc.py` は J1 の信号とシステム側の送受信元も照合する。
 - [ctrl の配線モデル](../sim/ctrl.py)は正本のピンからゲートの順を決め、C・Z・A VALID を同時に更新する。[試験](../sim/tests/test_ctrl.py)では接続口と位相、表示、分岐を照合する。
 - [pmem の配線モデル](../sim/pmem_card.py)は U8・9 の 2 バイトと待機確認を保持する。[試験](../sim/tests/test_pmem_card.py)で J1、電源、表示、書き込みとフェッチを照合する。U10 の WDI は開放で無効になるため、専用の属性と NC の理由を記す。
-- 74x141（K155ID1）は一次資料が未入手のため pinspec 未作成（`docs/REQUIREMENTS.md` の R9）。
+- [陰極選択](cards/nixie_141/DESIGN.md)は [TI SN74141N](pinspec/74x141.json) を使用する案。K155ID1 の換装審査は別途 R9 に残す。

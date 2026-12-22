@@ -1,0 +1,94 @@
+{
+  "part": "74x141",
+  "package_pins": 16,
+  "source": {
+    "url": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1985_TI_The_TTL_Data_Book_Vol_2.pdf#page=590",
+    "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1985_TI_The_TTL_Data_Book_Vol_2.pdf",
+    "doc_id": "TI The TTL Data Book Vol. 2 (1985), SN74141",
+    "revision": "1983-12",
+    "page": "3-539–540 (PDF 590–591)",
+    "table": "N top view, function table, absolute maximum ratings, recommended operating conditions, electrical characteristics",
+    "checked": "2026-12-22",
+    "method": "両頁を目視。1981 年版 DL-S 7211801 pp.7-138–139（PDF 395–396）と相互確認。",
+    "confidence": 95
+  },
+  "device_sources": {
+    "SN74141N": {
+      "url": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1985_TI_The_TTL_Data_Book_Vol_2.pdf#page=590",
+      "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1985_TI_The_TTL_Data_Book_Vol_2.pdf",
+      "doc_id": "TI The TTL Data Book Vol. 2 (1985), SN74141",
+      "revision": "1983-12",
+      "page": "3-539–540 (PDF 590–591)",
+      "table": "N top view, function table, absolute maximum ratings, recommended operating conditions, electrical characteristics",
+      "checked": "2026-12-22",
+      "method": "両頁を目視。1981 年版 DL-S 7211801 pp.7-138–139（PDF 395–396）と相互確認。",
+      "confidence": 95
+    }
+  },
+  "pins": {
+    "1": {
+      "name": "Y8",
+      "dir": "open_collector"
+    },
+    "2": {
+      "name": "Y9",
+      "dir": "open_collector"
+    },
+    "3": {
+      "name": "A",
+      "dir": "input"
+    },
+    "4": {
+      "name": "D",
+      "dir": "input"
+    },
+    "5": {
+      "name": "VCC",
+      "dir": "power"
+    },
+    "6": {
+      "name": "B",
+      "dir": "input"
+    },
+    "7": {
+      "name": "C",
+      "dir": "input"
+    },
+    "8": {
+      "name": "Y2",
+      "dir": "open_collector"
+    },
+    "9": {
+      "name": "Y3",
+      "dir": "open_collector"
+    },
+    "10": {
+      "name": "Y7",
+      "dir": "open_collector"
+    },
+    "11": {
+      "name": "Y6",
+      "dir": "open_collector"
+    },
+    "12": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "13": {
+      "name": "Y4",
+      "dir": "open_collector"
+    },
+    "14": {
+      "name": "Y5",
+      "dir": "open_collector"
+    },
+    "15": {
+      "name": "Y1",
+      "dir": "open_collector"
+    },
+    "16": {
+      "name": "Y0",
+      "dir": "open_collector"
+    }
+  }
+}

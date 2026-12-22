@@ -78,7 +78,7 @@ def inspect(name, folder, items):
         if kind == "J":
             if (name == "io" and ref == "J3") or (name == "main" and int(ref[1:]) <= 10):
                 val += " 受け側（嵌合品要確認）"
-            elif name not in ("io", "loader_port", "panel_port", "main"):
+            elif name not in ("io", "loader_port", "panel_port", "main", "nixie_141"):
                 val += " ピン側（裏向き）"
         items[kind, val, shape].append([name, ref])
     info["nc"] = len(nc)

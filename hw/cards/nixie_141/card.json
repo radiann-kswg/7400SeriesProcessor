@@ -1,0 +1,84 @@
+{
+  "card": "nixie_141",
+  "title": "ニキシー陰極選択（SN74141N）",
+  "roles": [
+    "NIXIE"
+  ],
+  "status": "draft",
+  "notes": [
+    "D26。表示側に置く独立したソケット基板。U1 は全桁で 1 個を共用。",
+    "J1・J2 は機能の境界。物理コネクタと高圧側の絶縁は未審査。既存の J10・管とは直結しない。",
+    "桁選択・小数点・陽極の電流制限は別回路。点灯前に DESIGN.md を確認する。"
+  ],
+  "nets": {
+    "BCD0..3": "A・B・C・D の順、A が最下位",
+    "K0..9": "管の数字別の陰極。選ばれた数字だけ電流を引き込む"
+  },
+  "connector": {
+    "ref": "J1",
+    "note": "表示側の低圧入力。J10 の 5 番は小数点で別配線。",
+    "signals": [
+      "BCD0",
+      "BCD1",
+      "BCD2",
+      "BCD3",
+      "GND",
+      "VCC"
+    ]
+  },
+  "extra_connectors": [
+    {
+      "ref": "J2",
+      "note": "表示基板内。数字 1〜9、0 の順。母板には引き出さない。",
+      "signals": [
+        "K1",
+        "K2",
+        "K3",
+        "K4",
+        "K5",
+        "K6",
+        "K7",
+        "K8",
+        "K9",
+        "K0"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x141",
+      "device": "SN74141N",
+      "datasheet": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1985_TI_The_TTL_Data_Book_Vol_2.pdf#page=590",
+      "role": "4 bit の BCD で数字陰極を 1 本選択。10〜15 は全て非選択。",
+      "pins": {
+        "1": "K8",
+        "2": "K9",
+        "3": "BCD0",
+        "4": "BCD3",
+        "5": "VCC",
+        "6": "BCD1",
+        "7": "BCD2",
+        "8": "K2",
+        "9": "K3",
+        "10": "K7",
+        "11": "K6",
+        "12": "GND",
+        "13": "K4",
+        "14": "K5",
+        "15": "K1",
+        "16": "K0"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 直近の電源バイパス",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    }
+  ]
+}
