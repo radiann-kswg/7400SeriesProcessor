@@ -20,6 +20,7 @@
 | 回路を調べる | [カード別の解説・配線表・回路図](docs/README.md#カード別の資料)・[全体図と信号辞書](docs/design/generated/README.md) |
 | 検証を再現する | [試験の選び方](sim/README.md#検証する範囲を選ぶ)・[比較モデルの Digital 試験](work-in-progress/2026-12-16_parallel.md)・[16 初版の算術条件の検算](work-in-progress/2026-12-16_ccp16_requirements.md) |
 | 使い方を読む | [7400sCCP8 使用マニュアル](docs/handouts/7400sCCP8_manual/start.md)（設計段階の下書き）。3 語のプログラムから 13 × 11 の表示まで |
+| 値と条件を引く | [7400sCCP8 仕様書](docs/handouts/7400sCCP8_spec/scope.md)（設計段階の下書き）。命令、番号、電気の条件、接続口、未決事項 |
 | 図や冊子を探す | [清書図の一覧](docs/design/images/README.md)・[設計資料 PDF の構成](docs/handouts/README.md) |
 
 ## 開発状況

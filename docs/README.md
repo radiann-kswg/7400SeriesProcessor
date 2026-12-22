@@ -48,6 +48,8 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 
 ## 8 bit 版の設計を追う
 
+命令の符号、電気の条件、端子番号などの値を引くときは、[仕様書](handouts/7400sCCP8_spec/scope.md)を開く。決まっていないことは[9 章](handouts/7400sCCP8_spec/open.md)にまとめてある。
+
 使い方から入るなら、[使用マニュアル](handouts/7400sCCP8_manual/start.md)を開く。3 語のプログラムを入れて走らせる手順から、命令の読み方、13 × 11 の表示までを、回路の知識なしで追える。
 
 [ローダの使い方と信号の流れ](handouts/7400sCCP8_loader/led.md)では、LED 4 個で 16 進数を 1 桁読む練習から始め、[FF 番地への書込みと読戻し](handouts/7400sCCP8_loader/use.md)、IC のピン、CPU の実行、断線時の復旧までを追える。
