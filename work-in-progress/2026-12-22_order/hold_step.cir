@@ -1,0 +1,43 @@
+D134 - PTN output goes open, concurrent +200 mA on J10 (V, A, s)
+* Worst component corner from ../2026-12-22_power_buck/check_hold.wl
+* Before 1 us, VCC = 5.052 V. No controller, ripple, shunt fault or prewarning.
+Vin src 0 5.052
+Vrun g 0 PWL(0 1 1u 1 1.0001u 0)
+Sfeed src vcc g 0 feed
+.model feed sw(ron=1u roff=1e10 vt=0.5 vh=0)
+R3 vcc c3x 50m
+C3 c3x 0 376u
+Rcr vcc crx 200m
+Ccr crx 0 225.6u
+Rw vcc left 55m
+Rcl left clx 200m
+Ccl clx 0 188u
+Ir vcc 0 0.91
+Il left 0 2.03
+Lj vcc jx 7u
+Rj jx j10 27.5m
+Re j10 cjx 50m
+Cj cjx 0 376u
+Vprev prev 0 0.4
+Bj j10 0 I=0.6+(V(prev)-0.6)*V(g)
+.control
+set noaskquit
+foreach inductance 7u 1p
+  alter Lj = $inductance
+  foreach cap 376u 448u 544u
+    alter Cj = $cap
+    tran 1n 23.1u 0 1n
+    echo inductance=$inductance cap=$cap
+    meas tran before find v(j10) at=0.9u
+    meas tran upstream find v(vcc) at=1.001u
+    meas tran floor10 min v(j10) from=1u to=11.5u
+    meas tran floor20 min v(j10) from=1u to=21u
+    meas tran left10 find v(left) at=11.5u
+    meas tran cross when v(j10)=5 fall=1
+    let hold_us = (cross-1e-6)*1e6
+    print hold_us
+  end
+end
+quit
+.endc
+.end
