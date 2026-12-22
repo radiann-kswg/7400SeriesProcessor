@@ -1,0 +1,5 @@
+(version 1)
+# T2 試作: GND の面と端子の熱逃げの足は 1 本でもよい（端子の列の間を信号が通るため）
+(rule "GND spokes"
+  (condition "A.NetName == 'GND'")
+  (constraint min_resolved_spokes 1))
