@@ -110,6 +110,9 @@ def collect():
         items["管", "IN-12B", "小数点あり"].append([name, socket["ref"]])
     key = ("管ソケット", "IN-12B 用一体型（PL31A-P 候補）", "12 接点・端子形状と取付寸法を確認後に選定")
     items[key] = [[name, c["ref"]] for c in sockets] + [["予備", str(i)] for i in (1, 2)]
+    # D4。全桁共用の外付け品。旧機の電源基板・絶縁電源 PS1 は含めない。
+    items["昇圧モジュール", "ニキシー用市販 DC-DC", "8 桁共用・二次側専用。型番、取付、定格は未確認"].append(
+        [name, "外付け 1 台"])
     boards["予備"] = {"status": "draft", "pins": 0, "nc": 0, "todo": []}
     rows = [[*key, uses] for key, uses in sorted(items.items())]
     for group in ("reviewed", "draft"):
