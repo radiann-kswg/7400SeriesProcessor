@@ -74,7 +74,7 @@ put("{gate:'And',a:'AB_MON',b:'PF_n',y:'PWR'},","{gate:'And',a:'AB_MON',b:'PF_n'
 put('outputs=PROBES\n',"outputs=PROBES.filter(n=>n!=='BADR_n')\n")
 if (series) {
   // 2 個の常開スイッチの直列。両方オンのときだけ WE_n を L に引く。sw は片方の開放・短絡
-  put("  for (const p of fault.split?split:chips) {","  put('NAND',[fault.sw==='openA'?'GND':fault.sw==='shortA'?'VCC':'PULSE',fault.sw==='openB'?'GND':fault.sw==='shortB'?'VCC':'OPEN'],'WE_n')\n  for (const p of fault.split?split:chips) {")
+  put("  for (const p of fault.split?split:chips) {","  put('NAND',[fault.sw==='openA'?'GND':fault.sw==='shortA'?'VCC':rd('S','PULSE','p'),fault.sw==='openB'?'GND':fault.sw==='shortB'?'VCC':rd('S','OPEN','o')],'WE_n')\n  for (const p of fault.split?split:chips) {")
   // 2 本目の RC。WE_n そのもの（SENSE）を測る。rc2 はその故障
   put("const INPUTS=[","const INPUTS=['HOT2',")
   put("let seen={DRIVE:0},","let hot2=0,on2=0,off2=OFF, seen={DRIVE:0},")
@@ -97,6 +97,11 @@ put("    const stuck=pin=>fault.ref===p.ref && (fault.pin===pin || fault.all && 
 put("const get=pin=>stuck(pin)?(fault.v?'VCC':'GND')","const get=pin=>stuck(pin)?(hits(pin).v?'VCC':'GND')")
 put("put('AND',[fault.v?'VCC':'GND','VCC'],p.pins[pin])","put('AND',[hits(pin).v?'VCC':'GND','VCC'],p.pins[pin])")
 put("    const get=pin=>stuck(pin)?","    const late=(net,t)=>fault.v?put('OR',[net,'KN'],t):put('AND',[net,'K'],t)\n    const get=pin=>stuck(pin)?fault.late?late(p.pins[pin],p.ref+'late'+pin):")
+// cross: 基板をまたぐ線の途切れ。fault.open={side:{IC:基板}, from:{線:出す側}, v:{線:途切れた側で読む値}}。出す側と違う基板の IC だけが、K=L の間その値を読む
+put("  put('AND',[put('AND',['A','B'],'mon'),'PF_n'],'PWR') ","  const rd=(ref,net,t)=>{const o=fault.open; return o&&net in o.v&&o.side[ref]!==o.from[net]?put(o.v[net]?'OR':'AND',[net,o.v[net]?'KN':'K'],ref+'open'+t):net}\n  put('AND',[put('AND',['A','B'],'mon'),'PF_n'],'PWR') ")
+put("const get=pin=>stuck(pin)?fault.late","const get=pin=>fault.open?rd(p.ref,p.pins[pin],pin):stuck(pin)?fault.late")
+put("  put('OR',['WE_n','SEL_n'],'WR_n')\n","")
+put("  for (const p of fault.split?split:chips) {","  put('OR',[rd('SRAM','WE_n','w'),rd('SRAM','SEL_n','s')],'WR_n')\n  for (const p of fault.split?split:chips) {")
 put("if (stuck(pin) && p.pins[pin]!=='NC') put(","if (stuck(pin) && p.pins[pin]!=='NC') fault.late?late(p.ref+'cut'+pin,p.pins[pin]):put(")
 put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,availableParallelism())
 {
@@ -139,6 +144,46 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
       for (let k=HEAD.length;k<=one.length;k++) try {see(f.name,run([...one.slice(0,k),{K:0,KN:1},...one.slice(k)],{fault:{...f.o.fault,late:true}}),k)} catch(e) {if (!/未整定/.test(e.message)) throw e}
     }
     for (const [kind,t] of Object.entries(tally)) console.log('完了の条件',kind,t.通り,'通り、値が合えば完了になる',t.完了,kind==='正常'?'':Object.entries(t.足).map(([n,c])=>n+'('+c+')').join(' / '))
+    process.exit()
+  }
+  if (process.argv.includes('cross')) {
+    // 分け方ごとに、pmem の板（P）と保護の板（D）をまたぐ線を数え、1 本ずつの途切れと、板ごと外れた場合を正常な取引の全部の段で見る
+    const ALL=[...chips.map(p=>p.ref),'S'], one=s
+    const PLANS={
+      '最終段を全部 D に置く':[],
+      '選択と 2 個のスイッチだけ P':['Y1','Y2','RX','X2','Z1','R1','G3','S'],
+      '電源の受け以外を全部 P':ALL.filter(x=>x!=='TX')}
+    // 外から来る線: J10 と、書込みの時計は P、電源の監視・手順の信号は D から来るとする。TICK は最終段と同じ板に置く
+    const J10=['LOE_n','PWE_n','STOP']
+    const count=o=>{const t={取引の外か2回目:0,早い:0,遅い:0,長い:0,短い:0}
+      for (let k=HEAD.length;k<=one.length;k++) {const x=run([...one.slice(0,k),{K:0,KN:1},...one.slice(k)],{fault:{open:o}}), at=i=>i-(i>k?1:0)
+        if (stray(x)) t.取引の外か2回目++
+        if (x.some((v,i)=>i>8&&v.WR_n===0&&at(i)<ok)) t.早い++
+        if (x.some((v,i)=>v.WR_n===0&&at(i)>=ok+3)) t.遅い++
+        if (longest(x)>4) t.長い++
+        if (falls(x)&&longest(x)<3) t.短い++}
+      return t}
+    const bad=t=>t.取引の外か2回目+t.早い+t.遅い+t.長い, show=t=>Object.entries(t).filter(([,n])=>n).map(([k,n])=>k+' '+n).join('、')||'なし'
+    for (const [name,P] of Object.entries(PLANS)) {
+      const side=Object.fromEntries([...ALL.map(x=>[x,P.includes(x)?'P':'D']),['SRAM','P']]), from={WE_n:side.S,PWR:'D'}
+      for (const n of INPUTS) from[n]=J10.includes(n)?'P':n==='TICK'?side.Y1:n==='WATCH'?side.W1:/^HOT/.test(n)?side[n==='HOT'?'RX':'G2']:'D'
+      for (const p of chips) for (const y of outs(p)) if (p.pins[y]!=='NC') from[p.pins[y]]=side[p.ref]
+      const cut={}, use=(ref,n)=>{if (n in from&&from[n]!==side[ref]) (cut[n]??=new Set()).add(side[ref])}
+      for (const p of chips) for (const [i,n] of Object.entries(p.pins)) if (!outs(p).includes(i)) use(p.ref,n)
+      if (${series}) {use('S','PULSE'); use('S','OPEN')}
+      use('SRAM','WE_n'); use('SRAM','SEL_n')
+      const cuts=[], nets=Object.keys(cut).filter(n=>n!=='INIT0_n'), open=[]
+      // 途切れたら禁止の側にする値: 書込み・選択・ローダの要求は H、それ以外（許可・電源・時計・記憶）は L
+      const safe=Object.fromEntries(nets.map(n=>[n,+['WE_n','SEL_n','PWE_n','LOE_n'].includes(n)]))
+      for (const n of nets) {const t=[0,1].map(v=>count({side,from,v:{[n]:v}})), v=safe[n]
+        if (t[v].短い) cuts.push(n+' '+t[v].短い)
+        if (bad(t[v])||bad(t[1-v])) open.push(n+' '+'LH'[v]+' なら '+show(t[v])+'／'+'LH'[1-v]+' なら '+show(t[1-v]))}
+      console.log('==',name,': P の IC',ALL.filter(x=>side[x]==='P'&&x!=='S').length,'、D の IC',ALL.filter(x=>side[x]==='D'&&x!=='S').length,'、またぐ線',nets.length,'本（D→P',nets.filter(n=>from[n]==='D').length,'、P→D',nets.filter(n=>from[n]==='P').length+'）')
+      console.log('  線（途切れたとき禁止の側に引く値）:',nets.map(n=>n+'='+'LH'[safe[n]]).join(' '))
+      console.log('  1 本の途切れで、値によって危険になる線:',open.length?open.join(' ｜ '):'なし')
+      console.log('  1 本の途切れで、書込みの途中を切る線:',cuts.join('、')||'なし')
+      console.log('  全部の線が同時に外れた場合:',show(count({side,from,v:safe})),'（',one.length-HEAD.length+1,'通り）')
+    }
     process.exit()
   }
   if (process.argv.includes('hidden')) {
