@@ -33,12 +33,12 @@
 
 ## 2. スロットとカード
 
-役割は `hw/slots.json` に 46 個定義している（core 20 / peripheral 18 / panel 8）。
+役割は `hw/slots.json` に 54 個定義している（core 26 / peripheral 19 / panel 9）。
 各役割は機能上の候補型番を持ち、実装は役割カードとして差し替える（`hw/README.md`）。
 
-- core: ALU / CLA / MUL / RAM / ACC / PC / FLAGS / BSEL / RSEL / IDEC / COND / ZDET / GLUE / CLK / CLKDIV / STEP / RUNSYNC / PHASE / PHDEC / PHHOLD / CSEL / AVALID / PMA / PMM / PMB / PMPWR / PMGUARD
-- peripheral（I/O ポートに接続）: NIXIE / DISPBUF / SCANOSC / SCANCNT / DIGSEL / SEG7 / OUTPORT / INPORT / SEROUT / SERIN / SHIFTER / FIFO / PARITY / COMPARE / TIMER / SERARITH / IOBUS / IOSEL
-- panel: KEYENC / KEYSCAN / LOADADDR / LOADDATA / LOADBUS / BUSMON / LEDDRV / PANLATCH
+- core: ALU / CLA / MUL / RAM / ACC / PC / FLAGS / BSEL / RSEL / IDEC / COND / ZDET / GLUE / CLK / CLKDIV / STEP / RUNSYNC / PHASE / PHDEC / PHHOLD / CSEL / PMA / PMM / PMB / PMPWR / PMGUARD
+- peripheral（I/O ポートに接続）: NIXIE / DISPBUF / SCANOSC / SCANCNT / DIGSEL / SEG7 / OUTPORT / INPORT / SEROUT / SERIN / SHIFTER / FIFO / MUX4 / PARITY / COMPARE / TIMER / SERARITH / IOBUS / IOSEL
+- panel: AVALID / KEYENC / KEYSCAN / LOADADDR / LOADDATA / LOADBUS / BUSMON / LEDDRV / PANLATCH
 
 周辺装置を I/O ポート（入力 16・出力 16）にぶら下げる形にしておくと、新しい型番は「ポートを 1 つ使う装置カード」として追加でき、core を作り直さずに済む。
 同じ拡張ポートには、別の設計の基板（Bi-Quinary の CPU「X5Y2DP」の側で作る周辺基板など）もつなげる。本機は接点を出すだけで、命令セットやクロックの規約は相手と共通にしない（D47。条件は `docs/design/SYSTEM.md` 7.4 節）。
