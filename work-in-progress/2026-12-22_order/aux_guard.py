@@ -25,9 +25,9 @@ class Trial:
         self.g.set(INIT_n=1, STOP=1, FIX=int(self.payload is not None), Z=1, LOE_n=1, PWE_n=1)
 
     def link(self, left=True, right=True, powered=True):
-        request = left  # pmem → 補助。受信端で開放時 L
-        response = powered and request  # 補助側の保護条件は正常と仮定
-        self.connected = right and response  # 補助 → pmem。開放時 L
+        request = left == 1  # pmem → 補助。受信端で開放時 L
+        response = powered == 1 and request  # 補助側の保護条件は正常と仮定
+        self.connected = right == 1 and response  # 補助 → pmem。開放時 L
         self.armed &= self.connected
         self.releasing &= self.connected
         self.g.set(LOG=int(self.armed and self.logged))
@@ -51,10 +51,9 @@ class Trial:
     def release(self, address, word, *, manual):
         """引数は復帰後の新しい有効な読戻し。無効なら None を与える。"""
         pins = self.g.n
-        if not (self.connected and manual and not self.armed and not pins["TOKEN"]
-                and pins["SAFE"] and pins["WE_n"]
-                and pins["LBUF_n"] and pins["LOE_n"] and pins["PWE_n"]
-                and not (pins["PROBE"] or pins["TRACK"] or pins["FIRE"])):
+        if not (self.connected and manual is True and not self.armed
+                and all(pins.get(s) == 1 for s in ("SAFE", "WE_n", "LBUF_n", "LOE_n", "PWE_n"))
+                and all(pins.get(s) == 0 for s in ("TOKEN", "PROBE", "TRACK", "FIRE"))):
             return False
         self.releasing = True
         ok = journal.finish(self.ram, self.store, address, word, retained=True, manual=True)

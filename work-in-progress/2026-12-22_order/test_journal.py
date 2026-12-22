@@ -58,6 +58,29 @@ class JournalTest(unittest.TestCase):
         self.assertFalse(begin(self.ram, self.write, 53, 0xA55A))
         self.assertEqual(bytes(self.ram), self.old)
 
+    def test_unknown_cannot_complete(self):
+        self.assertEqual(restore(self.old, retained="X"), "service")
+        pins = dict(TOKEN=1, USED=1, WE_n=1, LOE_n=1, PWE_n=1, LBUF_n=1, PROBE=0, TRACK=0, FIRE=0)
+        valid = dict(pins=pins, retained=True, drained=True, pulse_ok=True)
+        cases = [dict(valid, pins={**pins, name: value})
+                 for name in pins for value in ("X", None, "0", 2)]
+        cases += [dict(valid, pins={k: v for k, v in pins.items() if k != name}) for name in pins]
+        cases += [dict(valid, retained="X"), dict(valid, drained="X"), dict(retained=True, manual="X")]
+        for options in cases:
+            with self.subTest(options=options):
+                self.ram[:] = self.new
+                self.assertFalse(finish(self.ram, self.write, 53, 0xA55A, **options))
+                self.assertEqual(bytes(self.ram), self.new)
+        for a, w in (("X", 0xA55A), (53, "X"), (256, 0), (0, -1), (0, 65536)):
+            other = bytearray(self.old)
+            self.assertFalse(begin(other, other.__setitem__, a, w, retained=True))
+            self.assertEqual(bytes(other), self.old)
+            self.assertFalse(finish(self.ram, self.write, a, w, retained=True, manual=True))
+            self.assertEqual(bytes(self.ram), self.new)
+        self.ram[:] = self.old
+        self.assertFalse(begin(self.ram, self.write, 53, 0xA55A, retained="X"))
+        self.assertEqual(bytes(self.ram), self.old)
+
     def test_power_cycle(self):
         from pulse import Gate, build
         # 記録が完成した後は、任意の段での電源断・復帰で自動再始動しない。
