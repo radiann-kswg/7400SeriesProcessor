@@ -1,0 +1,113 @@
+"""1 台分。リポジトリ直下から KiCad 10 の Python で実行。元の PCB は保存しない。"""
+from collections import Counter, defaultdict
+from pathlib import Path
+import hashlib
+import json
+import re
+import sys
+
+import pcbnew
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.gen_card import load_card, connectors
+
+
+def inspect(name, folder, items):
+    data = load_card(name)
+    components = {r["ref"]: r for r in data["components"]}
+    for c in connectors(data):
+        pins = {str(i): net for i, net in enumerate(c["signals"], 1)}
+        components[c["ref"]] = dict(kind="J", value=f"{len(pins)} 極", pins=pins)
+    pcb = folder / "pcb" / (name + ".kicad_pcb")
+    info = {"status": data["status"], "pins": 0, "todo": []}
+    footprints = {}
+    if pcb.exists():
+        board = pcbnew.LoadBoard(str(pcb))
+        for fp in board.GetFootprints():
+            ref = fp.GetReference()
+            if ref.startswith("H"):
+                continue
+            assert ref not in footprints
+            footprints[ref] = fp
+        assert components.keys() == footprints.keys(), name
+        info["sha256"] = hashlib.sha256(pcb.read_bytes()).hexdigest()
+        order = (pcb.parent / "ORDER.md").read_text("utf8")
+        info["rev"] = re.search(r"P[0-9]+", order.splitlines()[0]).group()
+        for line in order.splitlines():
+            if line.startswith("## "):
+                section = line[3]
+            if line.startswith("- [ ] ") and section in "ABCDE":
+                info["todo"].append([section, line[6:]])
+    nc = set()
+    for ref, part in components.items():
+        kind = part.get("kind", "IC")
+        val = part.get("device", part.get("value"))
+        pins = part["pins"]
+        shape = "外形未確定"
+        if footprints:
+            fp = footprints[ref]
+            shape = str(fp.GetFPID().GetLibItemName())
+            if kind != "J":
+                assert val == fp.GetValue(), (name, ref, val)
+            pads = {str(p.GetNumber()): str(p.GetNetname()) for p in fp.Pads()}
+            assert pads.keys() == pins.keys() and len(fp.Pads()) == len(pins)
+            for pin, net in pins.items():
+                actual = pads[pin]
+                if net == "NC":
+                    assert actual.startswith("unconnected-(") and actual not in nc
+                    nc.add(actual)
+                else:
+                    assert actual == net, (name, ref, pin, actual, net)
+                info["pins"] += 1
+        if kind == "IC":
+            if val == "SN74ABT574A":
+                val = "SN74ABT574AN"
+            if footprints:
+                assert shape.startswith(f"DIP-{len(pins)}_") and shape.endswith("_Socket")
+            package = shape.removesuffix("_Socket") if footprints else f"DIP-{len(pins)} 幅未確認"
+            items["ソケット", package, shape].append([name, ref])
+            shape = package
+        if kind == "RN":
+            ohms = re.search(r"[\d.]+k", val)[0]
+            val = f"{ohms}Ω × {len(pins)-1} 共通1番"
+        if kind == "LED" and "Yellow" in val:
+            val = "黄"
+        if kind == "SW" and name == "io":
+            val = "1回路 ON/OFF"
+        if kind == "J":
+            if (name == "io" and ref == "J3") or (name == "main" and int(ref[1:]) <= 10):
+                val += " 受け側（嵌合品要確認）"
+            elif name not in ("io", "loader_port", "panel_port", "main"):
+                val += " ピン側（裏向き）"
+        items[kind, val, shape].append([name, ref])
+    info["nc"] = len(nc)
+    return info
+
+
+def collect():
+    items = defaultdict(list)
+    boards = {}
+    for f in sorted((ROOT / "hw/cards").glob("*/card.json")):
+        boards[f.parent.name] = inspect(f.parent.name, f.parent, items)
+    rows = [[*key, uses] for key, uses in sorted(items.items())]
+    for group in ("reviewed", "draft"):
+        counts = Counter(k for k, _, _, refs in rows for c, r in refs if boards[c]["status"] == group)
+        assert counts["IC"] == counts["ソケット"]
+        print(group, counts)
+    print("pads", sum(x["pins"] for x in boards.values()), "NC", sum(x["nc"] for x in boards.values()))
+    return dict(boards=boards, rows=rows)
+
+
+if __name__ == "__main__":
+    out = Path(sys.argv[1])
+    data = collect()
+    if out.suffix == ".html":
+        template = Path(__file__).with_name("parts.html").read_text("utf8")
+        assert template.count("__DATA__") == 1 and out.resolve() != Path(__file__).with_name("parts.html")
+        encoded = json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")
+        out.write_text(template.replace("__DATA__", encoded), encoding="utf8")
+    elif out.suffix == ".json":
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf8")
+    else:
+        raise ValueError("出力には .json か .html を指定してください")
