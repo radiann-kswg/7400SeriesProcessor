@@ -3,9 +3,20 @@ import {pathToFileURL} from 'node:url'
 const {digital} = await import(pathToFileURL("emulator/fixture.mjs"))
 const inputs = "RESET VALID LOCK SAFE GRANT TICK WATCH".split(" ")
 const outputs = ["WE_n","LATE"]
-function board(fault, rc=false) {
+function board(fault, rc=false, direct=false) {
   const parts = []
   function ff(ref,clk,clear,d,q) {
+    if (direct && (ref==="WRITE" || ref==="TIMER")) {
+      const write=ref==="WRITE", clr=ref+"_n"
+      gate("Not",clear,null,clr)
+      if (write) gate("Not","BLOCK",null,"U2_SAFE")
+      // U2.6 は反転出力、U2.13 は SAFE のまま。時間監視は別の 7474 の後半。
+      const pins=write
+        ? [clr,"GO",clk,"VCC","PULSE","WE_n","GND","NC","USED","VCC",clk,"NEXT","U2_SAFE","VCC"]
+        : ["VCC","GND","GND","VCC","NC","NC","GND","NC","RC_OK","VCC",clk,"VCC",clr,"VCC"]
+      parts.push({ref,part:"74x74",pins:Object.fromEntries(pins.map((n,i)=>[i+1,n]))})
+      return
+    }
     const pins = ["GND","GND",...q,clk,"GND","GND","GND",...d.reverse(),clear,"VCC"]
     parts.push({ref,part:"74x173",pins:Object.fromEntries(pins.map((n,i)=>[i+1,n]))})
   }
@@ -29,7 +40,7 @@ function board(fault, rc=false) {
   gate("Not","NEXT",null,"FREE")
   gate("And","FREE","OK","GO")
   ff("WRITE","TICK","CLR",["GO","NEXT","GND","GND"],["PULSE","USED","NC","NC"])
-  gate("Not","PULSE",null,"WE_n")
+  if (!direct) gate("Not","PULSE",null,"WE_n")
   ff("PIPE","WATCH","RESET",["PULSE","S1","S2","S3"],["S1","S2","S3","S4"])
   gate("And","S2","S3","PAIR")
   gate("And","PAIR","S4","LONG")
@@ -105,3 +116,6 @@ const rcSuite={id:"pmem_async",inputs:[...inputs,"PREARM","HOT"],outputs:[...out
 run(rcSuite,board("",true))
 for(const fault of ["bypass","clocked","auto","truncate"]) run(rcSuite,board(fault,true),true)
 console.log(halted.length,"async rows PASS, four faults detected")
+run(rcSuite,board("",true,true))
+for(const fault of ["bypass","clocked","auto","truncate"]) run(rcSuite,board(fault,true,true),true)
+console.log(halted.length,"7474 async rows PASS, four faults detected")
