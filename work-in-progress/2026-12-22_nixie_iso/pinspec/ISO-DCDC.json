@@ -2,9 +2,9 @@
  "part": "ISO-DCDC",
  "package_pins": 4,
  "source": {
-  "doc_id": "型番未選定",
+  "doc_id": "TRACO THM 3-1212（2026-10-08 版、文字）",
   "checked": "2026-12-22",
-  "method": "番号は回路図の中だけの仮のもの。型番を決めたら差し替える",
+  "method": "番号は回路図の中だけの仮のもの。実物は DIP-24 で 1 が +Vin、23・24 が −Vin、13 が +Vout、12 が −Vout、11・15 は端子なし。基板にする前に差し替える",
   "confidence": 50
  },
  "pins": {

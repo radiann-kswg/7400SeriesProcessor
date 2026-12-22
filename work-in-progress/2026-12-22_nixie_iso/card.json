@@ -105,7 +105,7 @@
   },
   {
    "ref": "J6",
-   "note": "二次側。昇圧器の入力へ",
+   "note": "二次側。昇圧モジュールの入力へ。線の途中に T125 mA のヒューズ",
    "signals": [
     "V12S",
     "GNDS"
@@ -272,7 +272,7 @@
   {
    "ref": "U20",
    "part": "74x240",
-   "device": "型番未定（IOL 24 mA 以上、IIL 0.2 mA 以下）",
+   "device": "SN74ACT240N",
    "role": "桁の LED を L で吸い込む。二次側の 5 V が無いと全桁を切る",
    "pins": {
     "1": "SEC_OK_n",
@@ -301,7 +301,7 @@
   {
    "ref": "U21",
    "part": "74x240",
-   "device": "型番未定（IOL 24 mA 以上、IIL 0.2 mA 以下）",
+   "device": "SN74ABT240AN",
    "role": "BCD と小数点の LED を L で吸い込む",
    "pins": {
     "1": "SEC_OK_n",
@@ -906,7 +906,7 @@
   {
    "ref": "PS1",
    "part": "ISO-DCDC",
-   "device": "型番未定（12 V → 12 V、3 W、短絡保護つき。絶縁の条件は DESIGN.md）",
+   "device": "THM 3-1212",
    "role": "二次側の唯一の電源",
    "pins": {
     "1": "V12C",

@@ -23,7 +23,7 @@ def specs():
     return [s, ltv,
         spec("TL431-LP", "TI SLVS543S", [("REF", P), ("A", P), ("K", P)], 70, "端子の順は KiCad 10 の TL431LP の記号だけが根拠。資料の図で確かめるまで使わない"),
         spec("7805-TO220", "KiCad 10 の L7805", [("VI", P), ("GND", P), ("VO", P)], 70, "KiCad の記号だけが根拠"),
-        spec("ISO-DCDC", "型番未選定", [("+VIN", P), ("-VIN", P), ("+VOUT", P), ("-VOUT", P)], 50, "番号は回路図の中だけの仮のもの。型番を決めたら差し替える")]
+        spec("ISO-DCDC", "TRACO THM 3-1212（2026-10-08 版、文字）", [("+VIN", P), ("-VIN", P), ("+VOUT", P), ("-VOUT", P)], 50, "番号は回路図の中だけの仮のもの。実物は DIP-24 で 1 が +Vin、23・24 が −Vin、13 が +Vout、12 が −Vout、11・15 は端子なし。基板にする前に差し替える")]
 
 def ic(ref, part, device, role, wires, **nc):
     return dict(ref=ref, part=part, device=device, role=role, pins={str(i): n for i, n in enumerate(wires.split(), 1)}, nc={k[1:]: v for k, v in nc.items()})
@@ -33,9 +33,9 @@ def card():
     free = "使わないゲート"
     c = [
         # ---- 一次側（ロジック側、VCC・GND） ----
-        ic("U20", "74x240", "型番未定（IOL 24 mA 以上、IIL 0.2 mA 以下）", "桁の LED を L で吸い込む。二次側の 5 V が無いと全桁を切る",
+        ic("U20", "74x240", "SN74ACT240N", "桁の LED を L で吸い込む。二次側の 5 V が無いと全桁を切る",
            "SEC_OK_n AN1 LK8 AN2 LK7 AN3 LK6 AN4 LK5 GND AN5 LK4 AN6 LK3 AN7 LK2 AN8 LK1 SEC_OK_n VCC"),
-        ic("U21", "74x240", "型番未定（IOL 24 mA 以上、IIL 0.2 mA 以下）", "BCD と小数点の LED を L で吸い込む",
+        ic("U21", "74x240", "SN74ABT240AN", "BCD と小数点の LED を L で吸い込む",
            "SEC_OK_n BCD0 NC BCD1 NC BCD2 NC BCD3 LK9 GND DP_LED LKB3 GND LKB2 GND LKB1 GND LKB0 SEC_OK_n VCC", n3=free, n5=free, n7=free),
         two("C", "C20", "0.1u", "U20 の電源", "VCC", "GND"), two("C", "C21", "0.1u", "U21 の電源", "VCC", "GND"), two("CP", "C22", "47u", "LED の電流の変動を受ける", "VCC", "GND"),
         two("R", "R40", "10k", "二次側の 5 V が無いとき H（全桁消灯）", "VCC", "SEC_OK_n"),
@@ -55,7 +55,7 @@ def card():
     c += [
         # ---- 境界をまたぐもの（上の U1〜U13 のほか） ----
         ic("U14", "LTV-851", "LTV-851", "二次側の 5 V が正常なら点灯を許す。向きが逆で、1・2 番が二次側、3・4 番が一次側", "OKA OKK GND SEC_OK_n"),
-        ic("PS1", "ISO-DCDC", "型番未定（12 V → 12 V、3 W、短絡保護つき。絶縁の条件は DESIGN.md）", "二次側の唯一の電源", "V12C GND V12S GNDS"),
+        ic("PS1", "ISO-DCDC", "THM 3-1212", "二次側の唯一の電源", "V12C GND V12S GNDS"),
         two("C", "C30", "22u 25V", "PS1 の入力", "V12C", "GND"), two("R", "R50", "4.7k", "切った後の V12C を下げる", "V12C", "GND"),
         # ---- 二次側（V12S・V5S・GNDS と高圧） ----
         two("C", "C31", "10u 25V", "PS1 の出力", "V12S", "GNDS"),
@@ -84,7 +84,7 @@ def card():
             dict(ref="J7", note="一次側。カバーのスイッチを通った 12 V", signals=["V12C", "GND"]),
             dict(ref="J3", note="二次側。nixie_141 の J1 と同番", signals=["BCDS0", "BCDS1", "BCDS2", "BCDS3", "GNDS", "V5S"]),
             dict(ref="J2", note="二次側。nixie_141 の J2 と同番", signals=[f"K{k}" for k in (*range(1, 10), 0)]),
-            dict(ref="J6", note="二次側。昇圧器の入力へ", signals=["V12S", "GNDS"]),
+            dict(ref="J6", note="二次側。昇圧モジュールの入力へ。線の途中に T125 mA のヒューズ", signals=["V12S", "GNDS"]),
             dict(ref="J4", note="二次側。昇圧器の出力から。中央は空き", signals=["HV", "NC", "GNDS"], nc={"2": "高圧と戻りを離すための空き"}),
             *[tube(i) for i in range(1, 9)]],
         components=c)
