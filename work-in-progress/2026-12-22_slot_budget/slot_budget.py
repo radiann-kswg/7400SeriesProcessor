@@ -19,6 +19,10 @@ DRIVE = {
  'DO': ('ram',8,400), 'R': ('rsel',8,400), 'ZERO_n': ('rsel',8,400), 'IR': ('pmem',24,3000),
  'PC': ('pc',4,400), 'RST_n': ('clk',4,400), 'RUN': ('clk',4,400), 'T0_n': ('clk',4,400),
  'T2_n': ('clk',4,400), 'T3_n': ('clk',4,400)}
+# 出力が 2 か所ある線。DRIVE のカードと同じ保証を、ここのカードにも求める（R は IN の間だけ io が駆動）
+ALSO = {'R': ['io']}
+# 解放中の出力の漏れ (µA)。hw/elec の IOZ_abs_uA を使い、そこに無い型番だけここに書く（io DESIGN 5 章、SDAS142C p.3）
+LEAK = {'SN74ALS244CN': 20}
 # 入力側が加えてよい電流 (L mA, H µA)。線の範囲ごと。自分の表示・帰還の分も含む
 LIMIT = {
  'A0-3': {'alu8':(6.0,150),'mul':(2.0,80),'ram':(1.6,40),'acc':(0.2,20),'io':(0.4,40)},
@@ -34,11 +38,13 @@ LIMIT = {
  'PCK': {'pc':(1.6,40)}, 'PC_EN': {'pc':(1.6,40),'ctrl':(0.4,40)}, 'PC_LD_n': {'pc':(1.6,40)},
  'INRD_n': {'io':(1.6,40)}, 'OSTB_n': {'io':(1.6,40)}, 'COUT_n': {'ctrl':(1.6,40)},
  'F0-7': {'rsel':(1.6,40)}, 'P0-7': {'mul':(2.8,0),'rsel':(1.6,40)}, 'DO0-7': {'bsel':(1.6,40)},
- 'R0-7': {'acc':(0.4,40),'rsel':(3.0,60),'io':(0.4,40)}, 'ZERO_n': {'ctrl':(1.6,40)},
+ 'R0-7': {'acc':(0.4,40),'rsel':(3.0,100),'io':(0.4,40)}, 'ZERO_n': {'ctrl':(1.6,40)},
  'PC0-7': {'pmem':(0.01,10)},
  'RST_n': {'ctrl':(1.2,120),'clk':(2.6,100),'pc':(0.01,10),'pmem':(0.01,10)},
  'RUN': {'ctrl':(0.4,40),'clk':(0.4,20),'pmem':(0.01,10)},
  'T0_n': {'ctrl':(0.4,40),'pmem':(0.01,10)}, 'T2_n': {'ctrl':(0.4,40)}, 'T3_n': {'ctrl':(2.0,80),'clk':(0.4,20)}}
+# RST_n の比較案。clk U5 を ACT74、ctrl U13 を LS74 に組で替えるとき (今の試算, 枠)。Codex の slot_review.md（5e1d1fc）
+RST_SWAP = {'clk':((1.802,22),(1.90,100)),'ctrl':((1.6,120),(1.60,120)),'pc':((0.001,1),(0.01,10)),'pmem':((0.002,2),(0.01,10))}
 # 遅れ (名前, 担当, 今の値 ns, 枠 ns, 根拠)。100 kHz の段
 DELAY = [
  ('CK4→PCK・ACK', 'clk＋ctrl', 52.8, 200, 'pmem DESIGN 5 章 18+29+5.8'),
@@ -104,6 +110,21 @@ def loads():
                     drive[net][c] = (p['device'], e['output'].get('IOL_mA') or 0, abs(e['output'].get('IOH_mA') or 0)*1e3)
     return load, drive, miss
 
+def leak(device):
+    e = elec(device) or {}
+    return (e.get('output') or {}).get('IOZ_abs_uA') or LEAK.get(device)
+
+def cases(net, load, drive, first, also):
+    """駆動するカードごとに (カード, {カード: (L, H)})。ほかの出力は解放中の漏れとして足す"""
+    for d in [first, *also]:
+        got = {c: tuple(v) for c, v in load[net].items()}
+        for o in [first, *also]:
+            if o != d and o in drive[net]:
+                k = leak(drive[net][o][0])
+                if k is None: raise SystemExit(f'{net}: {drive[net][o][0]} の漏れの値が無い')
+                l, h = got.get(o, (0.0, 0.0)); got[o] = (l + k/1e3, h + k)
+        yield d, got
+
 def outline(card):
     t = (ROOT/f'hw/cards/{card}/pcb/{card}.kicad_pcb').read_text('utf-8')
     xs, ys = [], []
@@ -120,14 +141,19 @@ def main():
         base = split(net)[0] if split(net)[0] in DRIVE else net
         if base not in DRIVE: continue                       # 操作部・ローダ・カード内の線は対象外
         dc, dl, dh = DRIVE[base]
-        dev = drive[net].get(dc)
-        if not dev or dev[1] < dl or (dh and dev[2] < dh): bad.append(f'{net}: {dc} の出力 {dev} が保証 {dl}/{dh} に足りない')
+        also = ALSO.get(base, [])
+        extra = set(drive[net]) - {dc, *also}
+        if extra and base != 'P': bad.append(f'{net}: 表に無い出力 {sorted(extra)}')
         sl = sh = nl = nh = 0
-        for c,(l,h) in load[net].items():
-            lim = limit(net, c)
-            if lim is None: bad.append(f'{net}: {c} の枠が無い'); continue
-            if l > lim[0]+1e-6 or h > lim[1]+1e-6: bad.append(f'{net}: {c} {l:.3f}/{h:.0f} が枠 {lim} を超える')
-            nl += l; nh += h
+        for d, got in cases(net, load, drive, dc, also):
+            dev = drive[net].get(d)
+            if not dev or dev[1] < dl or (dh and dev[2] < dh): bad.append(f'{net}: {d} の出力 {dev} が保証 {dl}/{dh} に足りない')
+            for c,(l,h) in got.items():
+                lim = limit(net, c)
+                if lim is None: bad.append(f'{net}: {c} の枠が無い'); continue
+                if l > lim[0]+1e-6 or h > lim[1]+1e-6: bad.append(f'{net}: {d} が駆動するとき {c} {l:.3f}/{h:.0f} が枠 {lim} を超える')
+            nl = max(nl, sum(l for l,_ in got.values())); nh = max(nh, sum(h for _,h in got.values()))
+        dc = '・'.join([dc, *also])
         for c in CARDS:
             lim = limit(net, c)
             if lim: sl += lim[0]; sh += lim[1]
@@ -136,6 +162,9 @@ def main():
     for (b,nl,nh,sl,sh,dc,dl,dh), nets in seen.items():
         n = nets[0] if len(nets)==1 else f'{nets[0]}..{nets[-1]}'
         print(f'| `{n}` | {dc} | {nl:.3f} / {nh} | {sl:.2f} / {sh} | {dl} / {dh or "プルアップ"} | {dl-sl:.2f} |')
+    a, b = ([sum(v[i][j] for v in RST_SWAP.values()) for j in (0,1)] for i in (0,1))
+    print(f'RST_n の比較案（組で交換） 今の試算 {a[0]:.3f} / {a[1]}、枠 {b[0]:.2f} / {b[1]}、保証 4 / 400')
+    if b[0] > 4 or b[1] > 400 or any(n[j] > m[j] for n, m in RST_SWAP.values() for j in (0,1)): bad.append('RST_n の比較案が枠を超える')
     print('\n## 遅れ（ns）')
     for r in DELAY:
         print('| %s | %s | %.1f | %d | %s |' % r)
