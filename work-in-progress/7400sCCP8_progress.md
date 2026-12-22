@@ -75,8 +75,8 @@
 | 12 月 23 日（水）03:30 JST [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 改版分と残件を再検査。この日の発注は目標にしない。未了は基板別の理由と担当、次の判定日を残す |
 | 12 月 31 日 [#13](https://github.com/radiann-kswg/7400SeriesProcessor/issues/13)・#9 | 全体の回路、BOM、技術検証と未決事項を途中の確認として再判定。先行試作の成立だけで全体を完了にしない |
 | 2027 年 1 月 15〜18 日 [#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 母板以外の発注データを完成させる目安。D50 の合格（D94）、D136 の計算の合格、正式版 v1.00 の照合を終えた基板だけを発注の判断へ渡す |
-| 2027 年 1 月 20 日まで [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | **1 便目: 母板以外**（カードなど）をまとめて発注。20 日は母板以外の期限と読んでいる（所有者の言葉に母板の期限は無い）。条件がそろわない基板は入れず、早めに所有者へ知らせる |
-| 1 便目が届いたあと [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 届いたカードで、電源をつながずに嵌合と逆挿しを試す（D136）。合格してから **2 便目: 母板** を発注。左右をつなぐブリッジ基板をどちらの便に入れるかは**相談中**。母板の便は春節の休業と重なるおそれがあり、業者の休業日は未確認 |
+| 2027 年 1 月 20 日まで [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | **1 便目: 母板以外**（カードなど）をまとめて発注。その前に、カードの支柱の穴と J1 の穴、ヘッダとソケットの型番を決める。母板の穴は、届いたカードを測ってから決められる。20 日は母板以外の期限と読んでいる（所有者の言葉に母板の期限は無い）。条件がそろわない基板は入れず、早めに所有者へ知らせる |
+| 1 便目が届いたあと [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 届いたカードで、電源をつながずに嵌合と逆挿しを試す（D136）。合格してから **2 便目: 母板** を発注。左右をつなぐブリッジ基板も 2 便目に入れる案で Codex と Claude は一致。見積もりの比較のあと所有者が決める（**未決**）。母板の代わりに余った裸のカードを使う試しは、[電源をつながない試験だけ](2026-12-22_order_check/README.md#到着後の試しで余った裸のカードを母板の代わりに使えるか)に使え、輪の固定の強さと隣のカードとのすき間は見られない。母板の便は春節の休業と重なるおそれがあり、業者の休業日は未確認 |
 | 2027 年 | 基板の受取の時期は 2 便の発注日が決まってから見直す。いまの目標は、[#11](https://github.com/radiann-kswg/7400SeriesProcessor/issues/11) で 3 月の組立・単体確認、[#12](https://github.com/radiann-kswg/7400SeriesProcessor/issues/12) で 4 月 3 日までの結合・デモを追う |
 
 ## 未了
