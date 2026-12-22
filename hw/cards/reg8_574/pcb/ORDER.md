@@ -56,6 +56,7 @@
 ## D. 製造データ
 
 - [x] Gerber（F.Cu・B.Cu・F.Mask・B.Mask・F.Silkscreen・B.Silkscreen・Edge.Cuts）とドリル（PTH・NPTH、mm）を出した
+- [x] ZIP を KiCad を使わない読み取りで描き、表と裏の外形・穴・シルクの向き・1 番印・型番・ロゴを画像で見た。穴の数・位置・径は基板ファイルと一致（[画像と記録](../../../../work-in-progress/2026-12-22_order_check/README.md)）
 - [ ] JLCPCB の Gerber ビューアで全層を見て、外形・穴・シルクの向き・表裏の 1 番印・型番・ロゴを確かめた（発注画面で所有者）
 - 適用外: BOM・CPL（組立なし）
 

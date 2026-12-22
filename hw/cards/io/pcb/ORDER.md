@@ -5,7 +5,7 @@
 - 対象: 7400sCCP8 の io 基板 1 枚。状態 reviewed（2026-12-21、[bsel・io の回路審査](../../../../work-in-progress/2026-12-21_reviewed_bsel_io.md)。審査の範囲は J2 の後段なし・J3 に [reg8_574](../../reg8_574/pcb/ORDER.md)・J4 は高インピーダンスの観測だけ）
 - 基板: [`io.kicad_pcb`](io.kicad_pcb)（KiCad 10.0.9）、設計規則 [`io.kicad_dru`](io.kicad_dru)。作り方と道具は [基板の作業ログ](../../../../work-in-progress/2026-12-21_pcb_p0_claude.md)
 - 版: P2（2026-12-21）。P1 からの変更は、和文の注記 5 か所を 1 px = 0.15 → 0.20 mm（独立検査の指摘。P1 は ORDER.md の記載と違っていた）、そのために RN1・R9 を 1.0 mm 奥へ、D1〜D8 を 1.0 mm 左・0.6 mm 手前へ（P1 は D8 の外形が reg8_574 の右手前の角と平面で重なっていた）、配線のやり直し。外形と穴は P1 と同じ。P1 の ZIP は使わない。初回の発注に使う版は、下の未確認の項目を解決してから `v1.00` として出し直す（[D86](../../../../docs/REQUIREMENTS.md)）。作業版の ZIP は発注に使わない
-- 製造データ: Git に入れない。`hw/.temp/fab/7400sCCP8_io_P2_2026-12-21_gerber.zip`（Gerber 7 層、Excellon のドリル PTH・NPTH）
+- 製造データ: Git に入れない。`hw/.temp/fab/7400sCCP8_io_P2_2026-12-21_gerber.zip`（Gerber 7 層、Excellon のドリル PTH・NPTH。SHA-256 `7bcc4446f09f157e57b02439fe181fd3a76a9af4a144b974d8386eb72566c311`）
 - 仕様: 2 層 FR-4、板厚 1.6 mm、外形 100 × 96 mm、最小線幅 0.30 mm、最小穴 0.35 mm（ビア 5 個）、銅箔と基板端の間 0.5 mm 以上、両面 GND 面
 - 発注日:
 - 発注枚数:
@@ -98,6 +98,7 @@
 ## D. 製造データ
 
 - [x] Gerber（F.Cu・B.Cu・F.Mask・B.Mask・F.Silkscreen・B.Silkscreen・Edge.Cuts）とドリル（PTH・NPTH、mm）を出した
+- [x] ZIP を KiCad を使わない読み取りで描き、表と裏の外形・穴・シルクの向き・1 番印・型番・和文・ロゴを画像で見た。穴の数・位置・径は基板ファイルと一致（[画像と記録](../../../../work-in-progress/2026-12-22_order_check/README.md)）
 - [ ] JLCPCB の Gerber ビューアで全層を見て、外形・穴・シルクの向き・表裏の 1 番印・型番・和文・ロゴを確かめた（発注画面で所有者）
 - 適用外: BOM・CPL（組立なし）
 
