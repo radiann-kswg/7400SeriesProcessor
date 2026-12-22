@@ -3,7 +3,7 @@ import {pathToFileURL} from 'node:url'
 const {digital} = await import(pathToFileURL("emulator/fixture.mjs"))
 const inputs = "RESET VALID LOCK SAFE GRANT TICK WATCH".split(" ")
 const outputs = ["WE_n","LATE"]
-function board(fault) {
+function board(fault, rc=false) {
   const parts = []
   function ff(ref,clk,clear,d,q) {
     const pins = ["GND","GND",...q,clk,"GND","GND","GND",...d.reverse(),clear,"VCC"]
@@ -15,7 +15,14 @@ function board(fault) {
   gate("Or",fault==="retry"?"RESET":"STOP","OPEN","DISARM")
   ff("ARM","GRANT","DISARM",["VCC","GND","GND","GND"],["OK","NC","NC","NC"])
   gate("Not","SAFE",null,"CUT")
-  gate("Or","RESET","CUT","STOP")
+  if (rc) {
+    gate("And","HOT",fault==="clocked"?"WATCH":"VCC","TRIP")
+    gate("Or","RESET","TRIP","DROP")
+    ff("TIMER","PREARM","DROP",["VCC","GND","GND","GND"],["RC_OK","NC","NC","NC"])
+    gate("Not","RC_OK",null,"EXPIRED")
+    gate("Or","RESET","CUT","BLOCK")
+    gate("Or","BLOCK",fault==="bypass"?"GND":fault==="auto"?"HOT":"EXPIRED","STOP")
+  } else gate("Or","RESET","CUT","STOP")
   gate("Or","STOP",fault==="stuck"?"GND":"LATE","LIMIT")
   gate("Or","LIMIT",fault==="truncate"?"OPEN":"GND","CLR")
   gate("Or","PULSE","USED","NEXT")
@@ -68,3 +75,33 @@ const run=digital(), suite={id:"pmem_deadline",inputs,outputs,rows}
 run(suite,board())
 for (const fault of ["ignore","truncate","stuck","forget","retry","unlock"]) run(suite,board(fault),true)
 console.log(rows.length,"rows PASS, six faults detected")
+
+// HOT は RC がしきい値を通過している区間。Digital の 1 行を時間に換算しない。
+const halted = []
+for (const tick of [0,1]) for (const watch of [0,1]) {
+  for (const loss of ["none","VALID","LOCK"]) for (const end of ["expire","tie","normal"]) {
+    const p={RESET:1,VALID:1,LOCK:1,SAFE:1,GRANT:0,TICK:0,WATCH:0,PREARM:0,HOT:0}
+    function check(changes,we=1,ok=1) {
+      Object.assign(p,changes)
+      halted.push({...p,WE_n:we,RC_OK:ok,LATE:0})
+    }
+    check({},1,0); check({RESET:0,WATCH:watch},1,0)
+    check({PREARM:1}); check({PREARM:0,GRANT:1}); check({GRANT:0})
+    check({TICK:1},0); check({TICK:tick},0)
+    if(loss!=="none") check({[loss]:0},0)
+    if(end==="expire") {
+      check({},0); check({HOT:1},1,0); check({},1,0)
+    } else {
+      check({TICK:0},0)
+      check({TICK:1,HOT:+(end==="tie")},1,+(end==="normal"))
+    }
+    const ok=+(end==="normal")
+    check({HOT:0,VALID:1,LOCK:1},1,ok)
+    check({TICK:0},1,ok); check({TICK:1},1,ok)
+    if(!ok) {check({GRANT:1},1,0); check({TICK:0},1,0); check({TICK:1},1,0)}
+  }
+}
+const rcSuite={id:"pmem_async",inputs:[...inputs,"PREARM","HOT"],outputs:[...outputs,"RC_OK"],rows:halted}
+run(rcSuite,board("",true))
+for(const fault of ["bypass","clocked","auto","truncate"]) run(rcSuite,board(fault,true),true)
+console.log(halted.length,"async rows PASS, four faults detected")
