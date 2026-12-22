@@ -4,6 +4,8 @@ py -3 promote.py <swap_fab.py の出力先> <card> "P4（2026-12-22）" "P3 か�
 
 基板だけを pcb/ へ、製造 ZIP は同じ名前で hw/.temp/fab/ へ写す（Git には入れない）。
 card.json が reviewed で、基板の Value 欄が card.json の型番と全部そろうときだけ動く。
+v1.00 など v の版（D86）は、ORDER.md の A〜C に未確認の項目が残っていると止まる。残ってよいのは、
+この版で直す項目（「v1.00 を出すときに」。入れたときに確認済みにする）と、届いてから見る刷り上がりだけ。
 """
 from hashlib import sha256
 import json
@@ -13,6 +15,8 @@ import shutil
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+VER = r"(?:P\d+|v\d+\.\d\d)"
+FIXED, LATER = "v1.00 を出すときに", "刷り上がりを現物で"
 
 
 def main(dest, card, rev, note):
@@ -27,13 +31,19 @@ def main(dest, card, rev, note):
     bad = {r: (values(text).get(r), d) for r, d in want.items() if values(text).get(r) != d}
     if bad:
         raise SystemExit(f"{card}: 型番が card.json と違う {bad}")
-    p, day = re.fullmatch(r"(P\d+)（(\d{4}-\d\d-\d\d)）", rev).groups()
+    p, day = re.fullmatch(rf"({VER})（(\d{{4}}-\d\d-\d\d)）", rev).groups()
     [zsrc] = src.glob(f"7400sCCP8_{card}_{p}_{day}_gerber.zip")
     zdst = ROOT / "hw/.temp/fab" / zsrc.name
     if zdst.exists():
         raise SystemExit(f"{zdst.name} はすでにある。上書きしない")
     order = dst / "ORDER.md"
     t = order.read_bytes().decode("utf8")
+    if p[0] == "v":
+        todo = [x for x in re.findall(r"(?m)^- \[ \] (.*)$", t[t.index("## A."):t.index("## D.")]) if FIXED not in x and LATER not in x]
+        if todo:
+            raise SystemExit(f"{card}: 発注前に確かめる項目が {len(todo)} 件残っている。{p} は出さない\n  " + "\n  ".join(x[:60] for x in todo))
+        t = re.sub(rf"(?m)^- \[ \] ([^\r\n]*{re.escape(FIXED)}[^\r\n]*)", rf"- [x] \1 → {p} で離した", t)
+        t = t.replace("PCB の版と日付", "PCB の版。日付は ZIP の名前だけ")
 
     def sub(pattern, new):
         nonlocal t
@@ -41,10 +51,10 @@ def main(dest, card, rev, note):
         if n != 1:
             raise SystemExit(f"ORDER.md の「{pattern}」が {n} か所")
 
-    old = re.search(r"^- 版: (P\d+)（[^）]+）。", t, re.M)
-    sub(r"発注チェックリスト（P\d+）", f"発注チェックリスト（{p}）")
-    sub(r"(?m)^- 版: P\d+（[^）]+）。(直前の版からの変更は 2 つ。)?", f"- 版: {rev}。{note}" + (f"{old[1]} での変更は 2 つ。" if "直前の版からの変更は 2 つ。" in t else ""))
-    sub(r"`hw/\.temp/fab/7400sCCP8_" + card + r"_P\d+_\d{4}-\d\d-\d\d_gerber\.zip`（([^）]*)）",
+    old = re.search(rf"^- 版: ({VER})（[^）]+）。", t, re.M)
+    sub(rf"発注チェックリスト（{VER}）", f"発注チェックリスト（{p}）")
+    sub(rf"(?m)^- 版: {VER}（[^）]+）。(直前の版からの変更は 2 つ。)?", f"- 版: {rev}。{note}" + (f"{old[1]} での変更は 2 つ。" if "直前の版からの変更は 2 つ。" in t else ""))
+    sub(r"`hw/\.temp/fab/7400sCCP8_" + card + rf"_{VER}_\d{{4}}-\d\d-\d\d_gerber\.zip`（([^）]*)）",
         f"`hw/.temp/fab/{zsrc.name}`（Gerber 7 層、Excellon のドリル PTH・NPTH。SHA-256 `{sha256(zsrc.read_bytes()).hexdigest()}`）")
     before = values(was)
     for r, d in want.items():
