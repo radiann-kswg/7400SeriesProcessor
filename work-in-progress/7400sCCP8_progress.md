@@ -1,6 +1,10 @@
 # 7400sCCP8 の進捗
 
-2026-12-22　詳細設計中（Phase 2）。**[夜間再検査](2026-12-22_night.md)で見積用 8 枚の製造データが一致。正式版・発注承認とも 0 枚。** [要件 D14・D20・D38・D44・D86〜D155](../docs/REQUIREMENTS.md) と各 [card.json](../hw/cards/) を優先する。
+2026-12-23　詳細設計中（Phase 2）。**[12 月 22 日の製造データ検査](2026-12-22_night.md)で見積用 8 枚の製造データが一致。正式版・発注承認とも 0 枚。** [要件 D14・D20・D38・D44・D86〜D156](../docs/REQUIREMENTS.md) と各 [card.json](../hw/cards/) を優先する。
+
+**[12 月 23 日の設計検証](2026-12-23_design.md)**　[固定重ね板の瞬断](2026-12-22_order/stack_check.md)で 6/36 組に再導通。5 線を確定せず、両 SRAM と同じ側に最終スイッチと終了制御を残す分割を優先比較。[最終試験前からの異常保持](2026-12-22_order/early_arm.md)は検出済みの開始前 18 組で誤開始 0。迂回・遅れと読出し中の端子短絡は残る。D94 の保留を維持。
+
+**[D156 の性能枠](2026-12-22_order/slot_review.md)**　母板ごとに表を持ち、第 1 弾は 100 kHz の 1 段。端子と電圧を維持。RST_n の交換案では clk 側の配分を再検討し、R0〜7 は rsel と io の両方で検査する。枠の具体値と換装は未決。
 
 **[発注順序と嵌合確認（D155）](2026-12-22_order/two_orders.md)**　第 1 回は 2027 年 1 月 20 日までに母板以外。届いたカードで正挿し・逆挿しを無通電で試し、結果を反映して必要な修正と再検査を終えた母板を第 2 回とする。ブリッジ基板の回は未決。
 
@@ -100,7 +104,7 @@
 |---|---|
 | 12 月 21 日 [#7](https://github.com/radiann-kswg/7400SeriesProcessor/issues/7)・[#8](https://github.com/radiann-kswg/7400SeriesProcessor/issues/8) | 両方完了。#7 の 3 枚は版 A の目視を終了。現物確認を残す。#8 の共通残件は #9 で追う |
 | 12 月 22 日（火）[#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 15 図・8 作業版・4 仮基板を再検査。8 枚の ORDER A〜E は計 113 行未確認（共通項目の重複を含む）。Claude の改版と Codex の独立検査後、[正式版 v1.00](2026-12-21_pcb_version.md)でシルク・ORDER.md・製造 ZIP・見積版を照合。Muse は同一版・数量で見積もりを比較。第 1 弾全回の製造費＋送料 45,000 円以内、部品別枠。**12-22 17:55・17:57 の所有者の決定で、年内の発注はやめ、下の 2 便に分ける**。発注の承認ではなく、審査と検査の条件は変わらない |
-| 12 月 23 日（水）03:30 JST [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 改版分と残件を再検査。この日の発注は目標にしない。未了は基板別の理由と担当、次の判定日を残す |
+| 12 月 23 日（水）03:30 JST [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | [設計側の判定](2026-12-23_design.md)と暫定寸法を担当者へ連絡。固定重ね板の再分割、J1 の公差、囲いと支柱、clk.U7 を保留。PCB の再検査は KiCad 担当と照合する |
 | 12 月 31 日 [#13](https://github.com/radiann-kswg/7400SeriesProcessor/issues/13)・#9 | 全体の回路、BOM、技術検証と未決事項を途中の確認として再判定。先行試作の成立だけで全体を完了にしない |
 | 2027 年 1 月 5 日 [#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | **目安（間に合う保証はない）。** 1 便目に入れる基板の回路図・端子表・部品表・ERC をそろえて回路を固める。カードと母板をつなぐ端子の並びと電圧（J1 の 22 極、J10、60 極、監視線）も同じ日に固定する。後から変えると、届いたカードが使えなくなるため。所有者が 12-22 18:35 に同意し、Codex は中間の目安として条件つきで賛成。途中の目安は、12 月 28 日に保護の案を 1 つに絞る、12 月 30 日に保護の二者 DR、1 月 12 日に配線・DRC・3D の計算。母板の降圧などは、試料の評価（D130）と嵌合の確認の後とし、日付を置かない。母板の支柱の穴と嵌合まわりも、カードが届くまで固定しない。保護の回路の採用、D50 の合格、発注の承認ではなく、間に合わない基板を 1 便目から外すかは所有者が決める |
 | 2027 年 1 月 15〜18 日 [#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 母板以外の発注データを完成させる目安。D50 の合格（D94）、D136 の計算の合格、正式版 v1.00 の照合を終えた基板だけを発注の判断へ渡す |
