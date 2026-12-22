@@ -1,0 +1,73 @@
+{
+ "part": "74x4002",
+ "package_pins": 14,
+ "source": {
+  "doc_id": "SCHS197F",
+  "page": 3,
+  "checked": "2026-12-22",
+  "method": "PDF の端子図を画像で目視",
+  "confidence": 95,
+  "manufacturer": "Texas Instruments",
+  "device": "CD74HC4002E",
+  "package": "DIP-14",
+  "url": "https://www.ti.com/lit/gpn/cd74hc4002"
+ },
+ "pins": {
+  "1": {
+   "name": "1Y",
+   "dir": "output"
+  },
+  "2": {
+   "name": "1A",
+   "dir": "input"
+  },
+  "3": {
+   "name": "1B",
+   "dir": "input"
+  },
+  "4": {
+   "name": "1C",
+   "dir": "input"
+  },
+  "5": {
+   "name": "1D",
+   "dir": "input"
+  },
+  "6": {
+   "name": "NC",
+   "dir": "nc"
+  },
+  "7": {
+   "name": "GND",
+   "dir": "ground"
+  },
+  "8": {
+   "name": "NC",
+   "dir": "nc"
+  },
+  "9": {
+   "name": "2A",
+   "dir": "input"
+  },
+  "10": {
+   "name": "2B",
+   "dir": "input"
+  },
+  "11": {
+   "name": "2C",
+   "dir": "input"
+  },
+  "12": {
+   "name": "2D",
+   "dir": "input"
+  },
+  "13": {
+   "name": "2Y",
+   "dir": "output"
+  },
+  "14": {
+   "name": "VCC",
+   "dir": "power"
+  }
+ }
+}

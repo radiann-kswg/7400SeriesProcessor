@@ -15,7 +15,7 @@ if (made.status) throw Error(made.stderr)
 const cards=JSON.parse(made.stdout)
 // 元の回路は、LOG に「記録済みかつ応答あり」をそのまま渡す（Codex の比較と同じ条件）。
 
-const INPUTS=['INIT_n','PWR','STOP','FIX','Z','LOGGED','LINK','GRANT','TICK','PROBE','TRACK','FIRE','LOE_n','PWE_n','TC']
+const INPUTS=['INIT_n','PWR','STOP','FIX','Z','LOGGED','LINK','GRANT','TICK','PROBE','TRACK','FIRE','LOE_n','PWE_n','PWR_B','TC']
 const PROBES=['WE_n','PULSE','TOKEN','USED','FREE']
 
 // 7474 は TI の論理図と同じ NAND 6 個、ほかは 2 入力に展開。fault={ref,pin,v} は足 1 本の固着。
@@ -61,7 +61,7 @@ function circuit(kind,fault) {
 const LIMIT=9,OFF=3
 function run(kind,script,fault,mode='ok') {
   const c=circuit(kind,fault), first=Object.fromEntries(INPUTS.map(n=>[n,0]))
-  Object.assign(first,{VCC:1,GND:0,PWR:1,STOP:1,FIX:1,Z:1,LINK:1,LOE_n:1,PWE_n:1})
+  Object.assign(first,{VCC:1,GND:0,PWR:1,STOP:1,FIX:1,Z:1,LINK:1,LOE_n:1,PWE_n:1,PWR_B:1})
   let last={PULSE:0}, high=0, low=0, tc=mode==='high'?1:0
   const rows=[]
   function* entries() {
@@ -177,13 +177,13 @@ for (const init of [0,1]) {
 // 元に戻す順が INIT_n を最後にしないときは、U1.10 が効いたまま INIT_n が離れるので、もう一度 INIT_n をやり直すまで書かない
 if (isMainThread) {
   const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.filter((_,k)=>k!==i)).map(r=>[x,...r]))
-  const holds=[['LINK','PWR'],['LINK','STOP'],['PWR','INIT_n'],['LINK','INIT_n'],['LINK','PWR','INIT_n']]
+  const holds=[['LINK','PWR'],['PWR','PWR_B'],['LINK','STOP'],['PWR','INIT_n'],['LINK','INIT_n'],['LINK','PWR','INIT_n']]
   for (const kind of ['base','plan']) {
   let n=0, again=0
   const wrong=[]
   for (const w of where) for (const set of holds) for (const down of perms(set)) for (const up of perms(set)) for (const gap of [0,2]) {
     const r=run(kind,script({...w,event:[...down.map(k=>({[k]:0})),...Array(gap).fill({}),...up.map(k=>({[k]:1}))]}))
-    const at=r.findIndex((v,i)=>i>5&&set.every(k=>v[k]===0))
+    const at=r.findIndex((v,i)=>i>0&&set.every(k=>v[k]===0))
     if (at<0) continue
     const after=falls(r,at-1), init=up.at(-1)==='INIT_n'
     n++; if (after) again++
@@ -196,6 +196,20 @@ if (isMainThread) {
   }
   console.log(kind,'異常が重なって戻る順',n,'通り: 誤って書く',wrong.length,'、INIT_n を最後に戻して新しい取引になる',again)
   assert.equal(wrong.length>0,kind==='base',wrong[0])
+  }
+}
+
+// 電源の許可を 2 本で受ける。片方の線か、それを受ける足が H に固着していても、もう片方が L になれば新しく書き始めない。
+// 書込み中なら、組 A は直ちに切り、組 B は次の TICK か時間切れまでにその 1 回を終える
+if (isMainThread) {
+  const drop=n=>where.flatMap(w=>[true,false].flatMap(stop=>[[{[n]:0},{[n]:1}],[{[n]:0},{},{[n]:1}],[{[n]:0}]].map(event=>({...w,stop,event}))))
+  for (const [kind,n,fault] of [['base','PWR',{ref:'U4',pin:'1',v:1}],['plan','PWR',{ref:'U8',pin:'2',v:1}],['plan','PWR_B',{ref:'U9',pin:'4',v:1}]]) {
+    const all=drop(n), wrong=all.filter(s=>{
+      const r=run(kind,script(s),fault), at=r.findIndex((v,i)=>i>0&&v[n]===0)
+      return falls(r,at-1) || longest(r)>LIMIT+4
+    })
+    console.log(kind,'もう片方が H に固着、'+n+' だけが L:',wrong.length+'/'+all.length)
+    assert.equal(wrong.length>0,kind==='base',JSON.stringify(wrong[0]))
   }
 }
 

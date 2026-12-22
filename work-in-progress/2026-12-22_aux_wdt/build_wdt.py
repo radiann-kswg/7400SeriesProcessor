@@ -24,8 +24,8 @@ def build():
     part["U6"]["nc"] = {}
     device = json.loads((ROOT / "hw/elec/CD74HCT132.json").read_text(encoding="utf-8"))
     for ref, role, wires in [
-        ("U8", "補助の応答の整形と、記録済みとの積",
-         "LINK LINK LOST LOST LOST MATE GND LOG_n LINK LOGGED LOG LOG_n LOG_n VCC"),
+        ("U8", "補助の応答と電源の組 B の許可の積、記録済みと応答の積",
+         "LINK PWR_B LOST LOST LOST MATE GND LOG_n LINK LOGGED LOG LOG_n LOG_n VCC"),
         ("U9", "書込み時間の上限と電源正常との積、FAULT の反転",
          "TC TC TO_n PWR TO_n PX_n GND PWR_OK PX_n PX_n FRESH FAULT FAULT VCC")]:
         pins = {str(i): n for i, n in enumerate(wires.split(), 1)}
@@ -37,19 +37,20 @@ def build():
     for ref, kind, value, role, a, b in [
         ("R14", "R", "10k 1%", "補助が外れたら L（2 本で 1 本の開放に備える）", "LINK", "GND"),
         ("R15", "R", "10k 1%", "補助が外れたら L（2 本で 1 本の開放に備える）", "LINK", "GND"),
+        ("R17", "R", "47k", "組 B の線が切れたら不許可", "PWR_B", "GND"),
         ("R16", "R", "4.7k 1%", "書込み時間の測定", "PULSE", "TC"),
         ("C8", "C", "0.1u", "U8 の電源", "VCC", "GND"),
         ("C9", "C", "0.1u", "U9 の電源", "VCC", "GND"),
         ("C10", "C", "1n C0G 5%", "書込み時間の測定", "TC", "GND")]:
         card["components"].append(dict(ref=ref, kind=kind, value=value, role=role, pins={"1": a, "2": b}))
     card["nets"].update(
-        LINK="補助の許可応答。受信端で開放時 L", LOST="応答なし", MATE="応答あり。L で使用済みを立てる",
-        FAULT="応答なし、電源異常、時間切れのどれか", FRESH="FAULT の反転。L で受付済みを立てる",
+        LINK="補助の許可応答。受信端で開放時 L", PWR_B="電源監視の組 B の許可。組 A は PWR", LOST="応答なし、または組 B が不許可", MATE="LOST の反転。L で使用済みを立てる",
+        FAULT="応答なし、電源異常（A・B）、時間切れのどれか", FRESH="FAULT の反転。L で受付済みを立てる",
         LOGGED="新規の処理中記録を確認済み", LOG_n="記録済みと応答の積の反転", LOG="記録済みで応答あり",
         TC="PULSE からの時間", TO_n="時間切れで L", PX_n="電源正常かつ時間内の反転", PWR_OK="電源正常かつ時間内")
     signals = card["connector"]["signals"]
     signals[signals.index("LOG")] = "LOGGED"
-    signals += ["LINK", "GND"]
+    signals += ["LINK", "PWR_B", "GND"]
     card.update(card="aux_wdt", title="離脱の記憶と書込み時間の上限（比較用）")
     return card
 
@@ -71,7 +72,7 @@ if __name__ == "__main__":
     wire_sheet.LAYOUT["aux_wdt"] = (
         "A2", (17, 45), [(111, 38), (181, 59), (113, 102), (68, 31), (68, 76), (178, 106), (141, 63),
                          (68, 120), (141, 120)],
-        {**{f"R{i}": (40, 18 + 7*i) for i in range(1, 16)}, "R16": (112, 118), "C10": (112, 126)})
+        {**{f"R{i}": (40, 18 + 7*i) for i in range(1, 16)}, "R17": (40, 130), "R16": (112, 118), "C10": (112, 126)})
     data = build()
     comps, nets, warnings = gen_card.check_card(data)
     if warnings:

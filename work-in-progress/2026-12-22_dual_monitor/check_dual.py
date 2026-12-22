@@ -1,9 +1,9 @@
 """監視 2 組の回路に故障を 1 つずつ入れ、禁止されるべき状態で PWR が H に残るかを見る。結果は faults.md。
 
-    python -B check_dual.py        （ngspice 42、4 コアで約 3 分）
+    python -B check_dual.py        （ngspice 42、4 コアで約 4 分）
 
 降圧器とコイルの模型は ../2026-12-22_power_buck/check_hold.py。監視の部品だけを build_dual.py の配線に替える。
-見ないもの: 2 つ以上の同時の故障（論理の表だけで数える）、U5 の出力の H 固着（必ず危険側）、U8 の GND 開放、雑音、実際の基板の配線。
+見ないもの: 2 つ以上の同時の故障（論理の表だけで数える）、PWR_A と PWR_B を受ける側の故障、雑音、実際の基板の配線。
 """
 import concurrent.futures as cf, itertools, os, re
 from pathlib import Path
@@ -13,10 +13,11 @@ HERE = Path(__file__).resolve().parent
 hold = run_path(str(HERE.parent / "2026-12-22_power_buck/check_hold.py")); E = hold["E"]; sim = hold["sim"]
 card = run_path(str(HERE / "build_dual.py"))["card"]()
 P = {c["ref"]: c for c in card["components"]}
-E["PART"].clear(); E["PART"].update({r: c for r, c in P.items() if r != "U8"})
-u8 = {k: v.lower() for k, v in P["U8"]["pins"].items()}
-NOR = "\n.subckt NOR3 a b c y vcc\nBy y0 0 V=(V(a)<V(vcc)/2 && V(b)<V(vcc)/2 && V(c)<V(vcc)/2) ? V(vcc) : 0\nRy y0 y 60\nCy y 0 50p\n.ends\n" + "\n".join(
-    f"XU8{i} {u8[a]} {u8[b]} {u8[c]} {u8[y]} {u8['14']} NOR3" for i, (a, b, c, y) in enumerate((("1", "2", "13", "12"), ("3", "4", "5", "6"), ("9", "10", "11", "8")))) + "\n"
+E["PART"].clear(); E["PART"].update({r: c for r, c in P.items() if r not in ("U8", "U5")})
+gate = {u: {k: v.lower() for k, v in P[u]["pins"].items()} for u in ("U8", "U5")}
+NOR = "\n.subckt NOR4 a b c d y vcc\nBy y0 0 V=(V(a)<V(vcc)/2 && V(b)<V(vcc)/2 && V(c)<V(vcc)/2 && V(d)<V(vcc)/2) ? V(vcc) : 0\nRy y0 y 60\nCy y 0 50p\n.ends\n" + "\n".join(
+    f"X{u}{i} {g[a]} {g[b]} {g[c]} {g[d]} {g[y]} {g['14']} NOR4" for u, g in gate.items() for i, (a, b, c, d, y) in enumerate((("2", "3", "4", "5", "1"), ("9", "10", "11", "12", "13")))
+) + "\nBrx rx 0 V=(V(pwr_a)>V(vcc)/2 && V(pwr_b)>V(vcc)/2) ? V(vcc) : 0\nRrx rx pwr 10\n"   # 受ける側は両方を要求する
 
 # ---- 1. しきい値（0〜50 ℃、部品の上下限の全組み合わせ） ----
 def trip(ch, vref, dref, tol, vos=4e-3, ib=400e-9, vcc=5.13):
@@ -31,10 +32,10 @@ D25 = 2.5e-3 + 2.5 * 100e-6 * 25 + 2e-3
 R = trip("AR", 5.0, E["DREF"], E["T1"]); L = trip("AL", 2.5, D25, E["T01"]); V = trip("AV", 2.5, D25, E["T01"])
 
 # ---- 2. 論理だけ: 片方の組の 3 本がどんな値でも、もう片方が不許可なら PWR は L ----
-pwr = lambda a, b, pf: int(not any(a)) & int(not any(b)) & pf
+pwr = lambda a, b, pf: int(not any(a) and not pf) & int(not any(b) and not pf)   # どれも良いとき 0
 for bad in itertools.product((0, 1), repeat=3):
     for stuck in itertools.product((0, 1), repeat=3):
-        assert not any(bad) or pwr(stuck, bad, 1) == pwr(bad, stuck, 1) == 0
+        assert not any(bad) or pwr(stuck, bad, 0) == pwr(bad, stuck, 0) == 0
 
 # ---- 3. 故障 ----
 sub = lambda pat, rep: lambda t: _sub(pat, rep, t)
@@ -62,12 +63,16 @@ for u in ("U2", "U7"):
     F += [(f"{u} の無給電・挿し忘れ", nosup(u)), (f"{u} の GND 開放（出力が全部 H とした場合）", both(*(dead(u, i) for i in range(4)))), (f"{u} の GND 開放（出力が全部 L とした場合）", both(*(low(u, i) for i in range(4))))]
 for x, r in (("U3", "VREF"), ("U10", "VREFB")): F += [(f"{x} の開放", sub(rf"^X{x} .*$", "*")), (f"{x} の短絡", add(f"Rs{x} {r.lower()} 0 0.1")), (f"{x} が 5% 低い", ref25(x, 2.375)), (f"{x} が 5% 高い", ref25(x, 2.625))]
 for x in ("U6", "U9"): F += [(f"{x} が {v} V", ref5(x, v)) for v in (0, 4.90, 4.97, 5.03, 5.10)]
-MON = [r for r in P if re.fullmatch(r"R(4\d|5[0-4]|6\d|7[0-4])", r)] + "R5 R6 R7 R8 R15 R18 R19 R20 R31 R32 R33 R34 R35".split()
+MON = [r for r in P if re.fullmatch(r"R(4\d|5[0-4]|6\d|7[0-4])", r)] + "R5 R6 R7 R8 R15 R18 R19 R20 R31 R32 R33 R34 R35 R36".split()
 F += [(f"{r} 開放（{P[r]['role']}）", setr(r, 1e9)) for r in MON] + [(f"{r} 短絡（{P[r]['role']}）", setr(r, .01)) for r in MON]
 F += [(f"{r} 短絡（{P[r]['role']}）", add(f"Rs{r} {node(P[r]['pins']['1'])} {node(P[r]['pins']['2'])} 0.01")) for r in ["C7", "C10"] + [f"C{b}" for b in (40, 45, 50, 60, 65, 70)]]
-# U8 は 1〜3 番目のゲートが OK_A・LEFT_OK か OK_B のどれか。出力の足で探す
-def u8h(net): return both(sub(rf"^(XU8\d \S+ \S+ \S+) {net} ", rf"\g<1> dead_{net} "), add(f"Rd_{net} dead_{net} 0 1G\nRh_{net} {net} vcc 1"))
-F += [("U8 の挿し忘れ", sub(r"^XU8\d .*$", "*"))] + [(f"U8 {n.upper()} の出力が H に固着", u8h(n)) for n in ("ok_a", "ok_b", "left_ok")]
+# U8・U5 の出力を外し、100k の引き下げだけ、または H・L に固着させる
+def gout(u, y, how):
+    n = gate[u][y]; i = 0 if y == "1" else 1
+    return both(sub(rf"^(X{u}{i} \S+ \S+ \S+ \S+) \S+ ", rf"\g<1> dead_{n} "), add(f"Rd_{n} dead_{n} 0 1G" + {"開放": "", "H": f"\nRh_{n} {n} vcc 1", "L": f"\nRh_{n} {n} 0 1"}[how]))
+for u in ("U8", "U5"):
+    F += [(f"{u} の挿し忘れ・無給電", sub(rf"^X{u}\d .*$", "*")), (f"{u} の GND 開放（出力が全部 H とした場合）", both(gout(u, "1", "H"), gout(u, "13", "H")))]
+    F += [(f"{u} {P[u]['pins'][y]} の出力" + {"開放": "の開放", "H": "が H に固着", "L": "が L に固着"}[h], gout(u, y, h)) for y in ("1", "13") for h in ("開放", "H", "L")]
 F += [("Q1 開放", sub(r"^QQ1 .*$", "*")), ("Q1 短絡", add("Rq1s en 0 1")), ("Q2 開放", sub(r"^QQ2 .*$", "*")), ("Q2 短絡", add("Rq2s timer 0 1"))]
 F += [(f"監視線 {s} の開放", {s}) for s in ("SENSE_R", "SENSE_L", "LOOP")]
 
@@ -76,7 +81,7 @@ BACK = "Vadp adp0 0 PWL(0 0 0.1m 12 1 12)\nSadp adp0 adp ctl 0 SWM\n.model SWM S
 def scen(f):
     c = f if isinstance(f, set) else set(); g = f if callable(f) else lambda t: t; o = {}
     ON = E["ON"]
-    o["n"] = sim(g(N(ON, "40m", [*end("39m", "vcc", "j10", "left", "pwr", "ok_a", "ok_b")], step="10u", contact=c)))
+    o["n"] = sim(g(N(ON, "40m", [*end("39m", "vcc", "j10", "left", "pwr", "pwr_a", "pwr_b")], step="10u", contact=c)))
     o["mid"] = sim(g(N(ON, "40m", end("39m", "j10", "pwr"), step="10u", wiper=6000, contact=c)))
     o["lo"] = sim(g(N(ON, "40m", end("39m", "j10", "pwr"), step="10u", wiper=10000, contact=c))) if o["mid"]["pwrend"] > .5 else o["mid"]   # 5.02 V で L なら 4.98 V でも L
     o["left"] = sim(g(setr("j21", .23)(N(ON, "130m", [*end("59m", "left", "pwr"), *end("129m", "vcc")], step="10u", contact=c))))
@@ -99,7 +104,7 @@ def judge(o):
     if j["vmax"] > 1: note.append("J21 が抜けていても右に 5 V が出る" + ("（後で止まる）" if j["vccend"] < 1 else ""))
     if bad: return "危険", "。".join(bad + note)
     if n["vccend"] < 1: return "安全側", "降圧器が動かない"
-    if not H(n): return "安全側", "PWR が L のまま。" + ("組の合否が食い違うので分かる" if (n["okaend"] > 2.5) != (n["okbend"] > 2.5) else "組の合否は食い違わない")
+    if not H(n): return "安全側", "PWR が L のまま。" + ("組の合否が食い違うので分かる" if (n["pwraend"] > 2.5) != (n["pwrbend"] > 2.5) else "組の合否は食い違わない")
     return ("余裕が減る", "。".join(note)) if note else ("気づけない", "PWR は正しく動くが、正常な個体と見分けが付かない")
 
 def stop(wiper):
@@ -125,9 +130,9 @@ if __name__ == "__main__":
     with cf.ThreadPoolExecutor(os.cpu_count()) as ex:
         stops = list(ex.map(stop, (E["W"], 2600, 3200, 3600)))
         res = list(ex.map(lambda f: (f[0], *judge(scen(f[1]))), F)); base = scen(None)
-        lows = list(ex.map(pf_low, [n for n, _ in F if n.startswith(("U7 PF の出力の開放", "U10 の短絡", "R7 開放", "R31 開放", "R6 短絡", "R15 短絡"))]))
-    for n, j, t in lows: print(f"  しきい値の一番低い個体で {n}: PWR が L のとき J10 {j:.3f} V、5.00 V まで {t:.0f} µs")
-    assert len(lows) == 6 and all(j >= 5.0 and t > 0 for _, j, t in lows)
+        lows = list(ex.map(pf_low, [r[0] for r in res if "12 V の遮断から" in r[2]]))   # 断予告が効かなくなる故障すべて
+    for n, j, t in lows: print(f"  しきい値の一番低い個体で {n}: PWR が L のとき J10 {j:.3f} V、5.00 V まで {t:.1f} µs")
+    assert lows and all(j >= 5.0 and t > 0 for _, j, t in lows)
     assert res[0][1] == "気づけない", (res[0], base); rows = res[1:]
     assert not [r for r in rows if r[1] == "危険"]
     order = ["危険", "余裕が減る", "安全側", "気づけない"]; cnt = {k: sum(r[1] == k for r in rows) for k in order}
