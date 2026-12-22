@@ -6,6 +6,7 @@
 - L7805: ST DS0422 Rev 38（2025-02）表 1・2・3・10 と 6.1 節。文字で読んだ段階で、頁の目視は未了。
 - 入口の降下（線・ヒューズ・スイッチ 0.15 Ω、D1 0.55 V）は power_entry2/check_power.py と同じ仮定。
 """
+import math
 import sys
 
 LEFT, LEFT_J11, LEFT_LED = 1.530, .380, .120
@@ -29,6 +30,11 @@ def heat(vpin, io):
 
 def sink(p, ta):
     return (TJ - ta) / p - RJC - RCS
+
+
+def lim(x):
+    """熱抵抗の上限は切り捨てて書く（切り上げると目標の温度を超える）。"""
+    return math.floor(x * 10) / 10
 
 
 loads = [("右だけ（本体）", RIGHT), ("右＋J12・13", RIGHT + RIGHT_J), ("左だけ（本体）", LEFT), ("左＋J11", LEFT + LEFT_J11),
@@ -56,7 +62,7 @@ for adapter in (12, 9):
     vp = pin(adapter, total, .05)
     for name, io in loads:
         p = heat(vp, io)
-        cell = lambda ta: f"{sink(p, ta):.1f} ℃/W" if sink(p, ta) > 0 else "**足りない**"
+        cell = lambda ta: f"{lim(sink(p, ta)):.1f} ℃/W" if sink(p, ta) > 0 else "**足りない**"
         say(f"|{adapter} V|{name}|{io:.2f} A|{vp:.2f} V|{p:.1f} W|{cell(35)}|{cell(50)}|")
 say()
 bare = (TJ - 35) / RJA
@@ -129,11 +135,11 @@ for name, l, r in plans:
     hot, cool = (TJ - 35) / p - RJC - RCS, (85 - 35) / p - RJC - RCS
     need[name] = (len(l + r), imax)
     mark = "" if imax <= I_GUAR else ("（1 A を超える）" if imax <= I_ABS else "（**1.5 A を超える**）")
-    say(f"|{name}|{len(l + r)}|{imax:.2f} A{mark}|{p:.1f} W|{hot:.1f} ℃/W|{f'{cool:.1f} ℃/W' if cool > 0 else '足りない'}|")
+    say(f"|{name}|{len(l + r)}|{imax:.2f} A{mark}|{p:.1f} W|{lim(hot):.1f} ℃/W|{f'{lim(cool):.1f} ℃/W' if cool > 0 else '足りない'}|")
 say()
 n = 5
 iin = total + n * (ID + 5 / r1)
-say(f"- どの 1 個も 1 A 以下になるのは「左 3＋右 2」の {n} 個から。左を等分できる前提で、実際はカードの並びで決まる。")
+say(f"- どの 1 個も 1 A 以下になるのは「左 3＋右 2」の {n} 個から。ここは左右を等分した値。カード単位で割り当てた検算は ../2026-12-22_order/linear_7805.md（最大 749 mA、接合部 85 ℃ までなら 4.72 ℃/W 以下、入口の降下を見込まない 12.6 V では 3.27 ℃/W 以下）で、放熱板はそちらの数字で選ぶ。")
 say(f"- 損失の合計は個数を増やしても変わらず、{n} 個で約 {heat(vp, total + n * 5 / r1) + (n - 1) * vp * ID:.0f} W。12 V 側の電流は {iin:.2f} A（ニキシーの昇圧部 約 {3.75 / 10.5:.2f} A を足すと {iin + 3.75 / 10.5:.2f} A）。")
 say("- 幹線を切り分けるので、母板の 5 V の配線と、5 V の監視（D119）の本数が個数ぶん増える。J10 を受け持つ 1 個には 4 章の条件がそのまま掛かる。")
 assert need["左 3＋右 2"][1] <= I_GUAR < need["左 2＋右 2"][1]
