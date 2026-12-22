@@ -8,7 +8,7 @@
   "chapters": [
     {"num": "1", "md": "docs/handouts/7400sCCP8_spec/scope.md", "source_label": "対象　｜　REQUIREMENTS 2 章"},
     {"num": "2", "md": "docs/handouts/7400sCCP8_spec/isa.md", "source_label": "命令　｜　ARCHITECTURE 3 章・sim/isa.py"},
-    {"num": "3", "md": "docs/handouts/7400sCCP8_spec/memory.md", "source_label": "メモリと入出力　｜　D48・D95・D101・D113〜D117・D121・D123〜D125・D129"},
+    {"num": "3", "md": "docs/handouts/7400sCCP8_spec/memory.md", "source_label": "メモリと入出力　｜　D48・D95・D101・D113〜D117・D121・D123〜D125・D129・D131"},
     {"num": "4", "md": "docs/handouts/7400sCCP8_spec/panel.md", "source_label": "操作と表示　｜　SYSTEM 5.2 節・LOADER 3 章・生成物の LED 一覧"},
     {"num": "5", "md": "docs/handouts/7400sCCP8_spec/timing.md", "source_label": "拍と停止　｜　SYSTEM 4・5 章・clk 6 章"},
     {"num": "6", "md": "docs/handouts/7400sCCP8_spec/power.md", "source_label": "電源と電気　｜　SYSTEM 6 章・D118〜D120・D130"},
