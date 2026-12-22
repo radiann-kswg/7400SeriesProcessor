@@ -50,16 +50,19 @@ def interface(name):
     return m[1] + ("（TTL入力）" if m[1].endswith("T") else "（CMOS入力）")
 
 
+def card_paths(power="power_entry"):
+    yield from sorted((WIP.parent / "hw/cards").glob("*/card.json"))
+    for name in ("panel/cards/op_panel", "panel/cards/nixie_scan", power, "nixie_iso"):
+        yield WIP / ("2026-12-22_" + name) / "card.json"
+
+
 def groups(*, supply=False):
     choices = CANDIDATES.copy()
     if supply:
         # U13 は clk.U5 の ACT 化と一組。U11 は光入力を直接駆動しない構成に限る。
         choices.update({"ctrl.U13": "SN74LS74AN", "nixie_scan.U11": "CD74HCT240E"})
-    paths = [*sorted((WIP.parent / "hw/cards").glob("*/card.json"))]
-    paths += [WIP / ("2026-12-22_" + n) / "card.json" for n in
-              ("panel/cards/op_panel", "panel/cards/nixie_scan", "power_entry", "nixie_iso")]
     original = {c["ref"]: c for c in source()["components"]}
-    boards = [json.loads(p.read_bytes()) for p in paths] + [variant()]
+    boards = [json.loads(p.read_bytes()) for p in card_paths()] + [variant()]
     result = defaultdict(list)
     seen = set()
     for board in boards:
