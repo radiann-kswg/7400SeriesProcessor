@@ -150,10 +150,14 @@ def drive():
     if (root/'hw/cards/nixie_141/card.json').exists(): assert load('nixie_141')[1] == j141, 'nixie_141 の接続口が変わった'
     assert sj['J3'] == j141['J1'] and conn['J2'] == j141['J2'] and conn['J1'] == sj['J4'], '接続口の並びが違う'
     assert not any('VCC' in x['pins'].values() for x in c['components']), '高圧の基板に 5 V が入っている'
+    # https://nixie-tube.com/nixie/data/in-12/IN-12B_data.pdf p.1。管の番号を使う。
     for k in range(1, 9):
-        sg = conn[f'J{10+k}']; assert sg[:10] == ks and sg[11] == 'DPK'                    # ND712Mk00 の J1〜J7 と同じ端子順
-        assert comp[f'U{k}']['pins'] == {'1': f'AN{k}', '2': 'GND', '3': f'EM{k}', '4': 'HV'} and set(comp[f'R{10+k}']['pins'].values()) == {f'EM{k}', sg[10]}
+        sg = conn[f'J{10+k}']
+        assert len(sg) == 12 and sg[0] == f'TA{k}' and sg[11] == 'DPK'
+        for digit, pin in enumerate((2, 11, 10, 9, 8, 7, 6, 5, 4, 3)):
+            assert sg[pin-1] == j141['J2'][(digit-1) % 10] == f'K{digit}'
+        assert comp[f'U{k}']['pins'] == {'1': f'AN{k}', '2': 'GND', '3': f'EM{k}', '4': 'HV'} and set(comp[f'R{10+k}']['pins'].values()) == {f'EM{k}', sg[0]}
     assert comp['U9']['pins'] == {'1': 'DP_LED', '2': 'GND', '3': 'GND', '4': 'DPK_R'} and set(comp['R19']['pins'].values()) == {'DPK', 'DPK_R'}
-    return '陽極: 8 本の管の端子順（ND712Mk00 と同じ）、陽極と小数点の経路、nixie_scan・nixie_141 との接続口の並びが一致、5 V の線なし'
+    return '陽極: IN-12B 8 本の管の端子順（旧直列端子との混同なし）、陽極と小数点の経路、nixie_scan・nixie_141 との接続口の並びが一致、5 V の線なし'
 random.seed(7400)
 print(nixie()); print(drive()); print(hexv())

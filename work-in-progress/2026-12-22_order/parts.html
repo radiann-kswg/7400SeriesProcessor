@@ -7,6 +7,8 @@
 <header><div><small>7400sCCP8　／　2026.12.22　　1台分・手はんだ</small><h1>部品の必要数と発注前の確認</h1><span class="tag">見積用　正式版 0 枚</span>　製造・購入は保留</div></header>
 <main><div class="stats"><div><small>基板データと一致</small><b><span id="boards"></span> 枚</b></div><div><small>照合した電気端子</small><b><span id="pads"></span></b></div><div><small>先行分の IC ／ ソケット</small><b><span id="ics"></span></b></div><div><small>設計中の追加 IC</small><b><span id="draft"></span></b></div></div>
 <h2>1　部品の不足を調べる</h2>
+<button id="tube">IN-12B と管ソケットを表示</button>　実装 8 組 ＋ ソケットの予備 2 個
+<p class="note">既存の7桁はそのまま残します。管ソケットの手持ちは合計欄に一度だけ入力します。候補の実寸・調達可否は未確定です。</p>
 <p>初期表示は先行分。手持ちには使用できる個数を入力してください。空欄は未確認、0は在庫なしです。青い欄に入力した数はブラウザを閉じると消えます。保存は「入力を保存」、再開は「読込」を使います。</p>
 <p class="note">未確認の部品は不足数を空けます。型番・仕様と外形が同じ行でのみ合算します。設計中の部品は変更の可能性があるので、先行分と在庫を二重に引かないようにしてください。J3 は io 側が受け。シルクや穴の名前だけで発注しないでください。</p>
 <div class="bar"><select id="scope" aria-label="範囲"><option value="reviewed">先行分</option><option value="draft">設計中・暫定</option></select><input aria-label="検索" id="find" placeholder="型番・基板・参照番号で検索"><button id="save">入力を保存</button><label>読込 <input type="file" accept=".json" id="load" style="max-width:168px"></label><button onclick="window.print()">印刷</button></div>
@@ -16,8 +18,8 @@
 <h2>3　暫定の範囲と未集計の部品</h2>
 <ul><li>pc・clk・ctrl・pmem は暫定欄に現在の回路を掲載。追加の停止制御、保護記録用 SRAM 1個とソケット、保持判定・比較・駆動の回路は未算入。電池は NiMH 3本直列の案。BT1 は接続箇所を1組と数えています。</li>
 <li>論理 main は現行の13ポートのみ。分割母板、ブリッジの両端と受け、給電端子・専用電源線、DCジャック、保護部品、電源スイッチ、通電表示、電源本体は別に確定が必要です。</li>
-<li>陰極選択は SN74141N 1個を含み、既存7桁のドライバと二重に数えません。ローダと操作部は接続口だけを掲載。キー、各種スイッチ、つまみ、READY・INIT ERR・再試行、7セグ6桁の候補、ニキシーの走査・管・陽極回路と独立電源、ケーブル、支柱、囲い、共通台、カバーは個別に確認します。</li></ul>
-<small>元データ　hw/cards の card.json、hw/system.json、先行8枚の KiCad PCB と ORDER.md。ICは全数ソケット。採用型番の現物・調達状況や部品代は含みません。</small></main>
+<li>陰極選択は SN74141N 1個を含み、既存7桁のドライバと二重に数えません。ローダと操作部は接続口だけを掲載。キー、各種スイッチ、つまみ、READY・INIT ERR・再試行、7セグ6桁の候補、ニキシーの走査・管とソケットを除く陽極回路と独立電源、ケーブル、支柱、囲い、共通台、カバーは個別に確認します。</li></ul>
+<small>元データ　hw/cards の card.json、hw/system.json、先行8枚の KiCad PCB と ORDER.md、試作 nixie_anode の J11〜18。ICは全数ソケット。採用型番の現物・調達状況や部品代は含みません。</small></main>
 <script>
 const data=__DATA__,get=id=>document.getElementById(id),stock=new Map(),labels={C:'無極性',CP:'電解',R:'抵抗',RN:'集合抵抗',SW:'スイッチ',J:'接続口',BT:'電池接続',TAP:'選択端子'};
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -39,11 +41,16 @@ function render(){
   const key=JSON.stringify([scope,cat,val,shape]),n=refs.length,tr=get('parts').insertRow(),v=stock.get(key)??'';
   total+=n;rows++;
   tr.innerHTML='<td>'+safe(labels[cat]||cat)+'</td><td><code>'+safe(val)+'</code><small>'+safe(shape)+'</small></td><td>'+n+'</td><td><input type=number min=0 max=99999 step=1 aria-label="'+safe(val)+' の手持ち"></td><td></td><td>'+where.map(safe).join('<br>')+'</td>';
+  if(cat==='管ソケット'){
+    tr.cells[2].innerHTML=n+'<small>実装 '+by.nixie_anode.length+' ＋ 予備 '+by['予備'].length+'</small>';
+    tr.cells[5].textContent='nixie_anode '+by.nixie_anode.join(' ')+' ／ 予備 '+by['予備'].length+' 個';
+  }
   const inp=tr.querySelector('input'),update=()=>{if(!inp.validity.valid){tr.cells[4].textContent='要訂正';stock.delete(key);return}if(inp.value==='')stock.delete(key);else stock.set(key,+inp.value);tr.cells[4].textContent=shortage(n,inp.value)};
   inp.value=v;inp.oninput=update;update()
  });
  get('stat').textContent=rows+' 品目　／　必要 '+total+' 点（ソケットを含む）'
 }
+get('tube').onclick=()=>{get('scope').value='draft';get('find').value='IN-12B';render()};
 get('find').oninput=get('scope').onchange=render;
 get('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,qty:[...stock]})],{type:'application/json'}));a.download='7400sCCP8-stock.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)};
 get('load').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=JSON.parse(await f.text());if(r.version!==1||!Array.isArray(r.qty)||!r.qty.every(([k,v])=>typeof k==='string'&&Number.isInteger(v)&&v>=0&&v<=99999))throw Error();stock.clear();for(const [k,v] of r.qty)stock.set(k,v);render()}catch{alert('この部品表で保存したJSONを選んでください。')}};

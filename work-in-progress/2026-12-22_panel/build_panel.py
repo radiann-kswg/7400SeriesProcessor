@@ -76,7 +76,7 @@ save('nixie_scan', title='ニキシー表示の走査（OUT 0〜5）', roles=['D
 save('nixie_anode', title='ニキシー管 8 桁の陽極切替と管の接続', roles=['NIXIE'],
   notes=['D4・D18・D114・D117。数字の陰極は独立カード nixie_141（SN74141N）が選び、この基板は「どの管を光らせるか」と小数点、管 8 本の接続を受け持つ。回路の骨組みは ND712Mk00 と同じ。',
          '高圧（約 180 V）を扱う。HV・TA・EM・K・DPK の線は低圧の線（AN・DP_LED・GND）から 2.5 mm 以上離し、基板の上に絶縁のカバーを付ける（R5）。距離とカバーは基板化のときに審査する。',
-         'J11〜J18 の端子順は ND712Mk00 の J1〜J7 と同じ（1〜9 = 数字 1〜9、10 = 数字 0、11 = 陽極、12 = 小数点）。',
+         'J11〜J18 は IN-12B の管端子番号。1 は陽極、2 は 0、3〜11 は 9〜1、12 は小数点。旧 ND712 の直列コネクタとは異なる。PL31A-P の足番号・向き・取付寸法は現物照合まで保留。',
          '陽極の抵抗 R11〜R18 と小数点の抵抗 R19 の値は点灯試験で決める。初期値は 180 V・15 kΩ で 2.5 mA の実測例から。',
          'フォトカプラの LED の電流制限は nixie_scan 側（120 Ω と 1 kΩ）にある。この基板に 5 V は来ない。'],
   nets={'DP_LED': '小数点のフォトカプラの LED', 'AN1..8': '桁のフォトカプラの LED', 'K0..9': '数字の陰極（全桁共通）。消灯中は約 60 V まで上がる',
@@ -84,7 +84,7 @@ save('nixie_anode', title='ニキシー管 8 桁の陽極切替と管の接続',
   j1={'ref': 'J1', 'note': 'nixie_scan の J4 と同番', 'signals': [f'AN{i}' for i in range(1,9)]+['DP_LED','GND']},
   ext=[{'ref': 'J2', 'note': 'nixie_141 の J2 と同番。数字 1〜9、0 の順', 'signals': [f'K{d}' for d in (1,2,3,4,5,6,7,8,9,0)]},
        {'ref': 'J4', 'note': '高圧の入力。中央は空き（JST XH 3 極）', 'signals': ['HV','NC','GND'], 'nc': {'2': '高圧と GND を離すための空き'}}]
-      +[{'ref': f'J{10+k}', 'note': f'{k} 桁目の管', 'signals': [f'K{d}' for d in (1,2,3,4,5,6,7,8,9,0)]+[f'TA{k}','DPK']} for k in range(1,9)],
+      +[{'ref': f'J{10+k}', 'note': f'{k} 桁目 IN-12B（一体型ソケット候補）', 'signals': [f'TA{k}','K0']+[f'K{d}' for d in range(9,0,-1)]+['DPK']} for k in range(1,9)],
   comps=[ic(f'U{k}','LTV-851','LTV-851',f'{k} 桁目の陽極を入れる',f'AN{k} GND EM{k} HV') for k in range(1,9)]
    +[ic('U9','LTV-851','LTV-851','小数点の陰極を引く','DP_LED GND GND DPK_R'),
      two('R','R1','470k','高圧の放電（上）','HV','HV_MID'), two('R','R2','470k','高圧の放電（下）','HV_MID','GND'), two('R','R19','10k','小数点の電流','DPK','DPK_R')]

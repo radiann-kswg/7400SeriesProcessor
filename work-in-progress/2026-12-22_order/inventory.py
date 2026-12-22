@@ -90,6 +90,21 @@ def collect():
     boards = {}
     for f in sorted((ROOT / "hw/cards").glob("*/card.json")):
         boards[f.parent.name] = inspect(f.parent.name, f.parent, items)
+    # Q49〜51。7 桁の試験機から部品を外さない。新規の管とソケットだけを別枠にする。
+    name = "nixie_anode"
+    if name in boards:
+        raise ValueError("陽極基板を取り込んだら J11〜18 の二重計上を解消してください")
+    panel = ROOT / "work-in-progress/2026-12-22_panel/cards/nixie_anode/card.json"
+    sockets = [c for c in json.loads(panel.read_text("utf8"))["extra_connectors"]
+               if c["ref"] in {f"J{i}" for i in range(11, 19)}]
+    assert sorted(c["ref"] for c in sockets) == [f"J{i}" for i in range(11, 19)]
+    boards[name] = {"status": "draft", "pins": 0, "nc": 0, "todo": []}
+    for i, socket in enumerate(sorted(sockets, key=lambda c: c["ref"]), 1):
+        assert socket["signals"] == [f"TA{i}", "K0", *[f"K{n}" for n in range(9, 0, -1)], "DPK"]
+        items["管", "IN-12B", "小数点あり"].append([name, socket["ref"]])
+    key = ("管ソケット", "IN-12B 用一体型（PL31A-P 候補）", "12 接点・端子形状と取付寸法を確認後に選定")
+    items[key] = [[name, c["ref"]] for c in sockets] + [["予備", str(i)] for i in (1, 2)]
+    boards["予備"] = {"status": "draft", "pins": 0, "nc": 0, "todo": []}
     rows = [[*key, uses] for key, uses in sorted(items.items())]
     for group in ("reviewed", "draft"):
         counts = Counter(k for k, _, _, refs in rows for c, r in refs if boards[c]["status"] == group)
