@@ -18,7 +18,7 @@ DR や紹介のために、リポジトリの Markdown・清書図・回路図�
 | 7400sCCP8 配線チェックリスト（別冊） | [`7400sCCP8_checklist.json`](7400sCCP8_checklist.json) | 配線図集と同じ 3〜17 頁に、設計書の確認 94 項目と出力レジスタの補足 5 項目を掲載。[組み方](#配線チェックリストの記入欄) |
 | 7400sCCP8 訂正表と差し替え用紙 | [`7400sCCP8_errata.json`](7400sCCP8_errata.json) | 2026-12-20 発行分の[訂正表](7400sCCP8_errata/index.md)・[回路図の対応表](7400sCCP8_errata/wiring.md)・用紙 16 枚。[組み方](#訂正表と差し替え用紙) |
 | J1 割当（版 A） | [`j1_proposal.json`](j1_proposal.json) | 本体・カードの向き、端子順、予約用途と信号別の結線先。3 章に PANEL_OK 送受信の審査案（別案）、付録に版 A の回路図照合 |
-| 所有者の判断チェックリスト | [`owner_checklist.json`](owner_checklist.json) | 所有者が決めること、図だけで見る目視 DR の確認順、実物と測定で見る項目、年内の完了判定に残る項目。章は `owner_checklist/` の書き下ろし |
+| 所有者の判断チェックリスト | [`owner_checklist.json`](owner_checklist.json) | 所有者が決めること、図だけで見る目視 DR の確認順、実物と測定で見る項目、完了判定に残る項目。章は `owner_checklist/` の書き下ろし |
 | alu8 カード設計資料 | [`alu8.json`](alu8.json) | alu8 カードの DR 用。アーキテクチャの中の位置づけ、`DESIGN.md`、回路図、配線表、形式検証、出典 |
 | mul カード設計資料 | [`mul.json`](mul.json) | mul カードの `DESIGN.md`、回路図、配線表 |
 | ram カード設計資料 | [`ram.json`](ram.json) | ram カードの `DESIGN.md`、回路図、配線表 |
