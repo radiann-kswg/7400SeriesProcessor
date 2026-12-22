@@ -464,4 +464,4 @@ X5Y2DP の側から見た使い方（2×5 進の符号の載せ方など）は [
 
 19. pc と pmem・ctrl・clk の接続条件。PM-A は SN74HCT157N と CD74ACT157E。SRAM の tOH 最小 10 ns だけでは 1.4 ns 不足する。分岐と同時に STOP へ移るときも、PCK↑ から IR4..7 の変化までに 11.4 ns ＋配線差を確保する。共通クロックの認識時刻差、相手側の駆動電流・電圧、リセット解除も [pc 5〜6 章](../../hw/cards/pc/DESIGN.md) と突き合わせる。
 
-[カード一覧](../README.md#カード別の資料)の core 10 枚がすべて `draft`。負荷、停止・再開時のタイミング、電源の過渡応答と目視 DR は未了。
+[カード一覧](../README.md#カード別の資料)の core 10 枚は、acc・alu8・bsel・mul・ram・rsel の 6 枚が `reviewed`、pc・clk・ctrl・pmem の 4 枚が `draft`（正本は各 `card.json` の `status`）。`reviewed` は発注の承認ではない。負荷、停止・再開時のタイミング、電源の過渡応答と、`draft` の 4 枚の目視 DR は未了。

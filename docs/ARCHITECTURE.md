@@ -33,12 +33,12 @@
 
 ## 2. スロットとカード
 
-役割は `hw/slots.json` に 46 個定義している（core 20 / peripheral 18 / panel 8）。
+役割は `hw/slots.json` に 54 個定義している（core 26 / peripheral 19 / panel 9）。
 各役割は機能上の候補型番を持ち、実装は役割カードとして差し替える（`hw/README.md`）。
 
-- core: ALU / CLA / MUL / RAM / ACC / PC / FLAGS / BSEL / RSEL / IDEC / COND / ZDET / GLUE / CLK / CLKDIV / STEP / RUNSYNC / PHASE / PHDEC / PHHOLD / CSEL / AVALID / PMA / PMM / PMB / PMPWR / PMGUARD
-- peripheral（I/O ポートに接続）: NIXIE / DISPBUF / SCANOSC / SCANCNT / DIGSEL / SEG7 / OUTPORT / INPORT / SEROUT / SERIN / SHIFTER / FIFO / PARITY / COMPARE / TIMER / SERARITH / IOBUS / IOSEL
-- panel: KEYENC / KEYSCAN / LOADADDR / LOADDATA / LOADBUS / BUSMON / LEDDRV / PANLATCH
+- core: ALU / CLA / MUL / RAM / ACC / PC / FLAGS / BSEL / RSEL / IDEC / COND / ZDET / GLUE / CLK / CLKDIV / STEP / RUNSYNC / PHASE / PHDEC / PHHOLD / CSEL / PMA / PMM / PMB / PMPWR / PMGUARD
+- peripheral（I/O ポートに接続）: NIXIE / DISPBUF / SCANOSC / SCANCNT / DIGSEL / SEG7 / OUTPORT / INPORT / SEROUT / SERIN / SHIFTER / FIFO / MUX4 / PARITY / COMPARE / TIMER / SERARITH / IOBUS / IOSEL
+- panel: AVALID / KEYENC / KEYSCAN / LOADADDR / LOADDATA / LOADBUS / BUSMON / LEDDRV / PANLATCH
 
 周辺装置を I/O ポート（入力 16・出力 16）にぶら下げる形にしておくと、新しい型番は「ポートを 1 つ使う装置カード」として追加でき、core を作り直さずに済む。
 同じ拡張ポートには、別の設計の基板（Bi-Quinary の CPU「X5Y2DP」の側で作る周辺基板など）もつなげる。本機は接点を出すだけで、命令セットやクロックの規約は相手と共通にしない（D47。条件は `docs/design/SYSTEM.md` 7.4 節）。
@@ -108,7 +108,7 @@ flowchart LR
 - 走査は CPU クロックと独立している。CPU を手動ステップで止めていても表示は保たれる。
 - 表示バッファの書き込み側は CPU の `OUT 0`〜`OUT 3`（下位ニブルと上位ニブルで 2 桁）、読み出し側は走査カウンタが番地を与える。
 - 既存基板は 7 桁 + 小数点。走査は 8 桁分で設計し、既存基板につなぐ間は 8 桁目を使わない。既存基板につなぐ試験は、高圧試験の設備と手順を確認するまで保留（D124）。
-- 小数点は 4bit 幅の表示バッファに入らないので、位置を別の出力ポートに持つ（Phase 2）。
+- 小数点は 4bit 幅の表示バッファに入らないので、位置を io の出力ポートの OUT 4 に持つ。OUT 5 は点灯の許可に使う（D113）。
 - 桁の切り替え時の消灯期間、陽極抵抗、走査周波数は管のデータシートと実測で決める（Phase 2）。
 - 陰極ドライバは独立した役割カード（NIXIE）にして DIP ソケットで実装し、K155ID1 と 74x141 を換装できるようにする（D26）。カードのコネクタは BCD 4 本・陰極 10 本・電源で、どちらの IC のカードでも同じ並びにする。
 - 陽極はフォトカプラで切り替える。ロジック側と高圧側は、信号と電源の両方を絶縁する案を優先し、陰極カードと陽極・管の基板を同じカバーに入れる（D123、設計中）。フォトカプラを使うだけでは絶縁済みとしない。74x141 の出力耐圧の範囲に収まることを一次資料で確認する。
