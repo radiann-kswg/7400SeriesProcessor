@@ -2,7 +2,8 @@
 
 py -3 swap_fab.py <出力先（新しいフォルダ）> <条件.json>
 
-条件.json: {"bsel": {"rev": ["P3 2026-12-21", "P4 2026-12-22"], "ic": {"U2": "MC74F157AN"}, "shift": {"U2": [0.65, 0]}}, ...}
+条件.json: {"bsel": {"rev": ["P3 2026-12-21", "P4 2026-12-22"], "ic": {"U2": "MC74F157AN"}, "shift": {"U2": [0.65, 0]},
+                      "label": {"B7,B6,B5,B4,B3,B2,B1,B0": [0, 0.45]}, "mark": {"C2": [0.35, 0]}}, ...}
 カードごとに <出力先>/<card>/ へ基板・ZIP・表シルクの SVG・上面の PNG を置き、結果を <出力先>/result.csv にまとめる。
 正式な版は、これを hw/cards/<card>/pcb/ に写して ORDER.md を直し、目視してからにする。
 """
@@ -116,6 +117,9 @@ def one(card, job, dest):
         args += ["--ic", f"{ref}={name}"]
     for ref, (dx, dy) in job.get("shift", {}).items():
         args += ["--shift", f"{ref}={dx},{dy}"]
+    for kind in ("label", "mark"):
+        for names, (dx, dy) in job.get(kind, {}).items():
+            args += [f"--{kind}", f"{names}={dx},{dy}"]
     if job.get("rev"):
         args += ["--rev", *job["rev"]]
     run(*args, quiet=False)

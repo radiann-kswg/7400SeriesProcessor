@@ -1,4 +1,4 @@
-"""基板の IC 型番と版の行だけを差し替える（KiCad 10 の python.exe で動かす）。
+"""基板の IC 型番と版の行を差し替え、印字の位置を直す（KiCad 10 の python.exe で動かす）。
 
 python.exe swap_label.py <元.kicad_pcb> <先.kicad_pcb> --ic U2=MC74F157AN --ic U3=... --rev "P3 2026-12-21" "P4 2026-12-22" --shift U2=0.65,0
 
@@ -6,6 +6,7 @@ python.exe swap_label.py <元.kicad_pcb> <先.kicad_pcb> --ic U2=MC74F157AN --ic
 元の文字列を同じ書体・大きさで作り直し、図形が全部そろう場所を探して消し、新しい文字列を同じ基準点に置く。
 銅・穴・外形・レジストには触らない。1 つでも見つからない、または新しい印字がほかの物に近いときは書かずに止まる。
 --shift は新しい型番の位置を右・下へずらす量（mm）。文字がビアの穴に掛かるときに使う。先のファイルがすでにあるときも止まる。
+--label R7,R6,R5=0.35,0.75 は LED の信号名を、--mark C2=0.35,0 は部品番号を、中身を変えずにずらす。
 silk_text.py と silk_glyphs.json のある場所は環境変数 CCP_SILK_TOOLS で渡す（既定は hw/.temp/pcb-proto）。
 """
 import argparse
@@ -154,6 +155,8 @@ def main():
     ap.add_argument("dst")
     ap.add_argument("--ic", action="append", default=[], metavar="U2=型番")
     ap.add_argument("--shift", action="append", default=[], metavar="U2=右,下", help="型番の位置をずらす量（mm）")
+    ap.add_argument("--label", action="append", default=[], metavar="R7,R6=右,下", help="LED の信号名をまとめてずらす量（mm）")
+    ap.add_argument("--mark", action="append", default=[], metavar="C2=右,下", help="部品番号をずらす量（mm）")
     ap.add_argument("--rev", nargs=2, metavar=("前", "後"), help='版の行の「J1 rev A/PCB 」より後ろ')
     a = ap.parse_args()
     if os.path.abspath(a.src) == os.path.abspath(a.dst):
@@ -195,6 +198,24 @@ def main():
               f"ビアの穴に近い数 {v0[0]} -> {v1[0]}（最小の間隔 {v0[1]:.3f} -> {v1[1]:.3f} mm）"
               f"{' U 番号も寄せた' if moved else ''} {'OK' if not near else 'NG ' + ' / '.join(near)}")
         errors += near
+    for item in a.label + a.mark:
+        names, by = item.split("=", 1)
+        dx, dy = (float(v) for v in by.split(","))
+        if item in a.mark:
+            groups = {n: [board.FindFootprintByReference(n).Reference()] for n in names.split(",")}
+        else:
+            groups = {n: find(board, n, IC_PX, "dotg")[2] for n in names.split(",")}
+        v0 = {n: on_vias(board, g) for n, g in groups.items()}
+        for g in groups.values():
+            for s in g:
+                s.Move(pcbnew.VECTOR2I(MM(dx), MM(dy)))
+        near = {b for g in groups.values() for b in check(board, g, {s.m_Uuid.AsString() for s in g})}
+        v1 = {n: on_vias(board, g) for n, g in groups.items()}
+        for n in groups:
+            if v0[n][0] or v1[n][0]:
+                print(f"{n} ビアの穴に近い数 {v0[n][0]} -> {v1[n][0]}（最小の間隔 {v0[n][1]:.3f} -> {v1[n][1]:.3f} mm）")
+        print(f"{names} を右へ {dx}・下へ {dy} mm ずらした {'OK' if not near else 'NG ' + ' / '.join(sorted(near))}")
+        errors += sorted(near)
     if a.rev:
         old, name = ("J1 rev A/PCB " + r for r in a.rev)
         x, y, shapes = find(board, old, REV_PX, "dotg")
