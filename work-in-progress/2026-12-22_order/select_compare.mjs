@@ -111,6 +111,10 @@ export async function compareSelect({chips,paired,boot,script,run,falls,longest,
   console.log("D141",variant,active,"active in",SCENES.離脱.length)
   assert.equal(active,6)
   if (process.argv[5]==="link") return
+  if (guarded && process.argv[5]==="arm") {
+    const {earlyArm}=await import("./early_arm.mjs")
+    return earlyArm({simulate:(t,memory)=>valid(run(prepare(t),{fault:{},memory})),script,falls})
+  }
   if (series && process.argv[5]==="stack") {
     const {checkStack}=await import("./stack_check.mjs")
     return checkStack({guarded,normal,write,simulate:t=>valid(run(prepare(t),{fault:{}})),script,falls})
