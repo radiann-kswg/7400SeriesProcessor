@@ -13,6 +13,13 @@ def drops(contact):
     return j10, far, old_j10
 
 
+def location(split, contact):
+    """D138。小基板は左右へ個別給電。直載せ時の J10 は従来の局所配線。"""
+    cable = 21 * .35 + 2 * contact
+    j10 = 11.8 + RIGHT * cable if split else drops(contact)[0]
+    return j10, (LEFT + .12) * (cable + 15.1 / 1.530)
+
+
 def window(pp, j10=10, far=110, tol=TOL):
     lower = max(5000 + j10, 4750 + far)
     return (lower + pp / 2) / (1 - tol), (5250 - pp / 2) / (1 + tol)

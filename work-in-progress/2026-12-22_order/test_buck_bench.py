@@ -4,6 +4,23 @@ import buck_bench as bench
 
 
 class LoadTest(unittest.TestCase):
+    def test_first_sample_and_remote_drop(self):
+        from power import location, window
+        v = bench.ptn(19600)
+        self.assertAlmostEqual(v, 5.13032, places=5)
+        self.assertLess(v * .97, 5)
+        self.assertGreater(v * 1.03, 5.25)
+        self.assertAlmostEqual(bench.output(v, 1.5, 47, .020, 376, 5), 5.24050, places=5)
+        self.assertGreater(bench.output(v, 1.5, 47, .025, 376, 5), 5.25)
+        for split, contact, drop in [(False, 10, 9.755), (True, 10, 50.3635), (True, 20, 78.5635)]:
+            near, far = location(split, contact)
+            self.assertAlmostEqual(near, drop)
+            self.assertGreater(far, 70)
+            low, high = window(55, near, far)
+            self.assertEqual(low > high, split)
+            low, high = window(55, near, far, .03)
+            self.assertGreater(low, high)
+
     def test_trim_is_not_bounded_to_logic_range(self):
         # TI SLTS228C p.10 Table 2。開放時は 2.5 V。
         self.assertAlmostEqual(bench.ptn(21000), 4.996, places=3)
