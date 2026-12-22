@@ -6,7 +6,7 @@ const check=digital()
 const links=JSON.parse(execFileSync(process.env.PYTHON||"python",
   ["-B",fileURLToPath(new URL("cutoff.py",import.meta.url)),"--pins"],{encoding:"utf8"}))
 
-function board(fault) {
+export function board(fault) {
   // 7400 is only the binary NAND truth table of 74132. The model has no hysteresis.
   const parts=(links[fault]??links.none).map(p=>({...p,part:"74x00"}))
   function chip(ref,part,s) {
