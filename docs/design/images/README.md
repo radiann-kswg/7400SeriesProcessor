@@ -50,7 +50,7 @@
 | `loader_led_read.png` | 手動ローダ入門の 1 章。pmem の番地 LED 8 個（D8〜D1）と命令語 LED 16 個（D24〜D9）を 4 個ずつ区切り、8・4・2・1 を足して FF と A55A を読む。D9 も点けば A55B になる例 | `docs/handouts/7400sCCP8_loader/led.md`、`hw/cards/pmem/DESIGN.md` 3 章 |
 | `loader_write_steps.png` | 手動ローダ入門の 2 章。FF 番地に A55A を書いて読み戻す 7 つの手順（STOP・READ → F F AS → A55A → WRITE → WI → READ → RD）と、各手順でのローダの入力 LD・本体の番地・本体の命令語の表示 | `docs/handouts/7400sCCP8_loader/use.md`、`docs/design/LOADER.md` 3・4 章 |
 | `loader_bus_owner.png` | 手動ローダ入門の 3 章。1 回の書込みで LOE_n・OE_n・LBUF_n・PWE_n・WE_n の H と L が 8 つの区間でどう変わり、データ線 PD の送り手が SRAM → なし → ローダ → なし → SRAM と替わるか | `docs/handouts/7400sCCP8_loader/bus.md`、`hw/cards/pmem/DESIGN.md` 3.2・6.2 節 |
-| `manual_parts.png` | 操作マニュアルの表紙と 2 章。さわる所（ローダ・操作部・io 基板）11 か所と見る所 12 か所の名前とはたらき。並びは略図 | `docs/design/SYSTEM.md` 5.2・7.3 節、`docs/design/LOADER.md` 3 章、`hw/cards/io/DESIGN.md` |
+| `manual_parts.png` | 操作マニュアルの 2 章。さわる所（ローダ・操作部・io 基板）11 か所と見る所 12 か所の名前とはたらき。並びは略図 | `docs/design/SYSTEM.md` 5.2・7.3 節、`docs/design/LOADER.md` 3 章、`hw/cards/io/DESIGN.md` |
 | `manual_step.png` | 操作マニュアルの 6 章。STEP を 5 回押すあいだの RUN・位相・番地・命令語・A の変化。A に 42 が入るのは 5 回目 | `docs/design/SYSTEM.md` 5 章、`hw/cards/clk/DESIGN.md` 3.2 節 |
 | `manual_word.png` | 操作マニュアルの 7 章。命令 4 桁（0A42・2905・3900・F201）を左から順に読む | `docs/ARCHITECTURE.md` 3 章、`sim/isa.py` |
 | `manual_loop.png` | 操作マニュアルの 8 章。3・2・1・0 と数える 6 語のプログラムと、8 番の LED・Z の変化 | `sim/run.py` の実行結果 |
