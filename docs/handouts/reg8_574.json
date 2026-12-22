@@ -1,6 +1,6 @@
 {
   "title": "reg8_574 カード設計資料",
-  "subtitle": "8bit レジスタカード（SN74ABT574A）　io 基板の出力ポート 8（D48）",
+  "subtitle": "8bit レジスタカード（SN74ABT574AN）　io 基板の出力ポート 8（D48）",
   "cover_image": "docs/design/images/reg8_574_context.png",
   "status": "reviewed　版 A・io J3 直挿し。C1 と io 側 C4 を併用。嵌合・高さ・波形は別途確認",
   "contents": "1 章 動作と電気計算、2 章 回路図、3 章 配線表",
