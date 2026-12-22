@@ -34,5 +34,6 @@ class BuckTest(unittest.TestCase):
 
     def test_warning_before_loss_of_regulation(self):
         self.assertAlmostEqual(warning_us(7.25), 501.88, places=2)
+        self.assertEqual(warning_us(9.2), 0)  # SD-25A-5
         self.assertEqual(warning_us(9.6), 0)
         self.assertEqual(warning_us(10), 0)

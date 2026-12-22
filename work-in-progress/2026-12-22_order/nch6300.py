@@ -37,7 +37,7 @@ def models(efficiency=.75):
         # 1 桁を連続負荷と仮定。小数点単独は電流分流を無視したストレス比較。
         branch = digit["need"]/1000 + HIGH/(470000*.95)
         module = HIGH*branch/efficiency
-        result.append(dict(W=module+MAX12*logic, mA=1000*module/MIN12,
+        result.append(dict(W=module+MAX12*logic, mA=1000*module/MIN12, logic_A=logic,
                            mean=digit["nominal"]*7/64, required_ctr=digit["ratio"],
                            dp=1000*(HIGH-135)/(anode*(1-u)+10000*.95)))
     return result
