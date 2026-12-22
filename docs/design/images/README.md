@@ -16,7 +16,7 @@
 | `main_key.png` | 採用前の案。違うカード・逆向き・列ずれを、ピンが届く前に止める囲い（母板の輪とカードの筒）の平面、降ろす途中の断面、11 種類の突起の位置 | `docs/REQUIREMENTS.md` の D88・D102・D112 |
 | `main_stand.png` | 仮の配置案。幅 600 × 奥行 450 mm に、母板 2 枚・ローダ・操作部・保護基板・表示を並べた形とケーブルの長さ | `docs/REQUIREMENTS.md` の D96・D98・D101・D103 |
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
-| `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
+| `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35・D113・D114・D117 |
 | `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC・PH-HOLD） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
 | `arch_io.png` | io 基板の中の流れ（ポート選択・出力ポート 8・入力ポート 8 と、本体の PM-B・GLUE・RSEL・ZDET・ACC・COND） | `hw/system.json` の io 基板の信号、`SYSTEM.md` 7.4 節、D31・D41 |
 | `repo_overview.png` | このリポジトリでできること（設計を読む・エミュレータで動かす・回路図を生成する・資料を組む、の入口と、デモプログラムの結果） | `README.md`、`sim/programs/mul_nixie.asm`、`python -m sim.run` の出力 |
@@ -77,7 +77,7 @@
 
 `arch_datapath.png`・`arch_control.png`・`arch_boards.png` は 2026-12-04 に、RAM の上位を 74x189 にした変更（`hw/system.json` 0.4-draft）に合わせて書き出し直した。
 
-`arch_nixie.png` は 2026-11-25 に `docs/ARCHITECTURE.md` 5 章の概念図（Mermaid）と D17〜D19・D26・D35 から作図し、書き出した（キャンバスの Nixie）。設計資料 PDF では、この Mermaid の図をこの図に差し替えて載せる。
+`arch_nixie.png` は 2026-11-25 に `docs/ARCHITECTURE.md` 5 章の概念図（Mermaid）と D17〜D19・D26・D35 から作図し、書き出した（キャンバスの Nixie）。設計資料 PDF では、この Mermaid の図をこの図に差し替えて載せる。 2026-12-22 に、第 1 弾の製作対象になったこと（D95）、陰極ドライバの SN74141N を独立カードのソケットに載せること（D117・D26）、7 桁から試すこと（D114）、表示制御（D113）を反映して描き直した。
 
 `arch_loader.png`・`arch_io.png` は 2026-11-25 に `hw/system.json`（v0.3）の信号から作図し、書き出した（キャンバスの Loader・Io）。生成物の全体図（`../generated/fig_loader.svg`・`fig_io.svg`）と同じ内容を、配置を人が決めて描き直したもの。
 
