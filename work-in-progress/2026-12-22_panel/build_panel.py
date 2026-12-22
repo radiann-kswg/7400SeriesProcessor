@@ -11,8 +11,8 @@ def spec(part, variant):
            'method': 'Collection の pinouts.json から写した。' + variant + ' の照合。実際に使う型番は別途照合する', 'confidence': e['confidence'], 'url': e['url']}, 'pins': ps}
     (root/'hw/pinspec'/f'{part}.json').write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding='utf8')
 for a in (('74x170','SN74LS170N'), ('74x670','CD74HC670E'), ('74x251','SN74HC251N'), ('74x17','SN7417N'), ('74x175','TC74HC175AP')): spec(*a)
-(root/'hw/pinspec/LTV-851.json').write_text(json.dumps({'part': 'LTV-851', 'package_pins': 4, 'source': {'doc_id': 'Lite-On LTV-851 Series, BNS-OD-C131/A4, Rev. D (2013-05-07)', 'page': '6/11・7/11（定格）。端子の図は 2/11・3/11 で未目視', 'checked': '2026-12-22',
-    'method': '端子割当は既存の ND712Mk00 の回路図から写した。定格は文字層の読み取りで、頁の目視はまだ', 'confidence': 70, 'url': 'https://www.mouser.com/catalog/specsheets/lite-on_lites10329-1.pdf'},
+(root/'hw/pinspec/LTV-851.json').write_text(json.dumps({'part': 'LTV-851', 'package_pins': 4, 'source': {'doc_id': 'LITE-ON LTV-851, BNS-OD-C131/A4, Rev. C (21st June)', 'page': '2 頁（無印 DIP-4 の端子図）、5 頁（絶対最大定格）、6 頁（電気・光学特性）', 'checked': '2026-12-22',
+    'method': 'メーカー資料を目視。無印のインク印字・レーザー印字の両図で 1=A、2=K、3=E、4=C を確認。高圧回路の動作と絶縁は未検証。', 'confidence': 98, 'url': 'https://datasheet.octopart.com/LTV-851-Lite-On-datasheet-137081480.pdf'},
     'pins': {'1': {'name': 'A', 'dir': 'passive'}, '2': {'name': 'K', 'dir': 'passive'}, '3': {'name': 'E', 'dir': 'passive'}, '4': {'name': 'C', 'dir': 'passive'}}}, ensure_ascii=False, indent=2), encoding='utf8')
 
 def ic(ref, part, dev, role, nets, why='この基板では使わない'):
