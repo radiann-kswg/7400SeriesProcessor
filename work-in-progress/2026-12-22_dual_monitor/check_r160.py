@@ -1,11 +1,12 @@
 """R40・R60 を 100 Ω から 160 Ω に替えたときの、許可が出る電圧の幅、断予告から J10 が下がるまでの時間、負荷の段差（D149〜151）。
 
     python -B check_r160.py        （ngspice 42、4 コアで約 1 分）
+    python -B check_r160.py lag    J10 がゆっくり下がるときの、しきい値から許可が切れるまでの遅れ（約 30 秒）
     python -B check_r160.py all [10100]   159 件の故障すべてで、部品が悪い側のときの 12 V の遮断。数字は R45・R65 [Ω]
 
 しきい値の幅は Codex の cutoff.md（d3eae51）と同じ広い条件。動きの計算は check_dual.py の模型。card.json は変えない。
 """
-import concurrent.futures as cf, itertools, os
+import concurrent.futures as cf, itertools, os, re
 from pathlib import Path
 from runpy import run_path
 
@@ -59,6 +60,14 @@ def step(a):
     r = sim(mod(top)(N(E["ON"] + f"\nIst j10 0 PWL(0 0 40m 0 40.001m {i1-i0})", "45m", m, step="0.5u", ij=i0, **GOOD)))
     return top, i0, i1, r["j0"], r["lo"], r["p0"] > 2.5, r["p"] > 2.5
 
+def lag(a):
+    """J10 を傾き k [mV/µs] で下げ、許可が切れた瞬間の J10。コイルは切り離して J10 の監視だけを見る。しきい値は一番低い個体、C40・C60 は +20%（時定数は抵抗 +1.25% に合わせる）。slow は比較器の応答の倍率（1 = 代表値 1.3 µs。資料に最大値は無い）。"""
+    top, k, slow = a; f = mod(centre(top, 0)); t0 = trip(top)[0]; w = max(20, 40 / k)
+    s = f(N(E["ON"] + f"\nVrp rp 0 PWL(0 0 1m 5.2 39.9m 5.2 40m {t0 + .02} {40000 + w}u {t0 + .02 - k * 1e-3 * w})\nRrp rp j10 1m", "41m", [".meas tran j FIND V(j10) WHEN V(pwr)=2.5 FALL=1 TD=39.95m"], step=".2u", ij=.42, **{**GOOD, "L": 1e6}))
+    for c in ("C40", "C60"): s, n = re.subn(rf"^(C{c} \S+ \S+) \S+", rf"\1 {12 * top * 1.0125 / centre(top, 0)}n", s, flags=re.M); assert n == 1
+    assert s.count("Cq q 0 1.9n") == 1; s = s.replace("Cq q 0 1.9n", f"Cq q 0 {1.9 * slow}n")
+    return top, k, slow, t0, sim(s)["j"]
+
 def worst(a):
     """故障 1 つ＋悪い側の部品＋手前の監視のしきい値が最低。(名前, 前から L なら None、L のときの J10, 5.00 V までの余裕 [µs])"""
     (n, f), rv = a; c = f if isinstance(f, set) else set(); g = f if callable(f) else (lambda t: t); r45 = rv - 1e4 + D["LOW"]
@@ -70,6 +79,11 @@ def worst(a):
 
 if __name__ == "__main__":
     import sys
+    if sys.argv[1:2] == ["lag"]:
+        with cf.ThreadPoolExecutor(os.cpu_count()) as ex:
+            for top, k, slow, t0, j in ex.map(lag, itertools.product((100, 160), (.5, 2), (1, 2))):
+                d = 1e3 * (t0 - j); print(f"{top} Ω、J10 が {k} mV/µs で低下、比較器 {1.3*slow:.1f} µs: しきい値 {t0:.4f}、許可が切れたとき J10 {j:.4f} V（{d:.2f} mV、{d/k:.2f} µs 遅れ）。許せる傾き [mV/µs]" + "、".join(f" {v} V まで {1e3*(t0-v)/(d/k):.1f}" if t0 > v else f" {v} V は静止でも不足" for v in (5.065, 5.06125)))
+        raise SystemExit
     if sys.argv[1:2] == ["all"]:
         rv = float((sys.argv[2:] + ["1e4"])[0])
         with cf.ThreadPoolExecutor(os.cpu_count()) as ex: res = list(ex.map(worst, [(f, rv) for f in D["F"]]))
