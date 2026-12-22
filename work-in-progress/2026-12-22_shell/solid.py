@@ -42,6 +42,7 @@ def stop(a, b, rot=0, dx=0, dy=0):
         if (s.translate((0, 0, float(g))) ^ f).volume() > 1e-3: return round(float(g), 2)
     return None
 def save(m, fn, flip=False):
+    m = m.mirror((0, 1, 0))          # 計算の y は手前が正（左手系）。実物の向きに直して書き出す
     if flip: m = m.rotate((180, 0, 0))
     q = m.to_mesh(); t = trimesh.Trimesh(np.asarray(q.vert_properties)[:, :3], np.asarray(q.tri_verts))
     t.apply_translation((0, 0, -t.bounds[0][2])); t.export(fn)
