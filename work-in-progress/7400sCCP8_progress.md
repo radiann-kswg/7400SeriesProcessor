@@ -1,6 +1,8 @@
 # 7400sCCP8 の進捗
 
-2026-12-22　詳細設計中（Phase 2）。**[夜間再検査](2026-12-22_night.md)で見積用 8 枚の製造データが一致。正式版・発注承認とも 0 枚。** [要件 D14・D20・D38・D44・D86〜D154](../docs/REQUIREMENTS.md) と各 [card.json](../hw/cards/) を優先する。
+2026-12-22　詳細設計中（Phase 2）。**[夜間再検査](2026-12-22_night.md)で見積用 8 枚の製造データが一致。正式版・発注承認とも 0 枚。** [要件 D14・D20・D38・D44・D86〜D155](../docs/REQUIREMENTS.md) と各 [card.json](../hw/cards/) を優先する。
+
+**[発注順序と嵌合確認（D155）](2026-12-22_order/two_orders.md)**　第 1 回は 2027 年 1 月 20 日までに母板以外。届いたカードで正挿し・逆挿しを無通電で試し、結果を反映して必要な修正と再検査を終えた母板を第 2 回とする。ブリッジ基板の回は未決。
 
 **審査（12 月 22 日改訂）**　原則は Muse・Claude・Codex の三者照合。相違・判断不能と重大な安全項目は Muse と所有者で二者 DR。予算・支出、仕様、図面の確定、製造・発注、公開等は所有者が裁定する。過去の四者照合は当時の記録。本人の目視・実測・承認と照合を区別する。
 
@@ -95,11 +97,14 @@
 | 時期・Issue | 判定と作業 |
 |---|---|
 | 12 月 21 日 [#7](https://github.com/radiann-kswg/7400SeriesProcessor/issues/7)・[#8](https://github.com/radiann-kswg/7400SeriesProcessor/issues/8) | 両方完了。#7 の 3 枚は版 A の目視を終了。現物確認を残す。#8 の共通残件は #9 で追う |
-| 12 月 22 日（火）[#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 15 図・8 作業版・4 仮基板を再検査。8 枚の ORDER A〜E は計 113 行未確認（共通項目の重複を含む）。Claude の改版と Codex の独立検査後、[正式版 v1.00](2026-12-21_pcb_version.md)でシルク・ORDER.md・製造 ZIP・見積版を照合。Muse は同一版・数量で分割案を比較。第 1 弾全回の製造費＋送料 45,000 円以内、部品別枠。所有者が分割・発注を判断 |
-| 12 月 23 日（水）03:30 JST [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 改版分と残件を再検査。未了は基板別の理由と担当、次の判定日を残す |
-| 12 月 31 日 [#13](https://github.com/radiann-kswg/7400SeriesProcessor/issues/13)・#9 | 全体の回路、BOM、技術検証と未決事項を再判定。先行試作の成立だけで全体を完了にしない |
-| 2027 年 | 1 月の基板受取を目標に、[#11](https://github.com/radiann-kswg/7400SeriesProcessor/issues/11) で 3 月の組立・単体確認、[#12](https://github.com/radiann-kswg/7400SeriesProcessor/issues/12) で 4 月 3 日までの結合・デモを追う |
+| 12 月 22 日（火）[#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 15 図・8 作業版・4 仮基板を再検査。8 枚の ORDER A〜E は計 113 行未確認（共通項目の重複を含む）。Claude の改版と Codex の独立検査後、[正式版 v1.00](2026-12-21_pcb_version.md)でシルク・ORDER.md・製造 ZIP・見積版を照合。Muse は同一版・数量で見積もりを比較。第 1 弾全回の製造費＋送料 45,000 円以内、部品別枠。**12-22 17:55・17:57 の所有者の決定で、年内の発注はやめ、下の 2 便に分ける**。発注の承認ではなく、審査と検査の条件は変わらない |
+| 12 月 23 日（水）03:30 JST [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 改版分と残件を再検査。この日の発注は目標にしない。未了は基板別の理由と担当、次の判定日を残す |
+| 12 月 31 日 [#13](https://github.com/radiann-kswg/7400SeriesProcessor/issues/13)・#9 | 全体の回路、BOM、技術検証と未決事項を途中の確認として再判定。先行試作の成立だけで全体を完了にしない |
+| 2027 年 1 月 15〜18 日 [#9](https://github.com/radiann-kswg/7400SeriesProcessor/issues/9)・[#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 母板以外の発注データを完成させる目安。D50 の合格（D94）、D136 の計算の合格、正式版 v1.00 の照合を終えた基板だけを発注の判断へ渡す |
+| 2027 年 1 月 20 日まで [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | **1 便目: 母板以外**（カードなど）をまとめて発注。20 日は母板以外の期限と読んでいる（所有者の言葉に母板の期限は無い）。条件がそろわない基板は入れず、早めに所有者へ知らせる |
+| 1 便目が届いたあと [#10](https://github.com/radiann-kswg/7400SeriesProcessor/issues/10) | 届いたカードで、電源をつながずに嵌合と逆挿しを試す（D136）。合格してから **2 便目: 母板** を発注。左右をつなぐブリッジ基板をどちらの便に入れるかは**相談中**。母板の便は春節の休業と重なるおそれがあり、業者の休業日は未確認 |
+| 2027 年 | 基板の受取の時期は 2 便の発注日が決まってから見直す。いまの目標は、[#11](https://github.com/radiann-kswg/7400SeriesProcessor/issues/11) で 3 月の組立・単体確認、[#12](https://github.com/radiann-kswg/7400SeriesProcessor/issues/12) で 4 月 3 日までの結合・デモを追う |
 
 ## 未了
 
-改版後の製造検査・実寸・見積もり・分割判断と全体設計の残件がある。更新時は対象版と証拠を各行に残し、対応した Issue の完了項目のみチェックする。実測を伴う項目は測定値が出るまで残す。
+改版後の製造検査・実寸・2 回分の見積もり・ブリッジ基板の発注回の判断と全体設計の残件がある。更新時は対象版と証拠を各行に残し、対応した Issue の完了項目のみチェックする。実測を伴う項目は測定値が出るまで残す。
