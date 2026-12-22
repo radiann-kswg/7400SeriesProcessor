@@ -25,7 +25,7 @@
     {"device": "SN74F138N", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
     {"device": "SN74ALS138AN", "footprint": "Package_DIP:DIP-16_W7.62mm_Socket", "state": "assumed"},
     {"device": "SN74ALS244CN", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed"},
-    {"device": "SN74ABT574A", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed", "note": "reg8_574 の card.json の device。挿入形の注文型番は SN74ABT574AN"}
+    {"device": "SN74ABT574AN", "footprint": "Package_DIP:DIP-20_W7.62mm_Socket", "state": "assumed", "note": "reg8_574 の card.json の device。挿入形の注文型番は SN74ABT574AN"}
   ],
   "passive": [
     {"kind": "C", "value": "0.1u", "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm", "state": "assumed", "note": "積層セラミック、足の間隔 5.0 mm"},

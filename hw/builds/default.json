@@ -268,7 +268,7 @@
       "parts": [
         "74x574"
       ],
-      "device": "SN74ABT574A",
+      "device": "SN74ABT574AN",
       "note": "io 基板（D41）"
     }
   ]
