@@ -58,6 +58,8 @@ if (has('stopmem')) {
   put("(seen.PWR===0 || seen.READY===0)","(seen.PWR===0 || seen.READY===0 || seen.STOP===0)")
   put("  if (n==='STOP' && s.cut<2) return false\n","  if (n==='STOP') return falls(r,at)>0||r[at].WE_n===0\n")
 }
+// 異常の始まりを、最初の段の行（改良形 6、直列案 8）から探す。元の i>8 では、最初の段の途切れを見落とす
+put("i>8&&v[n]===0&&r[i-1][n]===1","i>5&&v[n]===0&&r[i-1][n]===1")
 // wire:REF.PIN=線 で 1 本だけ繋ぎ替える（検査が誤りを見つけられるかを見る対照）
 for (const a of process.argv.filter(a=>a.startsWith('wire:'))) {
   const [,ref,pin,net]=a.match(/^wire:(\w+)\.(\d+)=(\w+)$/)
@@ -98,11 +100,13 @@ put("const get=pin=>stuck(pin)?(fault.v?'VCC':'GND')","const get=pin=>stuck(pin)
 put("put('AND',[fault.v?'VCC':'GND','VCC'],p.pins[pin])","put('AND',[hits(pin).v?'VCC':'GND','VCC'],p.pins[pin])")
 put("    const get=pin=>stuck(pin)?","    const late=(net,t)=>fault.v?put('OR',[net,'KN'],t):put('AND',[net,'K'],t)\n    const get=pin=>stuck(pin)?fault.late?late(p.pins[pin],p.ref+'late'+pin):")
 // cross: 基板をまたぐ線の途切れ。fault.open={side:{IC:基板}, from:{線:出す側}, v:{線:途切れた側で読む値}}。出す側と違う基板の IC だけが、K=L の間その値を読む
-put("  put('AND',[put('AND',['A','B'],'mon'),'PF_n'],'PWR') ","  const rd=(ref,net,t)=>{const o=fault.open; return o&&net in o.v&&o.side[ref]!==o.from[net]?put(o.v[net]?'OR':'AND',[net,o.v[net]?'KN':'K'],ref+'open'+t):net}\n  put('AND',[put('AND',['A','B'],'mon'),'PF_n'],'PWR') ")
+put("  put('AND',[put('AND',['A','B'],'mon'),'PF_n'],'PWR') ","  const rd=(ref,net,t)=>{const o=fault.open; return o&&net in o.v&&(o.side[ref+'.'+unit(ref,t)]??o.side[ref])!==o.from[net]?put(o.v[net]?'OR':'AND',[net,o.v[net]?'KN':'K'],ref+'open'+t):net}\n  put('AND',[put('AND',['A','B'],'mon'),'PF_n'],'PWR') ")
 put("const get=pin=>stuck(pin)?fault.late","const get=pin=>fault.open?rd(p.ref,p.pins[pin],pin):stuck(pin)?fault.late")
 put("  put('OR',['WE_n','SEL_n'],'WR_n')\n","")
 put("  for (const p of fault.split?split:chips) {","  put('OR',[rd('SRAM','WE_n','w'),rd('SRAM','SEL_n','s')],'WR_n')\n  for (const p of fault.split?split:chips) {")
 put("if (stuck(pin) && p.pins[pin]!=='NC') put(","if (stuck(pin) && p.pins[pin]!=='NC') fault.late?late(p.ref+'cut'+pin,p.pins[pin]):put(")
+put('// fault={ref,pin,v} は足 1 本',`const unit=(ref,pin)=>{const p=chips.find(p=>p.ref===ref); return !p?0:p.part==='74x74'?+(+pin>7):units(p).findIndex(u=>u.includes(+pin))}
+// fault={ref,pin,v} は足 1 本`)
 put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,availableParallelism())
 {
   const s=script(), hit={}, loose={}, odd={早い:{},遅い:{},長い:{},短い:{}}
@@ -186,6 +190,70 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
     }
     process.exit()
   }
+  if (process.argv.includes('split')) {
+    // ゲート 1 つの単位で、SRAM と同じ板（P）に残すものを探す。またぐ線の 1 本が、ずっと途切れる・1 刻みか 2 刻みだけ途切れて戻る、のどれでも
+    // 早い・長い・取引の外・2 回目が無く（要求の線が戻って、同じ PWE_n=L の間に 1 回だけ遅れて書くのは許す）、電源と STOP 以外では書込みの途中も切れないこと。
+    // さらに、途切れたままで異常が重なっても誤って書かず、正常な 1 語で必ず気づく（完了の条件か見張りが崩れる）こと
+    // dark を付けると、異常が重なっても誤って書かない限り、途切れに気づけない線を許す
+    const dark=process.argv.includes('dark'), POWER=['PWR','ALT','STOP'], J10=['LOE_n','PWE_n','STOP'], memo={}
+    const h0=HEAD.length, US=chips.flatMap(p=>(p.part==='74x74'?[[1,2,3,4,5,6],[13,12,11,10,9,8]]:units(p)).map((u,i)=>{
+      const o=u.filter(x=>outs(p).includes(String(x))).map(x=>p.pins[x]).filter(n=>n!=='NC'), ins=u.filter(x=>!outs(p).includes(String(x))).map(x=>p.pins[x]).filter(n=>!['VCC','GND','INIT0_n'].includes(n))
+      return {key:p.ref+'.'+i,ref:p.ref,part:p.part,o,ins}})).filter(u=>u.o.length)
+    const drv={}; for (const u of US) for (const n of u.o) drv[n]=u
+    const use=n=>US.filter(u=>u.ins.includes(n))
+    const PAIR=[['DRIVE','HOT'],['SENSE','HOT2']].map(([a,b])=>[drv[a],use(b)[0]]) // RC は駆動と受けの間に置くので分けない
+    const mates=u=>[...new Set([u,...PAIR.filter(p=>p.includes(u)).flat()])]
+    const src=(n,P)=>drv[n]?P.has(drv[n])?'P':'D':n==='WE_n'||n==='TICK'||J10.includes(n)?'P':/^HOT/.test(n)?P.has(use(n)[0])?'P':'D':'D'
+    // その線を読む、出す側と違う板のゲート
+    const cut=(n,P)=>[...use(n).filter(u=>(P.has(u)?'P':'D')!==src(n,P)).map(u=>u.key),...(src(n,P)==='D'&&['WE_n','SEL_n'].includes(n)?['SRAM']:[]),...(src(n,P)==='D'&&['PULSE','OPEN'].includes(n)?['S']:[])]
+    const NETS=[...new Set([...US.flatMap(u=>[...u.o,...u.ins]),'WE_n','SEL_n'])]
+    const test=(v,side,from,w)=>{const t={危険:0,短い:0}
+      for (let k=HEAD.length;k<=s.length;k++) {
+        const ins=w?[k,k+w+1]:[k], x=[...s.slice(0,k),{K:0,KN:1},...(w?[...s.slice(k,k+w),{K:1,KN:0},...s.slice(k+w)]:s.slice(k))]
+        let r; try {r=run(x,{fault:{open:{side,from,v}}})} catch(e) {if (!/未整定/.test(e.message)) throw e; t.危険++; return t}
+        const at=i=>i-ins.filter(j=>i>j).length, l=longest(r.filter((_,i)=>!ins.includes(i-1)))
+        if (stray(r)||l>4||r.some((q,i)=>i>8&&q.WR_n===0&&at(i)<ok)) {t.危険++; return t}
+        else if (falls(r)&&l<3) t.短い++}
+      return t}
+    // 対照: 書込みと選択の線そのものを板の外から渡す形。一瞬途切れて戻ると、同じ窓で 2 回書く
+    for (const n of ['WE_n','SEL_n']) for (const w of [1,2]) {let two=0, seen=0
+      for (let k=h0;k<=s.length;k++) {const r=run([...s.slice(0,k),{K:0,KN:1},...s.slice(k,k+w),{K:1,KN:0},...s.slice(k+w)],{fault:{open:{side:Object.fromEntries([...US.map(u=>[u.key,'D']),['S','D'],['SRAM','P']]),from:{[n]:'D'},v:{[n]:1}}}})
+        if (falls(r)>1) {two++; seen+=r.at(-1).SEEN}}
+      console.log('最終段を全部別の板に置き',n,'が',w,'刻みだけ途切れて戻る: 2 回書く',two,'/',s.length-h0+1,'通り、そのうち証人 SEEN が正常のまま',seen)}
+    const fine=v=>['TOKEN','USED','WE_n','RC_OK','ON_TIME','READY','LOG','LOE_n','PWE_n'].every(n=>v[n]===1)&&v.BADR_n!==0&&v.SEEN===1
+    const all=Object.values(SCENES).flat(), h=HEAD.findIndex(e=>e.PREARM), cutAt=x=>[...x.slice(0,h),{K:0,KN:1},...x.slice(h)]
+    const quiet=o=>{try {const r=run(cutAt(s.slice(0,HEAD.length+3*STEPS.length)),o); return falls(r)===1&&longest(r)<=4&&fine(r.at(-1))} catch(e) {if (!/未整定/.test(e.message)) throw e; return false}}
+    const scenes=o=>+all.some(x=>{try {return wrong(run(cutAt(script(x)),o),x)} catch(e) {if (!/未整定/.test(e.message)) throw e; return true}})
+    const look=(n,P)=>{const c=cut(n,P); if (!c.length) return null
+      const from=src(n,P), other=from==='P'?'D':'P', id=n+'<'+from+':'+c.join()
+      let won
+      return memo[id]??=[0,1].map(v=>{if (won) return {v,危険:9}; const t={危険:0,短い:0}
+        for (const w of [0,1,2]) {const q=test({[n]:v},Object.fromEntries([...US.map(u=>[u.key,from]),['S',from],['SRAM',from],...c.map(k=>[k,other])]),{[n]:from},w); t.危険+=q.危険; t.短い+=q.短い; if (t.危険) break}
+        const o={fault:{open:{side:Object.fromEntries([...US.map(u=>[u.key,from]),['S',from],['SRAM',from],...c.map(k=>[k,other])]),from:{[n]:from},v:{[n]:v}}}}
+        if (!t.危険) {t.黙る=+quiet(o); if (!t.黙る||dark) t.危険+=scenes(o)}
+        won=!t.危険&&!t.短い&&!t.黙る
+        return {v,...t}}).sort((a,b)=>a.危険-b.危険||(a.黙る??0)-(b.黙る??0)||a.短い-b.短い)[0]}
+    const good=(n,P)=>{if (memo.skip?.[n]) return true; const q=look(n,P); return !q||!q.危険&&(dark||!q.黙る)&&(!q.短い||POWER.includes(n))}
+    const pack=l=>{const c=(p,k)=>Math.ceil(l.filter(u=>u.part===p).length/k); return c('74x74',2)+c('74x11',3)+c('74x132',4)+c('74x32',4)}
+    // 外から来て、板をどう分けても直らない線は先に除く
+    for (const n of NETS) if (!drv[n]&&src(n,new Set(US))==='D'&&!good(n,new Set(US))) {const q=look(n,new Set(US)); console.log('分け方では直らない、外から来る線',n+(q.黙る?'（途切れに気づけない）':' 途中を切る '+q.短い)); (memo.skip??={})[n]=1}
+    // 全部 P に置いた形から、1 つずつ D へ移してみて、だめな線が出なければ移したままにする。順番を変えて繰り返し、P の IC が最も少ない形を採る
+    let seed=+(process.argv.find(a=>/^seed=/.test(a))??'seed=1').slice(5), P, best=1e9
+    const rnd=()=>(seed=seed*48271%2147483647)/2147483647, tries=+(process.argv.find(a=>/^tries=/.test(a))??'tries=8').slice(6)
+    for (let t=0;t<tries;t++) {const p=new Set(US), list=US.map(u=>[rnd(),u]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])
+      for (let more=true;more;) {more=false; for (const u of list) if (p.has(u)) {const m=mates(u); m.forEach(x=>p.delete(x))
+        if (NETS.filter(n=>m.some(x=>x.o.includes(n)||x.ins.includes(n))).every(n=>good(n,p))) more=true; else m.forEach(x=>p.add(x))}}
+      const c=pack([...p])*100+NETS.filter(n=>cut(n,p).length).length
+      if (c<best) {best=c; P=p}
+      console.log('  探索',t+1,'P の IC',Math.floor(c/100),'、またぐ線',c%100)}
+    const inP=US.filter(u=>P.has(u)), inD=US.filter(u=>!P.has(u)), over=NETS.filter(n=>cut(n,P).length)
+    console.log('P に残すゲート',inP.length,'個（詰めれば IC',pack(inP),'個）:',inP.map(u=>u.key+' '+u.o.join('/')).join('、'))
+    console.log('D のゲート',inD.length,'個（詰めれば IC',pack(inD),'個）')
+    console.log('またぐ線',over.length,'本:',over.map(n=>{const q=look(n,P); return n+(src(n,P)==='D'?'→P':'→D')+' '+'LH'[q.v]+(q.短い?' 途中を切る '+q.短い:'')+(q.黙る?'（気づけない）':'')}).join('、'))
+    const side=Object.fromEntries([...US.map(u=>[u.key,P.has(u)?'P':'D']),['S','P'],['SRAM','P']]), v=Object.fromEntries(over.map(n=>[n,look(n,P).v])), from=Object.fromEntries(over.map(n=>[n,src(n,P)]))
+    for (const w of [0,1,2,3]) console.log('全部の線が同時に',w?w+' 刻みだけ外れて戻る':'外れたまま',JSON.stringify(test(v,side,from,w)))
+    process.exit()
+  }
   if (process.argv.includes('hidden')) {
     // 正常な 1 語を最後まで終えて、完了の条件も見張りも正常なままの故障 = 二重の片方が黙って失われた状態。そこへ 2 つ目が重なる場合を見る
     const one=s.slice(0,HEAD.length+3*STEPS.length), list=faults.filter(f=>!f.chip&&f.o.fault&&f.o.fault.ref)
@@ -216,6 +284,10 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
     if (n) throw Error('BADR_n')
     const off=SCENES.電源.filter(x=>x.event.length===1).map(x=>run(script(x)).at(-1))
     console.log('  電源の予告が落ちたままの',off.length,'場面: 最後に選択が外れている',off.filter(v=>v.SEL_n===1).length)
+  }
+  for (const n of ['STOP','INIT_n']) {
+    const c=SCENES.停止信号と初期化.filter(x=>x.down[0]===n&&x.cut<2), w=c.map(x=>{const r=run(script(x)), at=r.findIndex((v,i)=>i>5&&v[n]===0&&r[i-1][n]===1); return at<0?-1:falls(r,at)})
+    console.log('  許可の前に',n,'が一瞬落ちて戻る',c.length,'場面: その後に書く',w.filter(x=>x>0).length,'、異常の始まりが見つからない',w.filter(x=>x<0).length)
   }
   if (process.argv.includes('late')) process.exit()
 }
