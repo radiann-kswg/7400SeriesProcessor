@@ -31,7 +31,11 @@ NEW = {
     "CD74HCT74E": CMOS_T(4, .33, 4, 3.84, .04), "SN74LS74AN": (.8, 40, 2, .8, [(8, .5)], [(.4, 2.7)], 8),
     "CD74ACT244E": CMOS_T(24, .44, 24, 3.8, .08), "SN74HCT240N": CMOS_T(6, .33, 6, 3.84, .08), "SN74AHCT240N": CMOS_T(8, .44, 8, 3.8, .04),
     "SN74ABT574AN": (.001, 1, 2, .8, [(64, .55)], [(3, 2.5), (32, 2)], 30),
+    # Q55 の比較回路（turnaround.py）の部品。シュミット入力は VT+ の最大 2.1 V（5.5 V）と VT− の最小 0.5 V（4.5 V）を受けの条件に置く
+    "SN74AHCT139N": CMOS_T(8, .44, 8, 3.8, .04), "SN74HCT573N": CMOS_T(6, .33, 6, 3.84, .08),
+    "SN74HCT14N": (.001, 1, 2.1, .5, [(4, .33)], [(4, 3.84)], .02), "CD74HCT14E": (.001, 1, 2.1, .5, [(4, .33)], [(4, 3.84)], .02),
 }
+OVERRIDE = {}   # {カード名: card.json の中身}。比較用の回路を正本の代わりに読ませる（check_q55.py）
 
 def spec(part):
     for d in SPEC_DIRS:
@@ -92,7 +96,7 @@ def build(swap):
     nets = collections.defaultdict(lambda: dict(out=[], inp=[], r=[], led=[], other=[]))
     icc, wait = {}, []
     for name in CARDS:
-        card = load(ROOT / f"hw/cards/{name}/card.json")
+        card = OVERRIDE.get(name) or load(ROOT / f"hw/cards/{name}/card.json")
         conn = [card["connector"], *(card.get("extra_connectors") or [])]
         sysd = load(ROOT / "hw/system.json")
         shared = {s for c in conn if c["ref"] == "J1" for s in c.get("signals") or sysd["ports"]["expansion"]["signals"]}

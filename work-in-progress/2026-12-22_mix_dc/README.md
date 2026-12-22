@@ -13,6 +13,10 @@ python -B check_dc.py matrix.md               番号ごとの「位置 × 型番
 python -B check_dc.py out.md private.json     表に、手元の候補（[番号, 型番, 添え書き] の配列）を足す
 ```
 
+```text
+python -B check_q55.py                        Q55 の保持の回路（Codex の turnaround.py）を入れた状態
+```
+
 4 つめの形は、公開しない候補（入手の記録に基づくもの）を足すためのもの。`private.json` と出力は、このリポジトリの外に置く。
 
 `collection/` を取得していないときは、`7400SeriesCollection` を隣のフォルダに置けば pinspec をそこから読む。
@@ -45,6 +49,7 @@ python -B check_dc.py out.md private.json     表に、手元の候補（[番号
 - 今の card.json: 270 出力・262 ネット、要確認 0。静止電流の最大の和は 1873 mA（値のある 57 個。pmem.U10 は値なし）。
 - 設計資料の手計算 3 件（RST_n 3.803 / 0.223 mA、CN_n 12 / 0.3 mA、T0_n 0.101 / 0.021 mA）と一致。悪い例 2 件（74x74 を全部 LS にすると RST_n が 4.203 mA、HC を TTL の出力で受ける）を見つける。
 - `logic_options.py` の候補 10 か所を全部替えた状態: 新しい要確認 0。静止電流は 147 mA 減る。10 か所とも系列の値で計算した。
+- **上の「静止電流」は、入力がどれも 0 V か 5 V にあるときの値。** HCT・ACT・AHCT の入力を TTL の H（2.4 V 前後）で受けると、1 本ごとに余分の電流が流れる（上限は HCT 2.9 mA、ACT・AHCT 1.5 mA と置いた。系列の資料の値で、頁は未照合）。`check_q55.py` がこの本数を数える。今の card.json で 19 本・最大 38 mA、候補に替えると 42 本・最大 78 mA。これを足すと、候補に替えたときの減り方は 147 mA ではなく約 100 mA になる（どちらも上限どうしの比較）。
 - 1 か所ずつの表は [matrix.md](matrix.md)。使えない組み合わせは次の 5 つ。
 
 |番号|位置|型番|理由|
@@ -54,6 +59,26 @@ python -B check_dc.py out.md private.json     表に、手元の候補（[番号
 |74x157|bsel.U1・U2|SN74HCT157N|B0〜B3 は 8.1 mA、B4〜B7 は 6.1 mA で、6 mA を超える|
 |74x244|pmem.U4|SN74AHCT244N|IR8〜IR11 は 17.5〜17.7 mA で、8 mA を超える|
 |74x161|pc.U2|SN74HC161N|IR4〜IR7 を出す pmem.U3（SN74LS244N）の VOH 2.4 V が、VIH 3.15 V に届かない|
+
+## Q55 の保持の回路を入れたとき（2026-12-22）
+
+所有者の決定 Q55（IN の終わりで命令の上位を保持する。clk U7 を SN74AHCT139N に交換、ctrl U14 SN74HCT14N、pmem U15 CD74HCT14E・U16 SN74HCT573N を追加）を、Codex の比較用の回路（[turnaround.py](../2026-12-22_order/turnaround.py)）のまま `check_q55.py` で計算した。型番は、候補のうち clk U5 を ACT74、ctrl U13 を LS74 にした組。
+
+|項目|今の card.json|型番の候補|候補 ＋ Q55|
+|---|---|---|---|
+|RST_n（clk U3、上限 4 mA）|3.803 mA|3.405 mA|3.405 mA（Q55 の部品は RST_n につながらない）|
+|T0_n の L の負荷（clk U7）|0.101 mA|0.101 mA|0.003 mA（受けが CMOS の入力 3 本だけになる）|
+|T3_n の L の負荷（clk U7、AHCT139 の上限 8 mA）|2.400 mA|2.400 mA|2.001 mA|
+|静止電流の最大の和|1873 mA|1734 mA|1724 mA|
+|TTL の H で受ける CMOS 入力の余分（上限）|38 mA|78 mA|88 mA|
+|合わせて|1912 mA|1813 mA|1812 mA|
+|新しい要確認|―|0|0|
+
+- 足した出力 13 本（READ_PHASE、IR_OPEN、HOLD8〜15 ほか）は、どれも受けが 1 個で、負荷は 0.1 mA 以下。
+- pmem U16 の入力 8 本は SRAM の出力（H は 1 mA で 2.4 V 以上）を受けるので、余分の電流が最大 23 mA 増える。代わりに pmem U4 の入力は U16 の出力（CMOS の H）を受けるようになり、12 mA 減る。差し引きで約 10 mA の増加。
+- 遅らせる抵抗 1.5 kΩ を出す HCT14 の電流は、切り替わった瞬間に最大 3.5 mA（5.25 V ÷ 1.5 kΩ）。出力の 4 mA に収まるが、余りは 0.5 mA。この抵抗を下げる変更はできない。
+- T0_n の L は、AHCT139 の 8 mA の条件の 0.44 V と、U14・U15 の負のしきい値の最小 0.5 V の差が 60 mV（Codex の turnaround.md と同じ数字）。実際の負荷は 0.003 mA なので電圧はもっと低いはずだが、軽い負荷での上限は資料の頁で確かめていない。
+- 見ていないもの: 遅延（turnaround.py が計算）、RC の途中の電圧でシュミット入力に流れる貫通電流、電源を入れた直後とリセット中の U16 の状態。
 
 ## 残っていること
 
