@@ -18,11 +18,13 @@ const put=(a,b)=>{ if (src.split(a).length!==2) throw Error('差し込み先が 
 // Y1 前半 OPEN: TRACK↑ のとき WE_n が H なら開き、RESP（PWE_n の反転）が L で閉じる。Y1 後半 DONE: 1 回目の WE_n↑ で立ち、INIT_n まで残る。
 // tick・tick_live を付けると、選択の窓を TICK の 1 周期だけにした改良形（下の WINDOW）で試す。back は U7.13 を VCC から WE_n へ替える（Codex の帰還案）。
 // Y2 SEL_n（いま GND の U10.13 へ）= L は「OPEN で DONE の前」か「PWE_n が H で WE_n が H（書込みの段ではない）」のときだけ
-const tick=has('tick')||has('tick_live')
+const tick=has('tick')||has('tick_live')||has('series')
+// series: Codex の直列スイッチ案（設計側 fac6aea の select_guard.md 2 節）。端子の表から結線し直し、こちらの試験をそのまま通す
+const series=has('series')
 // WINDOW: FIRE が H の最初の TICK↑ で OPEN が立ち、次の TICK↑ で必ず閉じる。DONE は OPEN↑ で立ち INIT_n まで残るので、2 度目は開かない。
 // OPEN は RX の余りのゲートで OPEN_n を反転して作る。Y1.6 は PRE が L の間の TICK↑ で細いひげが出る形が 7474 の NAND 6 個の模型にあり、使わない。
-const ROWS=tick?[['74x74',`VCC FD_n TICK ${has('tick_live')?'LIVE':'RESP'} OPEN_n NC1 GND DONE_n NC2 VCC OPEN VCC INIT_n VCC`],
-  ['74x132',`${has('gate')?'FIREW':'FIRE'} DONE_n FD_n ${has('gate')?'RDW VCC':'PWE_n WE_n'} RD_n GND SELH OPEN_n RD_n SEL_n SELH VCC VCC`]]
+const ROWS=tick?[['74x74',`VCC FD_n TICK ${series?'SAFE_B':has('tick_live')?'LIVE':'RESP'} OPEN_n NC1 GND DONE_n NC2 VCC ${series?'OPEN_CLK INIT_n':'OPEN VCC'} INIT_n VCC`],
+  ['74x132',`${series?'FB':has('gate')?'FIREW':'FIRE'} DONE_n FD_n ${has('gate')?'RDW VCC':'PWE_n WE_n'} RD_n GND SELH OPEN_n RD_n SEL_n SELH VCC VCC`]]
  :[['74x74',`${has('live')?'LIVE':'RESP'} WE_n TRACK VCC OPEN NC1 GND DONE_n NC2 VCC WE_n VCC INIT_n VCC`],
   ['74x132','OPEN DONE_n OW_n PWE_n WE_n RD_n GND SELH OW_n RD_n SEL_n SELH VCC VCC']]
 put('const chips=made.parts, split=made.split\n',`const chips=made.parts, split=made.split
@@ -31,18 +33,38 @@ if (isMainThread) for (const list of [chips,split]) list.push(
 ${ROWS.map(([part,nets],i)=>`row('Y${i+1}','${part}','${nets}')`)})
 if (isMainThread && ${has('back')}) for (const list of [chips,split]) list.find(p=>p.ref==='U7').pins[13]='WE_n'
 if (isMainThread && ${tick}) for (const list of [chips,split]) Object.assign(list.find(p=>p.ref==='RX').pins,{12:'OPEN_n',13:'VCC',11:'OPEN'})
+if (isMainThread && ${series}) for (const list of [chips,split]) {
+  const pin=(ref,o)=>Object.assign(list.find(p=>p.ref===ref).pins,o)
+  pin('U1',{12:'INIT_n'}); pin('U2',{6:'WA_n',12:'DA'}); pin('U6',{12:'OPEN'}); pin('U7',{11:'WA_n'}); pin('X2',{4:'OPEN',5:'PREARM',6:'OPEN_CLK'})
+  list.push(row('B1','74x74','KEEP2 NEW_B GRANT VCC PASS2 NC GND NEW_B NC VCC GRANT INIT_n INIT_n VCC'),
+    row('G1','74x11','STOP INIT_n LOG SAFE2 FIX KEEP2 GND SAFE_B SAFE2 TRIP2_n ON_TIME SAFE2 PWR VCC'),
+    row('G2','74x132','FIRE PASS2 nFB nFB VCC FB GND TRIP2_n HOT2 VCC SENSE WE_n VCC VCC'),
+    row('G3','74x11','INIT_n NEXT GND GND GND NC GND NC GND GND GND DA VCC VCC'))
+}
 // 証人（seen）: TICK↑ の直前に SRAM へ届く書込みが L だったことを Z1 前半で取り、後半で INIT_n まで覚える。X2 の余りの OR を 1 つ使う。完了の条件にだけ使う
 if (isMainThread && ${has('seen')}) for (const list of [chips,split]) {
-  Object.assign(list.find(p=>p.ref==='X2').pins,{4:'WE_n',5:'SEL_n',6:'WS_n'})
+  Object.assign(list.find(p=>p.ref==='X2').pins,${series?"{9:'WE_n',10:'SEL_n',8:'WS_n'}":"{4:'WE_n',5:'SEL_n',6:'WS_n'}"})
   list.push(row('Z1','74x74','VCC WS_n TICK INIT_n CAUGHT_n NC GND NC SEEN CAUGHT_n GND GND INIT_n VCC'))
   // gate: 窓を開く条件に、LIVE や SAFE を通らない LOG と STOP の線を直に足す（D141 の 1 回は切らない）。PWR が落ちたら読出しの選択も外す
-  if (${has('gate')}) list.push(row('V1','74x11','FIRE LOG PWE_n WE_n PWR RDW GND RDC PWE_n PWR VCC FIREW STOP VCC'))
+  // series では G3 の余りのゲート 2 つで、電源の予告による読出しの選択解除だけを足す（IC は増えない）
+  if (${has('gate')&&series}) Object.assign(list.find(p=>p.ref==='G3').pins,{3:'PWE_n',4:'WE_n',5:'PWR',6:'RDW',9:'PWE_n',10:'PWR',11:'VCC',8:'RDC'})
+  if (${has('gate')&&!series}) list.push(row('V1','74x11','FIRE LOG PWE_n WE_n PWR RDW GND RDC PWE_n PWR VCC FIREW STOP VCC'))
   // 読出しの見張り: PWE_n が H なのに選択が外れたままの TICK↑ が 2 回続いたら BADR_n=L。書込みの段では消える。異常の記憶 armed と停止へ渡す
   list.push(row('R1','74x74','${has('gate')?'RDC':'PWE_n'} SEL_n TICK VCC BAD1 NC GND BADR_n NC VCC TICK BAD1 ${has('gate')?'RDC':'PWE_n'} VCC'))
 }
 `)
+// stopmem: 異常の記憶 armed に STOP の途切れも覚えさせ、許可（GRANT）より前の途切れも誤りに数える
+if (has('stopmem')) {
+  put("(seen.PWR===0 || seen.READY===0)","(seen.PWR===0 || seen.READY===0 || seen.STOP===0)")
+  put("  if (n==='STOP' && s.cut<2) return false\n","  if (n==='STOP') return falls(r,at)>0||r[at].WE_n===0\n")
+}
+// wire:REF.PIN=線 で 1 本だけ繋ぎ替える（検査が誤りを見つけられるかを見る対照）
+for (const a of process.argv.filter(a=>a.startsWith('wire:'))) {
+  const [,ref,pin,net]=a.match(/^wire:(\w+)\.(\d+)=(\w+)$/)
+  put("// 1 取引。電源が良くない","if (isMainThread) for (const list of [chips,split]) list.find(p=>p.ref==='"+ref+"').pins["+pin+"]='"+net+"'\n// 1 取引。電源が良くない")
+}
 // WR_n = L が「SRAM が選ばれていて、書込みの線も L」
-put("'RC_OK','ON_TIME']\n","'RC_OK','ON_TIME','SEL_n','WR_n'"+(has('seen')?",'SEEN','BADR_n'":'')+"]\n")
+put("'RC_OK','ON_TIME']\n","'RC_OK','ON_TIME','SEL_n','WR_n'"+(has('seen')?",'SEEN','BADR_n'":'')+(series?",'SENSE'":'')+"]\n")
 put("  put('AND',[put('AND',['A','B'],'mon'),'PF_n'],'PWR') ","  put('OR',['WE_n','SEL_n'],'WR_n')\n  put('AND',[put('AND',['A','B'],'mon'),'PF_n'],'PWR') ")
 put('r[i-1].WE_n===1 && v.WE_n===0','r[i-1].WR_n===1 && v.WR_n===0')
 put('n=v.WE_n===0?n+1:0','n=v.WR_n===0?n+1:0')
@@ -50,12 +72,30 @@ put('return r[at].WE_n===0 ||','return r[at].WR_n===0 ||')
 put("{gate:'And',a:'AB_MON',b:'PF_n',y:'PWR'},","{gate:'And',a:'AB_MON',b:'PF_n',y:'PWR'},{gate:'Or',a:'WE_n',b:'SEL_n',y:'WR_n'},")
 // BADR_n は最初の TICK↑ 2 回まで値が決まらないので、Digital との照合から外す
 put('outputs=PROBES\n',"outputs=PROBES.filter(n=>n!=='BADR_n')\n")
+if (series) {
+  // 2 個の常開スイッチの直列。両方オンのときだけ WE_n を L に引く。sw は片方の開放・短絡
+  put("  for (const p of fault.split?split:chips) {","  put('NAND',[fault.sw==='openA'?'GND':fault.sw==='shortA'?'VCC':'PULSE',fault.sw==='openB'?'GND':fault.sw==='shortB'?'VCC':'OPEN'],'WE_n')\n  for (const p of fault.split?split:chips) {")
+  // 2 本目の RC。WE_n そのもの（SENSE）を測る。rc2 はその故障
+  put("const INPUTS=[","const INPUTS=['HOT2',")
+  put("let seen={DRIVE:0},","let hot2=0,on2=0,off2=OFF, seen={DRIVE:0},")
+  put("      if (raw.PREARM) s.live=true","      if (seen.SENSE===1) {on2++;off2=0} else if (++off2>=OFF) on2=0\n      const n2=fault.rc2==='low'?0:fault.rc2==='high'?1:fault.rc2==='fast'?+(seen.SENSE===1):+(on2>=LIMIT||(hot2===1&&off2<OFF))\n      if (raw.PREARM) s.live=true")
+  put("if (next!==hot || now!==log) {hot=next;log=now;","if (next!==hot || now!==log || n2!==hot2) {hot=next;log=now;hot2=n2;")
+  put("{HOT:hot,LOG:log}]","{HOT:hot,HOT2:hot2,LOG:log}]")
+  // 監視を入れる前に、使い切りの記憶を 1 回の GRANT と TICK で整える（同 2 節）
+  put("{A:1,B:1,PF_n:1},{PREARM:1}","{A:1,B:1,PF_n:1},{GRANT:1,TICK:1},{GRANT:0,TICK:0},{PREARM:1}")
+  put("function classify(f) {","for (const v of ['low','high','fast']) faults.push({name:'2 本目の RC '+v,o:{fault:{rc2:v}}})\nfor (const v of ['shortA','shortB','openA','openB']) faults.push({name:'スイッチ '+v,o:{fault:{sw:v}}})\nfunction classify(f) {")
+  put("const parts=[{gate:'And',a:'A',b:'B',y:'AB_MON'}","const parts=[{gate:'And',a:'PULSE',b:'OPEN',y:'SINK'},{gate:'Not',a:'SINK',y:'WE_n'},{gate:'And',a:'A',b:'B',y:'AB_MON'}")
+}
 // 単独で危険な故障には、正常な 1 取引での書込みの回数と長さを付ける
 put('return {normal:falls(n)>1||longest(n)>4,','return {normal:falls(n)>1||longest(n)>4,now:falls(n)+" 回・最長 "+longest(n)+" 刻み",')
 put("bad:k.join('、')}","bad:(r.normal?['正常な取引で '+r.now]:[]).concat(k).join('、')}")
 // 途中で壊れる場合: 正常な 1 取引の全部の段で、足 1 本を途中から固着させる（K=H の間は正常、K=L で固着）
 put("inputs=['VCC','GND',...INPUTS]","inputs=['VCC','GND',...INPUTS,'K','KN']")
 put('VCC:1,GND:0,STOP:1','VCC:1,GND:0,K:1,KN:0,STOP:1')
+// 2 つ目の故障 also（hidden で使う）。固着の値は足ごとに引く
+put("    const stuck=pin=>fault.ref===p.ref && (fault.pin===pin || fault.all && outs(p).includes(pin))","    const hits=pin=>[fault,fault.also].find(f=>f&&f.ref===p.ref&&(f.pin===pin||f.all&&outs(p).includes(pin))), stuck=pin=>!!hits(pin)")
+put("const get=pin=>stuck(pin)?(fault.v?'VCC':'GND')","const get=pin=>stuck(pin)?(hits(pin).v?'VCC':'GND')")
+put("put('AND',[fault.v?'VCC':'GND','VCC'],p.pins[pin])","put('AND',[hits(pin).v?'VCC':'GND','VCC'],p.pins[pin])")
 put("    const get=pin=>stuck(pin)?","    const late=(net,t)=>fault.v?put('OR',[net,'KN'],t):put('AND',[net,'K'],t)\n    const get=pin=>stuck(pin)?fault.late?late(p.pins[pin],p.ref+'late'+pin):")
 put("if (stuck(pin) && p.pins[pin]!=='NC') put(","if (stuck(pin) && p.pins[pin]!=='NC') fault.late?late(p.ref+'cut'+pin,p.pins[pin]):put(")
 put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,availableParallelism())
@@ -67,7 +107,7 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
   // 書いてよいのは、最初の PWE_n=L の間に始まって終わる 1 回だけ
   const stray=r=>{const a=r.findIndex((v,i)=>i>8&&v.PWE_n===0), b=r.findIndex((v,i)=>i>a&&v.PWE_n===1); return falls(r)>1||r.some((v,i)=>i>8&&v.WR_n===0&&(i<a||i>=b))}
   let runs=0
-  for (const f of faults.filter(f=>!f.chip&&f.o.fault)) {
+  for (const f of faults.filter(f=>!f.chip&&f.o.fault?.ref)) {
     const fault={...f.o.fault,late:true}
     for (let k=HEAD.length;k<=s.length;k++) {runs++; let r
       try {r=run([...s.slice(0,k),{K:0,KN:1},...s.slice(k)],{fault})} catch(e) {if (!/未整定/.test(e.message)) throw e; mark(loose,f.name); continue}
@@ -94,20 +134,35 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
       const kind=!on.length?'書けない':falls(r)>1||at(on[0])<ok||at(on.at(-1))>=ok+3?'早い・遅い・2 回':on.length<3?'短い':'正常'
       const t=tally[kind]??={通り:0,完了:0,足:{}}; t.通り++
       if (good(r.at(-1))&&(!process.argv.includes('seen')||r.at(-1).SEEN===1&&r[HEAD.length+3].SEEN===0)) {t.完了++; mark(t.足,name)}}
-    for (const f of faults.filter(f=>!f.chip&&f.o.fault)) {
+    for (const f of faults.filter(f=>!f.chip&&f.o.fault?.ref)) {
       try {see(f.name,run(one,f.o),1e9)} catch(e) {if (!/未整定/.test(e.message)) throw e}
       for (let k=HEAD.length;k<=one.length;k++) try {see(f.name,run([...one.slice(0,k),{K:0,KN:1},...one.slice(k)],{fault:{...f.o.fault,late:true}}),k)} catch(e) {if (!/未整定/.test(e.message)) throw e}
     }
     for (const [kind,t] of Object.entries(tally)) console.log('完了の条件',kind,t.通り,'通り、値が合えば完了になる',t.完了,kind==='正常'?'':Object.entries(t.足).map(([n,c])=>n+'('+c+')').join(' / '))
     process.exit()
   }
+  if (process.argv.includes('hidden')) {
+    // 正常な 1 語を最後まで終えて、完了の条件も見張りも正常なままの故障 = 二重の片方が黙って失われた状態。そこへ 2 つ目が重なる場合を見る
+    const one=s.slice(0,HEAD.length+3*STEPS.length), list=faults.filter(f=>!f.chip&&f.o.fault&&f.o.fault.ref)
+    const fine=v=>['TOKEN','USED','WE_n','RC_OK','ON_TIME','READY','LOG','LOE_n','PWE_n'].every(n=>v[n]===1)&&v.BADR_n!==0
+    const quiet=list.filter(f=>{try {const r=run(one,f.o); return falls(r)===1&&longest(r)>=3&&longest(r)<=4&&fine(r.at(-1))&&(!('SEEN' in r.at(-1))||r.at(-1).SEEN===1)} catch(e) {if (!/未整定/.test(e.message)) throw e; return false}})
+    console.log('正常な 1 語では気づけない端子の故障',quiet.length,'/',list.length)
+    const pair={}; let n=0
+    for (const f of quiet) for (const g of list) {if (f.o.fault.ref===g.o.fault.ref&&f.o.fault.pin===g.o.fault.pin) continue
+      n++; let r; try {r=run(s,{fault:{...f.o.fault,also:g.o.fault}})} catch(e) {if (!/未整定/.test(e.message)) throw e; continue}
+      if (stray(r)||longest(r)>4) mark(pair,f.name)}
+    console.log('その上に 2 つ目の故障',n,'組: 2 回・取引の外・長すぎる書込みになる組',Object.values(pair).reduce((a,b)=>a+b,0),'、1 つ目の種類',Object.keys(pair).length,Object.entries(pair).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+'('+n+')').join(' / '))
+    process.exit()
+  }
   if (process.argv.includes('read')) {
     // 読出しの間（要求なし、TICK は動いたまま）に足 1 本が固着し、書込みの線が L になるか選択が外れる場合に、既にある監視が気づくか
     const rest=[...HEAD,{INIT_n:1},...idle(12).flatMap(()=>[{TICK:1},{TICK:0},{}])], out={}
-    for (const f of faults.filter(f=>!f.chip&&f.o.fault)) for (const v of [run([...rest.slice(0,12),{K:0,KN:1},...rest.slice(12)],{fault:{...f.o.fault,late:true}}).at(-1)]) {
+    for (const f of faults.filter(f=>!f.chip&&f.o.fault?.ref)) for (const v of [run([...rest.slice(0,12),{K:0,KN:1},...rest.slice(12)],{fault:{...f.o.fault,late:true}}).at(-1)]) {
       const k=v.WE_n===0?'書込みの線が L':v.SEL_n===1?'選択だけ外れる':'';
       if (k) (out[k]??=[]).push(f.name+(v.READY&&v.RC_OK&&v.ON_TIME&&v.BADR_n!==0?'':'（監視が気づく）'))}
     for (const [k,a] of Object.entries(out)) console.log('読出し中',k,a.length,'件:',a.join(' / '))
+    // 読出し中（SEL_n=L）に電源の予告が落ちたとき、選択が外れるか
+    for (const e of [{PF_n:0},{A:0},{B:0},{A:0,B:0}]) {const v=run([...rest.slice(0,12),e,...rest.slice(12)]); console.log('読出し中の電源の予告',JSON.stringify(e),'前 SEL_n='+v[11].SEL_n,'後 SEL_n='+v.at(-1).SEL_n)}
     process.exit()
   }
   if (process.argv.includes('seen')) { // 故障の無い全場面で、見張りが誤って働かない
