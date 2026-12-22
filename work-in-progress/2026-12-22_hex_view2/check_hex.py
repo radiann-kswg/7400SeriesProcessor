@@ -84,13 +84,17 @@ def latch(b): b.set(SHOW=1); b.set(SHOW=0)
 rnd = random.Random(115); held = 0
 for seed in range(40):
     b = Board(seed); b.set(OSC=1, RUN=0, SHOW=0, INIT_n=0); noise(b, rnd); assert b.show() == ""
-    b.set(INIT_n=1); noise(b, rnd); assert b.show() == "", "最初の SHOW の前に点灯"
+    latch(b); assert b.show() == "", "初期化中の SHOW で点灯"
+    b.set(SHOW=1); b.set(INIT_n=1); assert b.show() == "", "SHOW が H のまま初期化を解いたら点灯"
+    b.set(SHOW=0); noise(b, rnd); assert b.show() == "", "最初の SHOW の前に点灯"
     cases = [(17*v, 0x1111*v, 0x1111*(15 - v), v & 1) for v in range(16)] if seed == 0 else [(rnd.getrandbits(8), rnd.getrandbits(16), rnd.getrandbits(16), rnd.getrandbits(1)) for _ in range(12)]
     for la, pd, ld, wr in cases:
-        b.set(**bits("LA", la, 8), **bits("PD", pd, 16), **bits("LD", ld, 16), WR=wr); latch(b); want = f"{la:02X}{ld if wr else pd:04X}"
+        b.set(**bits("LA", la, 8), **bits("PD", pd, 16), **bits("LD", ld, 16), WR=wr); b.set(SHOW=1); want = f"{la:02X}{ld if wr else pd:04X}"
+        noise(b, rnd); assert b.show() == want, "SHOW が H の間の変化が出た"
+        b.set(SHOW=0)
         assert b.show() == want, (want, b.show())
         for _ in range(4): noise(b, rnd); assert b.show() == want; held += 1       # 保護処理の通信に当たる変化
         b.set(RUN=1); assert b.show() == ""; b.set(RUN=0); assert b.show() == want
     b.set(**{n: None for n in ["SHOW", "INIT_n", "WR", *bits("LD", 0, 16)]}); assert b.show() == "", "J2 が抜けたのに点灯"
     b.set(INIT_n=1, SHOW=0); assert b.show() == ""
-print(f"合格: 投入後は最初の SHOW まで消灯、0〜F と乱数の計 {16 + 39*12} 組が一致、番地・データ・選択が動いても表示は不変（{held} 回）、RUN 中は消灯して停止後に戻る、J2 の抜けで消灯、出力の衝突と抜けなし")
+print(f"合格: 投入後は最初の SHOW まで消灯（初期化中の SHOW と、SHOW が H のままの解除を含む）、SHOW が H の間の変化も出ない、0〜F と乱数の計 {16 + 39*12} 組が一致、番地・データ・選択が動いても表示は不変（{held} 回）、RUN 中は消灯して停止後に戻る、J2 の抜けで消灯、出力の衝突と抜けなし")
