@@ -18,6 +18,24 @@ MM = pcbnew.FromMM
 FRONT, BACK = pcbnew.F_SilkS, pcbnew.B_SilkS
 
 
+def add_logo(board, x, y, h=10.0):
+    """ロゴを左上 (x, y)・高さ h で置き、足した図形の一覧を返す。高さ 10 mm は D85。"""
+    mark = []
+    for pts in logo.paths():
+        poly = pcbnew.SHAPE_POLY_SET()
+        poly.NewOutline()
+        for px, py in pts:
+            poly.Append(MM(x + px * h / logo.VB_H), MM(y + py * h / logo.VB_H))
+        s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_POLY)
+        s.SetLayer(FRONT)
+        s.SetPolyShape(poly)
+        s.SetFilled(True)
+        s.SetWidth(0)
+        board.Add(s)
+        mark.append(s)
+    return mark
+
+
 def main(src, dst, rev):
     if os.path.exists(dst):
         raise SystemExit(f"先のファイルがすでにある。上書きしない: {dst}")
@@ -53,20 +71,7 @@ def main(src, dst, rev):
     for ref in ("H1", "H2", "H3"):
         board.FindFootprintByReference(ref).Reference().SetVisible(True)
         new.append(board.FindFootprintByReference(ref).Reference())
-    h, x, y = 10.0, 99.8, 4.25                                # D85: 高さ 10 mm
-    before = {d.m_Uuid.AsString() for d in board.GetDrawings()}
-    for pts in logo.paths():
-        poly = pcbnew.SHAPE_POLY_SET()
-        poly.NewOutline()
-        for px, py in pts:
-            poly.Append(MM(ox + x + px * h / logo.VB_H), MM(oy + y + py * h / logo.VB_H))
-        s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_POLY)
-        s.SetLayer(FRONT)
-        s.SetPolyShape(poly)
-        s.SetFilled(True)
-        s.SetWidth(0)
-        board.Add(s)
-    mark = [d for d in board.GetDrawings() if d.m_Uuid.AsString() not in before]
+    mark = add_logo(board, ox + 99.8, oy + 4.25)
     near = []
     ids = {s.m_Uuid.AsString() for s in new}
     for group in [[s] for s in new if s.GetClass() != "PCB_SHAPE"] + [[s for s in new if s.GetClass() == "PCB_SHAPE"], mark]:
