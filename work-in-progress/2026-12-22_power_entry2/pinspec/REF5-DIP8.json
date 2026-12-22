@@ -1,0 +1,44 @@
+{
+ "part": "REF5-DIP8",
+ "package_pins": 8,
+ "source": {
+  "doc_id": "Linear Technology LT1236（1995 年版の複写）",
+  "checked": "2026-12-22",
+  "method": "複写の文字だけ。現行版の図で確かめるまで使わない",
+  "confidence": 75
+ },
+ "pins": {
+  "1": {
+   "name": "NC",
+   "dir": "nc"
+  },
+  "2": {
+   "name": "VIN",
+   "dir": "power"
+  },
+  "3": {
+   "name": "NC",
+   "dir": "nc"
+  },
+  "4": {
+   "name": "GND",
+   "dir": "ground"
+  },
+  "5": {
+   "name": "TRIM",
+   "dir": "passive"
+  },
+  "6": {
+   "name": "VOUT",
+   "dir": "passive"
+  },
+  "7": {
+   "name": "NC",
+   "dir": "nc"
+  },
+  "8": {
+   "name": "NC",
+   "dir": "nc"
+  }
+ }
+}

@@ -1,0 +1,764 @@
+{
+ "card": "power_entry",
+ "title": "右の母板の 12 V 入口・5 V・監視（下書き）",
+ "roles": [],
+ "status": "draft",
+ "notes": [
+  "Codex の審査前。hw/ に入れない。現行の図面の入口に 12 V をつながない。",
+  "左の母板では J21 の 5 番を 5 V の一番遠い側、6 番を GND につなぐ。"
+ ],
+ "nets": {
+  "VIN12": "J22 の中心。12 V",
+  "FUSED": "ヒューズの後",
+  "VIN": "スイッチの後",
+  "VBULK": "D1 の後の保持電源。下がり始めを断予告が見る",
+  "LED12": "表示の陽極",
+  "EN": "降圧器の許可。開放で動作、L で停止",
+  "TRIM": "出力の設定",
+  "TRIM_W": "微調整の途中",
+  "VREF": "2.5 V の基準",
+  "REF5": "5.000 V の基準",
+  "VIN_U1": "降圧器の入力",
+  "PFI": "断予告の比較点",
+  "VLI": "左の比較点",
+  "VRI": "右の比較点",
+  "PF_n": "断予告。L で予告",
+  "VL_OK": "左の 5 V が正常で H",
+  "VR_OK": "右の J10 の 5 V が正常で H",
+  "TIMER": "左の 5 V を待つ時間",
+  "LOOP": "左の母板で GND へ落とす折返し。抜けると H",
+  "Q1B": "Q1 のベース",
+  "Q2B": "Q2 のベース",
+  "SENSE_L": "左の母板の 5 V を測る線",
+  "SENSE_R": "右の J10 の 5 V を測る線",
+  "PWR": "両側の電源が正常で予告が無い。L で実行と書込みを禁止",
+  "PWR_LED": "表示用の同じ信号",
+  "LEDOK": "表示の陽極",
+  "OVR": "過電圧の比較点",
+  "OVB": "Q3 のベース",
+  "OVK": "U4 の出力",
+  "OVG": "Q3 のコレクタ",
+  "SCRG": "サイリスタのゲート"
+ },
+ "connector": {
+  "ref": "J21",
+  "note": "左の母板へ。5 V・GND 各 2 極と監視線 2 本",
+  "signals": [
+   "VCC",
+   "VCC",
+   "GND",
+   "GND",
+   "SENSE_L",
+   "LOOP"
+  ]
+ },
+ "extra_connectors": [
+  {
+   "ref": "J22",
+   "note": "12 V の入口。中心が +",
+   "signals": [
+    "VIN12",
+    "GND"
+   ]
+  },
+  {
+   "ref": "J24",
+   "note": "監視の出力。7 番は J10 の VCC の端子から戻す。8 番は出力を合わせるときの測定点",
+   "signals": [
+    "VCC",
+    "GND",
+    "PWR",
+    "PF_n",
+    "VL_OK",
+    "VR_OK",
+    "SENSE_R",
+    "REF5"
+   ]
+  }
+ ],
+ "components": [
+  {
+   "ref": "F1",
+   "part": "FUSE",
+   "device": "速断 3.15 A 250 V",
+   "role": "過電流とクローバ動作時の遮断",
+   "pins": {
+    "1": "VIN12",
+    "2": "FUSED"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "SW1",
+   "kind": "SW",
+   "value": "3 A 以上・直流",
+   "role": "電源スイッチ",
+   "pins": {
+    "1": "FUSED",
+    "2": "VIN"
+   }
+  },
+  {
+   "ref": "R1",
+   "kind": "R",
+   "value": "4.7k",
+   "role": "切った後の VIN を下げる",
+   "pins": {
+    "1": "VIN",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "D1",
+   "part": "SCHOTTKY-SUPPLY",
+   "device": "1N5822",
+   "role": "逆接を止め、入力が落ちたとき C1 の逆流を止める",
+   "pins": {
+    "1": "VBULK",
+    "2": "VIN"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "C1",
+   "kind": "CP",
+   "value": "1000u 25V",
+   "role": "断予告から降圧器が止まるまでの保持",
+   "pins": {
+    "1": "VBULK",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "L1",
+   "part": "INDUCTOR",
+   "device": "10 µH 6 A 以上、15 A で 7 µH 以上",
+   "role": "降圧器の上側が短絡したとき、5 V へ流れ込む電流の立ち上がりを抑える",
+   "pins": {
+    "1": "VBULK",
+    "2": "VIN_U1"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "R30",
+   "kind": "R",
+   "value": "2.2 1W",
+   "role": "L1 と C2 の共振を抑える",
+   "pins": {
+    "1": "VBULK",
+    "2": "VIN_U1"
+   }
+  },
+  {
+   "ref": "C2",
+   "kind": "C",
+   "value": "22u 25V",
+   "role": "降圧器の入力。増やすと短絡時に 5 V へ移る電気も増える",
+   "pins": {
+    "1": "VIN_U1",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "D3",
+   "kind": "DIODE",
+   "value": "P6KE15A",
+   "role": "入力のサージ。D1 の後に置き、逆接でヒューズを飛ばさない",
+   "pins": {
+    "1": "VBULK",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R2",
+   "kind": "R",
+   "value": "2.2k",
+   "role": "12 V の通電表示",
+   "pins": {
+    "1": "VBULK",
+    "2": "LED12"
+   }
+  },
+  {
+   "ref": "D4",
+   "kind": "LED",
+   "value": "黄",
+   "role": "12 V の通電表示",
+   "pins": {
+    "1": "GND",
+    "2": "LED12"
+   }
+  },
+  {
+   "ref": "U1",
+   "part": "OKR-T6",
+   "device": "OKR-T/6-W12-C",
+   "role": "12 V から 5 V",
+   "pins": {
+    "1": "EN",
+    "2": "VIN_U1",
+    "3": "GND",
+    "4": "VCC",
+    "5": "TRIM"
+   },
+   "nc": {},
+   "supply": "VIN_U1"
+  },
+  {
+   "ref": "R3",
+   "kind": "R",
+   "value": "274 0.1%",
+   "role": "出力の設定（主）",
+   "pins": {
+    "1": "TRIM",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R4",
+   "kind": "R",
+   "value": "3.6k 1%",
+   "role": "出力の設定（微調整の下限）",
+   "pins": {
+    "1": "TRIM",
+    "2": "TRIM_W"
+   }
+  },
+  {
+   "ref": "RV1",
+   "kind": "R",
+   "value": "10k 25 回転",
+   "role": "出力の微調整。J10 と REF5 の差で合わせる",
+   "pins": {
+    "1": "TRIM_W",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C3",
+   "kind": "CP",
+   "value": "220u 10V",
+   "role": "降圧器の出力",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C4",
+   "kind": "C",
+   "value": "10u 10V",
+   "role": "降圧器の出力",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R5",
+   "kind": "R",
+   "value": "4.7k",
+   "role": "基準の電流",
+   "pins": {
+    "1": "VBULK",
+    "2": "VREF"
+   }
+  },
+  {
+   "ref": "U3",
+   "part": "LM4040-LP",
+   "device": "LM4040A25ILP",
+   "role": "断予告・左の監視・待ち時間の基準",
+   "pins": {
+    "1": "GND",
+    "2": "VREF",
+    "3": "GND"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "C5",
+   "kind": "C",
+   "value": "100n",
+   "role": "基準",
+   "pins": {
+    "1": "VREF",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U6",
+   "part": "REF5-DIP8",
+   "device": "LT1236ACN8-5",
+   "role": "J10 の監視の基準。出力の調整もこれを基準にする",
+   "pins": {
+    "1": "NC",
+    "2": "VBULK",
+    "3": "NC",
+    "4": "GND",
+    "5": "NC",
+    "6": "REF5",
+    "7": "NC",
+    "8": "NC"
+   },
+   "nc": {
+    "1": "資料が接続を禁じる",
+    "3": "資料が接続を禁じる",
+    "5": "調整に使わない",
+    "7": "資料が接続を禁じる",
+    "8": "資料が接続を禁じる"
+   },
+   "supply": "VBULK"
+  },
+  {
+   "ref": "C14",
+   "kind": "C",
+   "value": "100n 25V",
+   "role": "U6 の電源",
+   "pins": {
+    "1": "VBULK",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U2",
+   "part": "LM339",
+   "device": "LM339AN",
+   "role": "断予告、左右の 5 V、左の 5 V が無いときの停止",
+   "pins": {
+    "1": "VL_OK",
+    "2": "PF_n",
+    "3": "VBULK",
+    "4": "VREF",
+    "5": "PFI",
+    "6": "VREF",
+    "7": "VLI",
+    "8": "REF5",
+    "9": "VRI",
+    "10": "TIMER",
+    "11": "VREF",
+    "12": "GND",
+    "13": "EN",
+    "14": "VR_OK"
+   },
+   "nc": {},
+   "supply": "VBULK"
+  },
+  {
+   "ref": "C6",
+   "kind": "C",
+   "value": "100n 25V",
+   "role": "U2 の電源",
+   "pins": {
+    "1": "VBULK",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R6",
+   "kind": "R",
+   "value": "29.4k 1%",
+   "role": "断予告の分圧（上）",
+   "pins": {
+    "1": "VBULK",
+    "2": "PFI"
+   }
+  },
+  {
+   "ref": "R7",
+   "kind": "R",
+   "value": "10.2k 1%",
+   "role": "断予告の分圧（下）",
+   "pins": {
+    "1": "PFI",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R8",
+   "kind": "R",
+   "value": "1M",
+   "role": "断予告の戻り幅",
+   "pins": {
+    "1": "PF_n",
+    "2": "PFI"
+   }
+  },
+  {
+   "ref": "C7",
+   "kind": "C",
+   "value": "2.2n",
+   "role": "断予告",
+   "pins": {
+    "1": "PFI",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R9",
+   "kind": "R",
+   "value": "9.53k 0.1%",
+   "role": "左の分圧（上）",
+   "pins": {
+    "1": "SENSE_L",
+    "2": "VLI"
+   }
+  },
+  {
+   "ref": "R10",
+   "kind": "R",
+   "value": "10.2k 0.1%",
+   "role": "左の分圧（下）。断線で L",
+   "pins": {
+    "1": "VLI",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R11",
+   "kind": "R",
+   "value": "2.2M",
+   "role": "左の戻り幅",
+   "pins": {
+    "1": "VL_OK",
+    "2": "VLI"
+   }
+  },
+  {
+   "ref": "C8",
+   "kind": "C",
+   "value": "2.2n",
+   "role": "左の監視",
+   "pins": {
+    "1": "VLI",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R12",
+   "kind": "R",
+   "value": "100 1%",
+   "role": "しきい値を REF5 より 1.0% 上へ置く",
+   "pins": {
+    "1": "SENSE_R",
+    "2": "VRI"
+   }
+  },
+  {
+   "ref": "R13",
+   "kind": "R",
+   "value": "10.2k 1%",
+   "role": "同じ分圧の下。監視線の断線で L",
+   "pins": {
+    "1": "VRI",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R14",
+   "kind": "R",
+   "value": "150k 1%",
+   "role": "右の戻り幅",
+   "pins": {
+    "1": "VR_OK",
+    "2": "VRI"
+   }
+  },
+  {
+   "ref": "C9",
+   "kind": "C",
+   "value": "10n",
+   "role": "右の監視。1 µs",
+   "pins": {
+    "1": "VRI",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R15",
+   "kind": "R",
+   "value": "10k",
+   "role": "H へ引く",
+   "pins": {
+    "1": "VCC",
+    "2": "PF_n"
+   }
+  },
+  {
+   "ref": "R16",
+   "kind": "R",
+   "value": "10k",
+   "role": "H へ引く",
+   "pins": {
+    "1": "VCC",
+    "2": "VL_OK"
+   }
+  },
+  {
+   "ref": "R17",
+   "kind": "R",
+   "value": "10k",
+   "role": "H へ引く",
+   "pins": {
+    "1": "VCC",
+    "2": "VR_OK"
+   }
+  },
+  {
+   "ref": "R18",
+   "kind": "R",
+   "value": "100k",
+   "role": "待ち時間",
+   "pins": {
+    "1": "VBULK",
+    "2": "TIMER"
+   }
+  },
+  {
+   "ref": "R19",
+   "kind": "R",
+   "value": "47k",
+   "role": "待ち時間",
+   "pins": {
+    "1": "TIMER",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C10",
+   "kind": "C",
+   "value": "2.2u",
+   "role": "待ち時間",
+   "pins": {
+    "1": "TIMER",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "Q2",
+   "part": "NPN-EBC",
+   "device": "2N3904",
+   "role": "左の 5 V が正常なら待ち時間を戻す",
+   "pins": {
+    "1": "GND",
+    "2": "Q2B",
+    "3": "TIMER"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "R20",
+   "kind": "R",
+   "value": "220k",
+   "role": "Q2 のベース",
+   "pins": {
+    "1": "VL_OK",
+    "2": "Q2B"
+   }
+  },
+  {
+   "ref": "R21",
+   "kind": "R",
+   "value": "100k",
+   "role": "J21 が抜けたら H",
+   "pins": {
+    "1": "VBULK",
+    "2": "LOOP"
+   }
+  },
+  {
+   "ref": "R22",
+   "kind": "R",
+   "value": "100k",
+   "role": "Q1 のベース",
+   "pins": {
+    "1": "LOOP",
+    "2": "Q1B"
+   }
+  },
+  {
+   "ref": "Q1",
+   "part": "NPN-EBC",
+   "device": "2N3904",
+   "role": "J21 が抜けていたら降圧器を止める",
+   "pins": {
+    "1": "GND",
+    "2": "Q1B",
+    "3": "EN"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "U5",
+   "part": "74x11",
+   "device": "SN74HC11N",
+   "role": "三つがそろったときだけ H",
+   "pins": {
+    "1": "PF_n",
+    "2": "VL_OK",
+    "3": "PWR",
+    "4": "VCC",
+    "5": "VCC",
+    "6": "PWR_LED",
+    "7": "GND",
+    "8": "NC",
+    "9": "GND",
+    "10": "GND",
+    "11": "GND",
+    "12": "PWR",
+    "13": "VR_OK",
+    "14": "VCC"
+   },
+   "nc": {
+    "8": "使わないゲート。入力は GND"
+   }
+  },
+  {
+   "ref": "C11",
+   "kind": "C",
+   "value": "100n",
+   "role": "U5 の電源",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R23",
+   "kind": "R",
+   "value": "1k",
+   "role": "許可の表示",
+   "pins": {
+    "1": "PWR_LED",
+    "2": "LEDOK"
+   }
+  },
+  {
+   "ref": "D5",
+   "kind": "LED",
+   "value": "緑",
+   "role": "電源の許可",
+   "pins": {
+    "1": "GND",
+    "2": "LEDOK"
+   }
+  },
+  {
+   "ref": "R24",
+   "kind": "R",
+   "value": "11.8k 0.1%",
+   "role": "過電圧の分圧（上）",
+   "pins": {
+    "1": "VCC",
+    "2": "OVR"
+   }
+  },
+  {
+   "ref": "R25",
+   "kind": "R",
+   "value": "10k 0.1%",
+   "role": "過電圧の分圧（下）",
+   "pins": {
+    "1": "OVR",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C12",
+   "kind": "C",
+   "value": "220p",
+   "role": "過電圧の雑音除け",
+   "pins": {
+    "1": "OVR",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U4",
+   "part": "TL431-LP",
+   "device": "TL431BCLP",
+   "role": "過電圧の判定",
+   "pins": {
+    "1": "OVR",
+    "2": "GND",
+    "3": "OVK"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "R26",
+   "kind": "R",
+   "value": "1k",
+   "role": "U4 が働くまで Q3 を切る",
+   "pins": {
+    "1": "VCC",
+    "2": "OVB"
+   }
+  },
+  {
+   "ref": "R27",
+   "kind": "R",
+   "value": "220",
+   "role": "Q3 のベース",
+   "pins": {
+    "1": "OVB",
+    "2": "OVK"
+   }
+  },
+  {
+   "ref": "Q3",
+   "part": "PNP-EBC",
+   "device": "2N3906",
+   "role": "サイリスタのゲートを押す",
+   "pins": {
+    "1": "VCC",
+    "2": "OVB",
+    "3": "OVG"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "R28",
+   "kind": "R",
+   "value": "47",
+   "role": "ゲートの電流",
+   "pins": {
+    "1": "OVG",
+    "2": "SCRG"
+   }
+  },
+  {
+   "ref": "R29",
+   "kind": "R",
+   "value": "220",
+   "role": "漏れで点弧させない",
+   "pins": {
+    "1": "SCRG",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C13",
+   "kind": "C",
+   "value": "22n",
+   "role": "雑音で点弧させない",
+   "pins": {
+    "1": "SCRG",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "D2",
+   "part": "BT152",
+   "device": "BT152-600R",
+   "role": "5 V を短絡してヒューズを切る",
+   "pins": {
+    "1": "GND",
+    "2": "VCC",
+    "3": "SCRG"
+   },
+   "nc": {}
+  }
+ ]
+}

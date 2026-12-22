@@ -1,0 +1,20 @@
+{
+ "part": "INDUCTOR",
+ "package_pins": 2,
+ "source": {
+  "doc_id": "10 µH・直流 6 A 以上（型番未選定）",
+  "checked": "2026-12-22",
+  "method": "極性なし。VIN_U1 の唯一の供給元として扱うため、2 番を供給側に置く",
+  "confidence": 80
+ },
+ "pins": {
+  "1": {
+   "name": "1",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "2",
+   "dir": "power_out"
+  }
+ }
+}
