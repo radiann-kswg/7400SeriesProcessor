@@ -13,7 +13,7 @@
 | `arch_phase.png` | クロック位相と位相表示 LED、74x89 の書き込みタイミング、CK4 の作り方（clk カードの発振・分周・手動と自動の選択）、停止中の位相保持（PH-HOLD） | `SYSTEM.md` 5 章 |
 | `arch_boards.png` | 基板の構成（本体・ローダ基板・io 基板と接続口） | `SYSTEM.md` 7.1 節 |
 | `main_split.png` | 比較中の案。左右 2 枚の母板のカード配置と外形、60 極のブリッジ基板、案内棒に通して水平に降ろす手順 | `docs/REQUIREMENTS.md` の D87・D88・D91〜D93、`hw/cards/main/DESIGN.md` |
-| `main_key.png` | 採用前の案。違うカード・逆向き・列ずれを、ピンが届く前に止める囲い（母板の輪とカードの筒）の平面、降ろす途中の断面、11 種類の突起の位置 | `docs/REQUIREMENTS.md` の D88・D102 |
+| `main_key.png` | 採用前の案。違うカード・逆向き・列ずれを、ピンが届く前に止める囲い（母板の輪とカードの筒）の平面、降ろす途中の断面、11 種類の突起の位置 | `docs/REQUIREMENTS.md` の D88・D102・D112 |
 | `main_stand.png` | 仮の配置案。幅 600 × 奥行 450 mm に、母板 2 枚・ローダ・操作部・保護基板・表示を並べた形とケーブルの長さ | `docs/REQUIREMENTS.md` の D96・D98・D101・D103 |
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35 |
