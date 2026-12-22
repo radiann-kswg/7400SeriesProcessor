@@ -13,6 +13,17 @@
     "url": "https://www.ti.com/lit/ds/symlink/sn74as157.pdf"
   },
   "device_sources": {
+    "MC74F157AN": {
+      "file": "datasheets/_download/MOTOROLA/_databooks/1992_Motorola_FAST_and_LS_TTL_Data.pdf",
+      "url": "https://www.bitsavers.org/components/motorola/_dataBooks/1992_Motorola_FAST_and_LS_TTL_Data.pdf#page=106",
+      "doc_id": "Motorola FAST and LS TTL Data / MC74F157A",
+      "revision": "1992",
+      "page": "4-67–4-68 (PDF 106–107)",
+      "table": "Connection diagram DIP (top view), function table, N suffix, AC characteristics",
+      "checked": "2026-12-22",
+      "method": "N の 16 端子と機能表を画像で照合。S は SEL、負論理 E は G、各 I0・I1・Z は A・B・Y に対応。",
+      "confidence": 95
+    },
     "SN74F157AN": {
       "file": "datasheets/_download/TI(TexasInstruments)/_databooks/1987_TI_F_Logic_Data_Book.pdf",
       "doc_id": "D2932 / SDFS053A",
