@@ -90,12 +90,18 @@ def collect():
     boards = {}
     for f in sorted((ROOT / "hw/cards").glob("*/card.json")):
         boards[f.parent.name] = inspect(f.parent.name, f.parent, items)
-    # Q49〜51。7 桁の試験機から部品を外さない。新規の管とソケットだけを別枠にする。
+    # Q49〜51。7 桁の試験機から部品を外さず、試作の管・ソケット・フォトカプラを計上。
     name = "nixie_anode"
     if name in boards:
         raise ValueError("陽極基板を取り込んだら J11〜18 の二重計上を解消してください")
     panel = ROOT / "work-in-progress/2026-12-22_panel/cards/nixie_anode/card.json"
-    sockets = [c for c in json.loads(panel.read_text("utf8"))["extra_connectors"]
+    draft = json.loads(panel.read_text("utf8"))
+    optos = [c for c in draft["components"] if c.get("device") == "LTV-851"]
+    assert sorted(c["ref"] for c in optos) == [f"U{i}" for i in range(1, 10)]
+    for c in optos:
+        assert len(c["pins"]) == 4
+        items["フォトカプラ", c["device"], "PDIP-4・桁 8 ＋ 小数点 1"].append([name, c["ref"]])
+    sockets = [c for c in draft["extra_connectors"]
                if c["ref"] in {f"J{i}" for i in range(11, 19)}]
     assert sorted(c["ref"] for c in sockets) == [f"J{i}" for i in range(11, 19)]
     boards[name] = {"status": "draft", "pins": 0, "nc": 0, "todo": []}
@@ -111,7 +117,15 @@ def collect():
         assert counts["IC"] == counts["ソケット"]
         print(group, counts)
     print("pads", sum(x["pins"] for x in boards.values()), "NC", sum(x["nc"] for x in boards.values()))
-    return dict(boards=boards, rows=rows)
+    # 公開済みの単品実績だけをリンクする。台帳や注文メールは読み込まない。
+    routes = ROOT.parent / "7400SeriesCollection/sourcing/ccp8_bom_routes.json"
+    links = {}
+    if routes.is_file():
+        for card in json.loads(routes.read_text("utf8"))["Cards"]:
+            for item in card["Parts"]:
+                if item["Status"] == "single" and item.get("DeviceRoutes"):
+                    links[item["Device"]] = item["Part"]
+    return dict(boards=boards, rows=rows, links=links)
 
 
 if __name__ == "__main__":
