@@ -1,0 +1,41 @@
+* D120: conditional limits, not a MAX691A, diode or NiMH device model.
+* Test 1. C10=47u -20%, isolated, zero ESR. 364mA + third SRAM 45mA.
+C10 j10 0 37.6u IC=5.01042
+Iload j10 0 DC 409m
+* Test 2. Same load after a 20 mohm ESR step.
+Calt cap 0 37.6u IC=5.01042
+Resr cap alt 20m
+Ialt alt 0 DC 409m
+* Test 3. 3 cells, R10=220 +5%, fixed VF assumption, no contact loss.
+Vbat bat 0 3.2
+R10 bat a 231
+Vf a vb 1
+Imon vb 0 5u
+Rsw vb out 30
+Iret out 0 PWL(0 30u 10u 30u 11u 130u 20u 130u 21u 395u)
+* Test 4. Output held high-Z. Sensitivity to leakage, no active driver.
+Ileak 0 ce 5u
+R8 ce 0 49.35k
+Itest 0 altce 5u
+R8alt altce 0 23.1k
+* Test 5. Isolated 12 V side from assumed warning at 10 V down to 9 V.
+* 220u -20%, constant 22 W, no ESR / 50 mohm. Not a converter model.
+Cin vin 0 176u IC=10
+Bload vin 0 I=22/max(V(vin),5)
+Cwire raw 0 176u IC=10
+Rwire raw input 50m
+Bwire input 0 I=22/max(V(input),5)
+.tran 1n 90u UIC
+.meas tran lead WHEN v(vin)=9 FALL=1
+.meas tran leadr WHEN v(input)=9 FALL=1
+.meas tran t5 WHEN v(j10)=5 FALL=1
+.meas tran tesr WHEN v(alt)=5 FALL=1
+.meas tran t485 WHEN v(j10)=4.85 FALL=1
+.meas tran t475 WHEN v(j10)=4.75 FALL=1
+.meas tran vb35 FIND v(vb) AT=5u
+.meas tran vb135 FIND v(vb) AT=15u
+.meas tran vb400 FIND v(vb) AT=30u
+.meas tran out400 FIND v(out) AT=30u
+.meas tran ce47 FIND v(ce) AT=30u
+.meas tran ce22 FIND v(altce) AT=30u
+.end
