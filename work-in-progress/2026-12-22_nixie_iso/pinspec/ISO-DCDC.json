@@ -1,0 +1,28 @@
+{
+ "part": "ISO-DCDC",
+ "package_pins": 4,
+ "source": {
+  "doc_id": "型番未選定",
+  "checked": "2026-12-22",
+  "method": "番号は回路図の中だけの仮のもの。型番を決めたら差し替える",
+  "confidence": 50
+ },
+ "pins": {
+  "1": {
+   "name": "+VIN",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "-VIN",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "+VOUT",
+   "dir": "passive"
+  },
+  "4": {
+   "name": "-VOUT",
+   "dir": "passive"
+  }
+ }
+}

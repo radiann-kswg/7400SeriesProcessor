@@ -1,0 +1,30 @@
+{
+ "part": "LTV-851",
+ "package_pins": 4,
+ "source": {
+  "doc_id": "LITE-ON LTV-851, BNS-OD-C131/A4, Rev. C (21st June)",
+  "page": "2 頁（無印 DIP-4 の端子図）、5 頁（絶対最大定格）、6 頁（電気・光学特性）",
+  "checked": "2026-12-22",
+  "method": "メーカー資料を目視。無印のインク印字・レーザー印字の両図で 1=A、2=K、3=E、4=C を確認。高圧回路の動作と絶縁は未検証。",
+  "confidence": 98,
+  "url": "https://datasheet.octopart.com/LTV-851-Lite-On-datasheet-137081480.pdf"
+ },
+ "pins": {
+  "1": {
+   "name": "A",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "K",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "E",
+   "dir": "passive"
+  },
+  "4": {
+   "name": "C",
+   "dir": "passive"
+  }
+ }
+}

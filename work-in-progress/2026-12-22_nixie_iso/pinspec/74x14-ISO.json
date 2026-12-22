@@ -1,0 +1,86 @@
+{
+ "part": "74x14-ISO",
+ "package_pins": 14,
+ "source": {
+  "file": "datasheets/_download/XBLW/SN74HC14N.pdf",
+  "doc_id": "XBLW SN74HC14 (XBLW Version 2.0)",
+  "page": 4,
+  "table": "Pin Configurations / Pin Description",
+  "checked": "2026-11-27",
+  "method": "PDF（画像 PDF、文字層なし）を PNG 化して目視。ピン配置図と Pin Description の表を相互確認",
+  "confidence": 95
+ },
+ "dir_values": [
+  "input",
+  "output",
+  "tri_state",
+  "open_collector",
+  "bidirectional",
+  "nc",
+  "power",
+  "ground"
+ ],
+ "pins": {
+  "1": {
+   "name": "1A",
+   "dir": "input"
+  },
+  "2": {
+   "name": "1Y",
+   "dir": "output"
+  },
+  "3": {
+   "name": "2A",
+   "dir": "input"
+  },
+  "4": {
+   "name": "2Y",
+   "dir": "output"
+  },
+  "5": {
+   "name": "3A",
+   "dir": "input"
+  },
+  "6": {
+   "name": "3Y",
+   "dir": "output"
+  },
+  "7": {
+   "name": "GND",
+   "dir": "passive"
+  },
+  "8": {
+   "name": "4Y",
+   "dir": "output"
+  },
+  "9": {
+   "name": "4A",
+   "dir": "input"
+  },
+  "10": {
+   "name": "5Y",
+   "dir": "output"
+  },
+  "11": {
+   "name": "5A",
+   "dir": "input"
+  },
+  "12": {
+   "name": "6Y",
+   "dir": "output"
+  },
+  "13": {
+   "name": "6A",
+   "dir": "input"
+  },
+  "14": {
+   "name": "VCC",
+   "dir": "passive"
+  }
+ },
+ "notes": [
+  "入力はシュミットトリガ（ヒステリシスあり）。スライドスイッチ駆動で問題なし",
+  "2026-11-27: 所蔵の SN74HC14N は XBLW 製。XBLW の資料でピン数・VCC/GND の位置・各ピンの方向を照合し、以前の TI の資料 datasheets/_download/TI(TexasInstruments)/SN74HC/SN74HC14.PDF（SCLS085L p.3、2026-09-25） による記録と一致した"
+ ],
+ "note": "74x14 の写し。二次側の V5S・GNDS で使うため、電源と GND の種類だけ passive にした。"
+}
