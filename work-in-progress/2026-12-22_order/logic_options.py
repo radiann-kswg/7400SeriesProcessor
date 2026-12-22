@@ -50,7 +50,11 @@ def interface(name):
     return m[1] + ("（TTL入力）" if m[1].endswith("T") else "（CMOS入力）")
 
 
-def groups():
+def groups(*, supply=False):
+    choices = CANDIDATES.copy()
+    if supply:
+        # U13 は clk.U5 の ACT 化と一組。U11 は光入力を直接駆動しない構成に限る。
+        choices.update({"ctrl.U13": "SN74LS74AN", "nixie_scan.U11": "CD74HCT240E"})
     paths = [*sorted((WIP.parent / "hw/cards").glob("*/card.json"))]
     paths += [WIP / ("2026-12-22_" + n) / "card.json" for n in
               ("panel/cards/op_panel", "panel/cards/nixie_scan", "power_entry", "nixie_iso")]
@@ -68,7 +72,7 @@ def groups():
             seen.add(key)
             old = original.get(c["ref"], {}) if board["card"] == "hex_mux" else c
             before = old.get("device", "追加")
-            after = CANDIDATES.get(key, c["device"])
+            after = choices.get(key, c["device"])
             drive = SOURCES.get(key, "TTLを含む")
             kind = interface(after)
             if "CMOS入力" in kind:
@@ -77,12 +81,12 @@ def groups():
             if after in ("74F151", "74F175", "74HC541AP"):
                 state = "完全型番の確認待ち"
             result[logic].append((key, before, after, drive, kind, state))
-    assert CANDIDATES.keys() <= seen
+    assert choices.keys() <= seen
     return {k: v for k, v in result.items() if len(v) >= 2}
 
 
-def export(filename):
-    data = groups()
+def export(filename, *, supply=False):
+    data = groups(supply=supply)
     with open(filename, "x", encoding="utf-8-sig", newline="") as stream:
         out = csv.writer(stream)
         out.writerow(["番号", "位置", "現行/元案", "候補", "入力元", "受け側", "未承認", "候補重複数"])
@@ -94,4 +98,9 @@ def export(filename):
 
 
 if __name__ == "__main__":
-    export(sys.argv[1])
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("filename")
+    parser.add_argument("--supply", action="store_true", help="入手性を考慮した比較案を出す")
+    args = parser.parse_args()
+    export(args.filename, supply=args.supply)

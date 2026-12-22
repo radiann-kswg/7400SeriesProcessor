@@ -6,6 +6,19 @@ import logic_options as logic
 
 
 class Options(unittest.TestCase):
+    def test_supply_comparison(self):
+        def choices(groups):
+            return {pos: mpn for group in groups.values() for pos, _, mpn, *_ in group}
+        base = choices(logic.groups())
+        alt = choices(logic.groups(supply=True))
+        self.assertEqual({p: name for p, name in alt.items() if name != base[p]},
+                         {"ctrl.U13":"SN74LS74AN", "nixie_scan.U11":"CD74HCT240E"})
+        self.assertEqual(alt["ctrl.U4"], "SN74ALS74AN")
+        self.assertEqual(alt["clk.U5"], "SN74ACT74N")
+        self.assertEqual(alt["nixie_iso.U20"], "SN74ACT240N")
+        self.assertEqual({n for n, k in Counter(alt.values()).items() if k > 1}, {"SN74S181NC"})
+        self.assertEqual(choices(logic.groups()), base)
+
     def test_select_decode_buffer(self):
         data = logic.groups()
         for number, n in (("74x157", 8), ("74x138", 3), ("74x244", 4)):
