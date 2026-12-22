@@ -17,6 +17,9 @@ static float LEAD,SIx,SIf,SIb,SOx,SOf,SOb,RIx,RIf,RIb,ROf,ROb,RW,SW,H1X,H2X;
 static inline int hit(const T*b,float x,float y){
   float L=b->L;
   if(x>=-1.27f&&x<=L+1.27f&&y<=1.27f&&y>=-3.81f)return 1;
+#ifdef POCKET   // screwed.py の輪は、ナットの入る丸いくぼみ（半径 PIT_R）が上に開いている。支えにならないものとして数える。-DPOCKET=3.8f
+  if(hypotf(x-H1X,y+1.27f)<POCKET||hypotf(x-L-H2X,y+1.27f)<POCKET)return 0;
+#endif
   if(x>=-EL&&x<=L+10.85f&&y<=ROf&&y>=ROb){
     if(!(x>-RIx&&x<L+RIx&&y<RIf&&y>RIb)&&!(y<=RIb&&x>b->n0&&x<b->n1))return 1;
     for(int i=0;i<b->nr;i++)if(fabsf(x-b->rx[i])<=RW/2){
