@@ -39,7 +39,7 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 
 | 調べたいこと | 7400sCCP8 | 7400sCCP16 |
 |---|---|---|
-| 仕様と根拠 | [決定事項 D1〜D135](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
+| 仕様と根拠 | [決定事項 D1〜D136](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜10](REQUIREMENTS.md#7400sccp16)・[初版の設計と受入例](design/7400sCCP16.md) |
 | 命令を追う | [13 × 11 のプログラム](../sim/programs/mul_nixie.asm)・[命令モデル](../sim/machine.py) | [255 × 255 のプログラム](../sim/programs/ccp16_mul.asm)・[比較モデル v0.1](../sim/explore16.py) |
 | 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../hw/cards/pmem/DESIGN.md)の切り替え | [演算の入出力](design/7400sCCP16.md#3-演算の入出力)と[拡張命令の実行順](design/7400sCCP16.md#拡張命令の実行順) |
 | 決定の境界 | [未決事項](REQUIREMENTS.md#4-未決事項)・[リスク](REQUIREMENTS.md#5-リスク)・[段階計画](REQUIREMENTS.md#6-段階計画) | [ロジック番号の継承と追加](design/7400sCCP16.md#1-ロジック番号をどう増やすか)・[比較用 v0.1 の仕様](design/7400sCCP16_PROPOSAL.md) |
