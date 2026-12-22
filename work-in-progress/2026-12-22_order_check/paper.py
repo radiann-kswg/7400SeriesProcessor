@@ -36,9 +36,9 @@ def plate(name, x, y):
     for d, hx, hy, plated in drill(f["PTH"]) + drill(f["NPTH"]):
         if d < 0.5: continue                                   # ビアは描かない
         cx, cy = round(x + hx - x0, 3), round(y + y1 - hy, 3)
-        s.append(f'<circle cx="{cx}" cy="{cy}" r="{d / 2}" class="{"h" if plated else "m"}"/>')
+        s.append(f'<circle cx="{cx}" cy="{cy}" r="{d / 2 + (0.06 if plated else 0.1)}" class="{"h" if plated else "m"}"/>')      # 線の内側の縁が仕上がり穴の径
         if not plated:
-            s.append(f'<circle cx="{cx}" cy="{cy}" r="4" class="k"/><path d="M{cx - 2.6} {cy}h5.2M{cx} {cy - 2.6}v5.2" class="c"/>')
+            s.append(f'<circle cx="{cx}" cy="{cy}" r="4.075" class="k"/><path d="M{cx - 2.6} {cy}h5.2M{cx} {cy - 2.6}v5.2" class="c"/>')
     return "".join(s), h
 
 
