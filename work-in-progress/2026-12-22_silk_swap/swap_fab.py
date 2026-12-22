@@ -3,8 +3,9 @@
 py -3 swap_fab.py <出力先（新しいフォルダ）> <条件.json>
 
 条件.json: {"bsel": {"rev": ["P3 2026-12-21", "P4 2026-12-22"], "ic": {"U2": "MC74F157AN"}, "shift": {"U2": [0.65, 0]},
-                      "label": {"B7,B6,B5,B4,B3,B2,B1,B0": [0, 0.45]}, "mark": {"C2": [0.35, 0]}, "hole": 3.4}, ...}
+                      "label": {"B7,B6,B5,B4,B3,B2,B1,B0": [0, 0.45]}, "mark": {"C2": [0.35, 0]}, "hole": 3.4, "j1": 1.2}, ...}
 "hole" は支柱の穴（めっき無し、今は 3.2 mm）の新しい径。位置と銅の禁止範囲は変えない。
+"j1" は J1 の穴（めっき、今は 1.0 mm）の新しい径。ランドの径 1.7 mm と位置は変えない。
 カードごとに <出力先>/<card>/ へ基板・ZIP・表シルクの SVG・上面の PNG を置き、結果を <出力先>/result.csv にまとめる。
 正式な版は、これを hw/cards/<card>/pcb/ に写して ORDER.md を直し、目視してからにする。
 """
@@ -122,6 +123,18 @@ def widen(board, dia):
     return n
 
 
+def widen_j1(board, dia):
+    """J1 の穴の径だけを変え、部品の名前に径を足す（標準の外形と違うので、ライブラリ名を外す）。変えた個数を返す。"""
+    text = board.read_text("utf8")
+    head, *rest = re.split(r'(?=\n\t\(footprint ")', text)
+    [i] = [i for i, b in enumerate(rest) if '(property "Reference" "J1"' in b]
+    b, n = re.subn(r"\(drill 1\)", f"(drill {dia})", rest[i])
+    assert n and n == len(re.findall(r'\n\t\t\(pad "', b)), n
+    rest[i] = re.sub(r'^\n\t\(footprint "(?:[^":]+:)?([^"]+)"', rf'\n\t(footprint "\1_D{dia}mm"', b)
+    board.write_text(head + "".join(rest), "utf8", newline="\n")
+    return n
+
+
 def one(card, job, dest):
     src = ROOT / "hw/cards" / card / "pcb"
     out = dest / card
@@ -142,6 +155,8 @@ def one(card, job, dest):
     run(*args, quiet=False)
     if job.get("hole"):
         print(card, "支柱の穴", widen(board, job["hole"]), "個を", job["hole"], "mm に")
+    if job.get("j1"):
+        print(card, "J1 の穴", widen_j1(board, job["j1"]), "個を", job["j1"], "mm に")
     drc = out / "drc.json"
     run(KICAD / "kicad-cli.exe", "pcb", "drc", "--severity-all", "--format", "json", "-o", drc, board)
     d = json.loads(drc.read_text("utf8"))
