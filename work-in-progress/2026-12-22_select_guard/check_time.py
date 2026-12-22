@@ -17,3 +17,15 @@ for name, g in (("CD74HCT132", hct132), ("SN74AHCT132", AHCT)):
     print(f"  読出し中に WE_n が L に壊れてから選択が外れるまで {off}（tWP {sram['tWP']}）")
     print(f"  DONE が次の TICK に間に合う余り {TICK - (Q + hct132 + Q + g + SU)}")
     assert TICK - start > max(sram["tCW"], sram["tWP"]) and TICK + start < RC
+
+# 電源低下。選択を外す前に電圧がどこまで下がるか（資料の値は hw/elec/MAX691A.json。80・12・15 µs は代表値で、上限の保証ではない）
+AMP, ESR = .409, .050          # pmem 側の電流の仮定（retention_check.md）と ESR の仮定
+GUARD = 10.042                 # 分離した監視の遅れの試算（pulse_pair.md）、µs
+off = 35 + 3*41 + 10           # PWR → V1 → Y2 の 3 段 → CE_OUT、ns
+print(f"電源の予告から CE_OUT が H になるまで {GUARD + off/1000:.3f} µs")
+for uF in (47*.8, 470*.8):
+    drop = lambda us: AMP*us/uF
+    now = 5.0125 - AMP*ESR - drop(GUARD + off/1000)
+    old = 4.5 - drop(80 + 15)
+    print(f"実効 {uF:.0f} µF: 予告で外すと、その時点で {now:.2f} V。U10 のリセットだけに頼ると、しきい値の下端 4.50 V から代表 95 µs 後で {old:.2f} V")
+    if uF > 100: assert now > 4.5
