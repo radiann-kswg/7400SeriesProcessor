@@ -173,6 +173,32 @@ for (const init of [0,1]) {
   }
 }
 
+// PRE と CLR が両方 L のまま戻る場合。同時に離れると 7474 の状態は決まらないので、離れる順をすべて試して両方の行き先を見る
+// 元に戻す順が INIT_n を最後にしないときは、U1.10 が効いたまま INIT_n が離れるので、もう一度 INIT_n をやり直すまで書かない
+if (isMainThread) {
+  const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.filter((_,k)=>k!==i)).map(r=>[x,...r]))
+  const holds=[['LINK','PWR'],['LINK','STOP'],['PWR','INIT_n'],['LINK','INIT_n'],['LINK','PWR','INIT_n']]
+  for (const kind of ['base','plan']) {
+  let n=0, again=0
+  const wrong=[]
+  for (const w of where) for (const set of holds) for (const down of perms(set)) for (const up of perms(set)) for (const gap of [0,2]) {
+    const r=run(kind,script({...w,event:[...down.map(k=>({[k]:0})),...Array(gap).fill({}),...up.map(k=>({[k]:1}))]}))
+    const at=r.findIndex((v,i)=>i>5&&set.every(k=>v[k]===0))
+    if (at<0) continue
+    const after=falls(r,at-1), init=up.at(-1)==='INIT_n'
+    n++; if (after) again++
+    if (after>(init?1:0) || longest(r)>LIMIT+4) wrong.push([w.cut,w.half,down.join('>'),up.join('>'),gap,after].join(' '))
+  }
+  // 時間切れで U2.13 が L の間に応答が戻る
+  for (const w of where) for (let k=0;k<LIMIT+OFF+3;k++) {
+    const r=run(kind,script({...w,event:[{LINK:0},...Array(k).fill({}),{LINK:1}],stop:true})), at=lost(r)
+    n++; if (falls(r,at-1) || longest(r)>LIMIT+4) wrong.push(['時間切れ',w.cut,w.half,k].join(' '))
+  }
+  console.log(kind,'異常が重なって戻る順',n,'通り: 誤って書く',wrong.length,'、INIT_n を最後に戻して新しい取引になる',again)
+  assert.equal(wrong.length>0,kind==='base',wrong[0])
+  }
+}
+
 // 2 部品 1 個の故障。元の回路にもある足は、元の回路の結果と並べる
 const faults=[]
 for (const kind of ['base','plan']) {
