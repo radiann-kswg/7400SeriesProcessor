@@ -146,7 +146,7 @@ def land_j1(board, dia):
     b, n = re.subn(r"\(size 1\.7 1\.7\)", f"(size {dia} {dia})", rest[i])
     assert n and n == len(re.findall(r'\n\t\t\(pad "', b)), n
     b, k = re.subn(r'(\(pad "1" thru_hole )rect(\s.*?\(layers [^)]*\))', r"\1roundrect\2\n\t\t\t(roundrect_rratio 0.25)", b, count=1, flags=re.S)
-    assert k == 1
+    assert k == 1 or '(pad "1" thru_hole roundrect' in b      # io の J1 は、はじめから角が丸い
     rest[i] = b
     board.write_text(head + "".join(rest), "utf8", newline="\n")
     return n
