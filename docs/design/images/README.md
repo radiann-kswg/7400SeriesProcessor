@@ -68,6 +68,7 @@
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
 | `ccp16_inherit.png` | 設計案（数量は未確定）。16 初版で 8 の役割を受け継ぐカード案。45 種（継承 41・別枠の 141・追加の 169・299・670）を 5 群の IC の札で示し、最初に試す 3 例（下位 8 bit の入出力、左右シフト、部分積の読戻し）を添える | `docs/design/INHERIT16.md` |
 | `ccp16_boards.png` | 提案（審査待ち）。16 の母板 4 枚（計算板 2・制御・主記憶、どれも B5）の分け方、8 の先行 6 枚のカードの置き場所（カードと母板は同じ縮尺）、下位から上位への桁上げの電流、1 位相の長さ 2.5・5・10 µs と最長の経路の比較 | `docs/design/REQUIREMENTS16.md` 3・4 章、`work-in-progress/2026-12-23_ccp16_requirements/req16.py` |
+| `ccp16_write.png` | 提案（審査待ち）。16 の実行中の書込みを守る案。番地の区切り（0000〜3FFF プログラム・4000〜7FFF データとスタック・8000 以上は記憶なし）、ST とローダの位相ごとに値を出す IC と空きの位相、電源の許可が落ちてから 20 µs の電圧と書込み 1 回の終わり | `docs/design/REQUIREMENTS16.md` 5.1・5.2 節、`work-in-progress/2026-12-23_ccp16_requirements/run_write.py` |
 | `ccp16_datapath.png` | 比較モデル v0.1 専用。SN74S181 × 4 と SN74S182 × 1 の 16 bit 演算部（C4・C8・C12 の並列生成、C16 から C） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章 |
 | `ccp16_mul.png` | 比較モデル v0.1 専用。FFh × FFh を 4 bit の部分積 4 個で合成し、`00065025` を表示する（初版の MUL でも実測でもない） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章、`sim/programs/ccp16_mul.asm` |
 
@@ -161,3 +162,5 @@
 `arch_loader.png`・`arch_boards.png` は 2026-12-23 に、ローダの LBUF を 74x541 にした変更（`hw/system.json`、基準 `e000c60`）に合わせて型番の字だけを直し、書き出し直した（配置は変えていない。キャンバスの Loader・Boards、版 1798013493-7772）。16 の案の図（`ccp16_inherit.png`）は 74x245 のまま。`ccp_family.png` は同じ日に、8 の番号を 41 種から 40 種に直し、245 を「16 に残すかは審査待ち（16-A23）」の点線の札に移した（キャンバス「7400sCCP16 図解」の Main、版 1798013796-07ac）。16 の 42 種・45 種は変えていない。
 
 `ccp16_boards.png` は 2026-12-23 に、`docs/design/REQUIREMENTS16.md` 第 0.1 版と 16-D11〜D14 から作図し、書き出した（キャンバス「7400sCCP16 図解」の頁「母板の分け方（要件 v0.1）」の Boards16）。面積の割合と電流は `req16.py` の出力。母板の分け方か先行 6 枚の外形が変わったら直す。
+
+`ccp16_write.png` は 2026-12-23 に、`docs/design/REQUIREMENTS16.md` の 16-A23〜A27 から作図し、書き出した（キャンバス「7400sCCP16 図解」の頁「動かしながら書くときの守り方」の Write16）。電圧の線は 8 の計算の悪い側（`work-in-progress/2026-12-23_power_entry3/`）で、16 の負荷の値ではない。16-A24〜A27 の採否が決まるか、16 の負荷で計算し直したら直す。

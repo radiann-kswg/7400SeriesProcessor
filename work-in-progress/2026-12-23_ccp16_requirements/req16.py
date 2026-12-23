@@ -138,14 +138,14 @@ def move(bd, me, t):
 def soft():
     from fractions import Fraction
     rnd, top = random.Random(16), 2**64 - 1
-    worst = 0; big = (12200160415121876738, 7540113804746346429)           # 64 bit に入る最後の隣り合うフィボナッチ数
+    worst = Tally(); big = (12200160415121876738, 7540113804746346429)           # 64 bit に入る最後の隣り合うフィボナッチ数
     cases = [(1, big[0], 1, big[1])] + [(rnd.randrange(1, 2**63), rnd.randrange(2**62, top), rnd.randrange(1, 2**63), rnd.randrange(2**62, top)) for _ in range(200)]
     for a, b, c, d in cases:
         ga, gc = gcd(a, b), gcd(c, d); a, b, c, d = a//ga, b//ga, c//gc, d//gc
         t = Tally(); assert Fraction(*add_frac(a, b, c, d, t)) == Fraction(a, b) + Fraction(c, d)
-        worst = max(worst, t.phases)
+        worst = max(worst, t, key=lambda x: x.phases)
     small = Tally(); assert add_frac(1, 3, 1, 6, small) == (1, 2)
-    turn = 0
+    turn = Tally()
     for _ in range(300):
         bd = [9 if p//10 in (0,9) or p%10 in (0,9) else 0 for p in range(100)]
         bd[44] = bd[55] = -1; bd[45] = bd[54] = 1; me, passed = 1, 0
@@ -154,7 +154,7 @@ def soft():
             if me == 1:
                 p, f = move(bd, 1, t)
                 if p is None: move(bd, -1, t)                               # 相手も打てないかを見て終局を判定
-                turn = max(turn, t.phases)
+                turn = max(turn, t, key=lambda x: x.phases)
             else:
                 all_ = [(p, f) for p in range(11, 89) if bd[p] == 0 and (f := flips(bd, p, me, t))]
                 p, f = rnd.choice(all_) if all_ else (None, [])
@@ -162,9 +162,12 @@ def soft():
             for q in ([p] + f if p else []): bd[q] = me
             me = -me
     print('\n## ソフトの待ち時間（位相数の仮定 ' + '、'.join(f'{k} {v}' for k, v in COST.items()) + '）')
-    for n, p in [('分子・分母 64 bit の分数の加算、201 組の最大', worst), ('1/3 ＋ 1/6', small.phases), ('8×8 盤の 1 手、300 局の最大', turn)]:
+    done = [('分子・分母 64 bit の分数の加算、201 組の最大', worst), ('1/3 ＋ 1/6', small), ('8×8 盤の 1 手、300 局の最大', turn)]
+    for n, t in done:
+        p = t.phases
         print(f'{n}: {p:,} 位相 = 2.5 us なら {p*2.5e-6:.2f} 秒、10 us なら {p*1e-5:.2f} 秒')
-    assert turn*2.5e-6 < 5
+    assert turn.phases*2.5e-6 < 5
+    return done                                                             # run_write.py が書込みの回数を使う
 
 if __name__ == '__main__':
     paths(); loads(); power_area(); soft()
