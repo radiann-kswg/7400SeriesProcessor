@@ -56,11 +56,11 @@ def load(path):
                 continue
             if shape == "circle":
                 g = Point(c).buffer(w / 2, 64)
-            else:                                   # 長円などは外側の四角で見る（近い側）
+            else:                                   # 台形などは外側の四角で見る（近い側）
                 g = affinity.rotate(box(c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2), -float(pr or 0), origin=c)
-                rr = one(p, rf"\(roundrect_rratio {NUM}\)")
+                rr = (0.5,) if shape == "oval" else one(p, rf"\(roundrect_rratio {NUM}\)")
                 if rr:
-                    r = float(rr[0]) * min(w, h)
+                    r = float(rr[0]) * min(w, h) * 0.9999
                     g = g.buffer(-r).buffer(r, 64)
             out.append(("パッド", f"{ref}.{num}", fix(net(p)), ("F.Cu", "B.Cu"), g, Point(c).buffer(d / 2, 64)))
     for z in blocks(t, "zone"):
