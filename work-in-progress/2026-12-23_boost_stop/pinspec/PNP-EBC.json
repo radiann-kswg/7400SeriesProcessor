@@ -1,0 +1,24 @@
+{
+ "part": "PNP-EBC",
+ "package_pins": 3,
+ "source": {
+  "doc_id": "型番未定",
+  "checked": "2026-12-22",
+  "method": "端子の順は型番で違う。型番を決めて資料の図を見るまで基板にしない",
+  "confidence": 50
+ },
+ "pins": {
+  "1": {
+   "name": "E",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "B",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "C",
+   "dir": "passive"
+  }
+ }
+}
