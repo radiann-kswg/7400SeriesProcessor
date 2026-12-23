@@ -10,8 +10,8 @@ CARD = json.loads((HERE / "card.json").read_text(encoding="utf-8"))
 HALF = 15_259           # 32.768 kHz の半周期 [ns]
 PULL = {"COL0", "COL1", "COL2", "COL3", "ROW6_n", "ROW7_n"}
 FF = {"74x74": ((2, 3), (12, 11)), "74x174": ((3, 9), (4, 9), (6, 9), (11, 9), (13, 9), (14, 9)), "74x175": ((4, 9), (5, 9), (12, 9), (13, 9)),
-      "74x273": tuple((d, 11) for d in (3, 4, 7, 8, 13, 14, 17, 18)), "74x163": ((7, 2), (9, 2), (10, 2))}
-CLOCKS = {"74x74": (3, 11), "74x174": (9,), "74x175": (9,), "74x273": (11,), "74x163": (2,), "74x393": (1, 13), "74x193": (4, 5)}
+      "74x273": tuple((d, 11) for d in (3, 4, 7, 8, 13, 14, 17, 18)), "74x163": ((7, 2), (9, 2), (10, 2)), "74x161": ((7, 2), (9, 2), (10, 2))}
+CLOCKS = {"74x74": (3, 11), "74x174": (9,), "74x175": (9,), "74x273": (11,), "74x163": (2,), "74x161": (2,), "74x393": (1, 13), "74x193": (4, 5)}
 
 
 def logic(part, g, q, up):
@@ -59,8 +59,9 @@ def logic(part, g, q, up):
         elif 4 in up and g(5): q[0] = (q[0] - 1) % 16
         o = {y: q[0] >> b & 1 for b, y in enumerate((3, 2, 6, 7))}
         o |= {12: int(not (q[0] == 15 and not g(5))), 13: int(not (q[0] == 0 and not g(4)))}
-    elif part == "74x163":
-        if 2 in up:
+    elif part in ("74x161", "74x163"):       # 161 は 1 番が L の間、時計を待たずに 0
+        if part == "74x161" and not g(1): q[0] = 0
+        elif 2 in up:
             q[0] = 0 if not g(1) else g(3) + 2 * g(4) + 4 * g(5) + 8 * g(6) if not g(9) else (q[0] + 1) % 16 if g(7) and g(10) else q[0]
         o = {y: q[0] >> b & 1 for b, y in enumerate((14, 13, 12, 11))} | {15: int(q[0] == 15 and g(10))}
     elif part == "74x138":
@@ -103,7 +104,7 @@ class Sim:
         s.v = {n: s.rnd.getrandbits(1) for _, p in s.ics.values() for n in p.values()} | {"VCC": 1, "GND": 0}
         s.drv, s.fan, s.last, s.bump, s.fight = {}, {}, {}, {}, {}
         s.stuck = stuck or {}
-        s.q = {r: [s.rnd.getrandbits(4 if p in ("74x393", "74x163", "74x193") else 1) for _ in range(8)] for r, (p, _) in s.ics.items()}
+        s.q = {r: [s.rnd.getrandbits(4 if p in ("74x393", "74x161", "74x163", "74x193") else 1) for _ in range(8)] for r, (p, _) in s.ics.items()}
         for r, (_, p) in s.ics.items():
             for k, n in p.items():
                 if n not in ("VCC", "GND", "NC"): s.fan.setdefault(n, []).append((r, k))
