@@ -37,7 +37,7 @@ def record(address, word, mark=0x5A):
 
 
 def restore(buf, retained=True):
-    if not retained or len(buf) != 8 or any(buf[i]^buf[i+1] != 255 for i in range(0,8,2)):
+    if retained is not True or len(buf) != 8 or any(buf[i]^buf[i+1] != 255 for i in range(0,8,2)):
         return "service"
     return {0x5A: "verify", 0xA5: "clean"}.get(buf[6], "service")
 

@@ -18,15 +18,16 @@ class Trial:
         self.armed = True  # 正常な初期確認を経た場合を仮定。故障後の再武装はここでは行わない。
         self.logged = False
         self.completed = False
+        self.pulse_state = "idle"
         self.releasing = False
         self.link(left, right, powered)
         self.supply(*window)
         self.g.set(INIT_n=1, STOP=1, FIX=int(self.payload is not None), Z=1, LOE_n=1, PWE_n=1)
 
     def link(self, left=True, right=True, powered=True):
-        request = left  # pmem → 補助。受信端で開放時 L
-        response = powered and request  # 補助側の保護条件は正常と仮定
-        self.connected = right and response  # 補助 → pmem。開放時 L
+        request = left == 1  # pmem → 補助。受信端で開放時 L
+        response = powered == 1 and request  # 補助側の保護条件は正常と仮定
+        self.connected = right == 1 and response  # 補助 → pmem。開放時 L
         self.armed &= self.connected
         self.releasing &= self.connected
         self.g.set(LOG=int(self.armed and self.logged))
@@ -50,10 +51,9 @@ class Trial:
     def release(self, address, word, *, manual):
         """引数は復帰後の新しい有効な読戻し。無効なら None を与える。"""
         pins = self.g.n
-        if not (self.connected and manual and not self.armed and not pins["TOKEN"]
-                and pins["SAFE"] and pins["WE_n"]
-                and pins["LBUF_n"] and pins["LOE_n"] and pins["PWE_n"]
-                and not (pins["PROBE"] or pins["TRACK"] or pins["FIRE"])):
+        if not (self.connected and manual is True and not self.armed
+                and all(pins.get(s) == 1 for s in ("SAFE", "WE_n", "LBUF_n", "LOE_n", "PWE_n"))
+                and all(pins.get(s) == 0 for s in ("TOKEN", "PROBE", "TRACK", "FIRE"))):
             return False
         self.releasing = True
         ok = journal.finish(self.ram, self.store, address, word, retained=True, manual=True)
@@ -76,7 +76,16 @@ class Trial:
         self.g.set(TRACK=1, FIRE=1)
 
     def tick(self):
+        prev = self.g.n["WE_n"]
         self.g.edge("TICK")
+        # This older trial assumes both chips selected. A short or second pulse cannot complete.
+        now = self.g.n["WE_n"]
+        if self.pulse_state == "idle" and prev == 1 and now == 0 and self.g.n["FIRE"]:
+            self.pulse_state = "active"
+        elif self.pulse_state == "active" and (prev, now) == (0, 1):
+            self.pulse_state = "ended"
+        elif (prev, now) != (1, 1) or self.pulse_state == "active":
+            self.pulse_state = "invalid"
         return self.g.n["WE_n"]
 
     def finish(self, address=0x35, word=0xA55A):
@@ -84,7 +93,8 @@ class Trial:
             return False
         self.g.set(FIRE=0, TRACK=0, PROBE=0, PWE_n=1)
         self.completed = journal.finish(self.ram, self.store, address, word,
-                                        retained=True, pins=self.g.n, drained=True)
+                                        retained=True, pins=self.g.n, drained=True,
+                                        pulse_ok=self.pulse_state == "ended")
         if not self.completed:
             self.armed = False
         self.g.set(LOG=0)

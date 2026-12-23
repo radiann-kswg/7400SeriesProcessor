@@ -7,6 +7,14 @@ from aux_guard import Trial
 
 
 class DetachTest(unittest.TestCase):
+    def test_unknown_link(self):
+        for key in ("left","right","powered"):
+            t = Trial(**{key: "X"})
+            t.link()
+            t.grant()
+            self.assertFalse(t.logged)
+            self.assertFalse(t.can_run)
+
     def test_lost_even_briefly_before_fire(self):
         t = Trial()
         t.grant()
@@ -75,6 +83,14 @@ class DetachTest(unittest.TestCase):
             self.assertFalse(t.release(address, word, manual=True))
         self.assertFalse(t.release(53, None, manual=True))
         self.assertFalse(t.release(53, 0xA55A, manual=False))
+        for pin in ("TOKEN","SAFE","WE_n","LBUF_n","LOE_n","PWE_n","PROBE","TRACK","FIRE"):
+            old = t.g.n[pin]
+            for v in ("X", None):
+                t.g.n[pin] = v
+                self.assertFalse(t.release(53, 0xA55A, manual=True))
+                self.assertEqual(guard.restore(t.ram), "verify")
+            t.g.n[pin] = old
+        self.assertFalse(t.release(53, 0xA55A, manual="X"))
         self.assertTrue(t.release(53, 0xA55A, manual=True))
         self.assertEqual(guard.restore(t.ram), "clean")
         self.assertFalse(t.can_run)  # 別の STOP → RUN 操作が必要
