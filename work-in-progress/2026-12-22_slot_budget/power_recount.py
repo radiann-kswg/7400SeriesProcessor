@@ -315,6 +315,56 @@ def main():
     print(f'熱抵抗の見積もり {THETA} K/W と中の温度の上限の見積もり {T_INSIDE} ℃は、図 8・9 の 4 点（3〜6 A）を直線に当てたもの。'
           '12 V の入力は 15 V と 7 V の曲線の間にあるので、悪い側として 15 V の曲線で判定する。')
 
+    print('\n## 10. J10 の銅箔の降下の内訳と、手を入れたときの比較（仮の枠＋仮の割り当て。mV）')
+    R = CU['R']; rs = R['slots']
+    def j10(amps):
+        """(一番悪い極の VCC の内訳, 同 GND の内訳, 極の平均の VCC＋GND)。内訳は右の母板のコネクタの順。"""
+        cur = [amps[k] for k in rs]; out = []; mean = 0
+        for net in ('VCC', 'GND'):
+            rows = [[r*c for r, c in zip(row, cur)] for k, row in R[net].items() if k.split('.')[0] == 'J10']
+            out.append(max(rows, key=sum)); mean += sum(map(sum, rows))/len(rows)
+        return out[0], out[1], mean
+    base = slot_amps('alloc', 'J13'); v, g, mean = j10(base)
+    print('| | ' + ' | '.join(rs) + ' | 計 |\n|---|' + '---:|'*(len(rs) + 1))
+    print('| 電流 mA | ' + ' | '.join(f'{base[k]*1000:.0f}' for k in rs) + f' | {sum(base[k] for k in rs)*1000:.0f} |')
+    for n, row in (('VCC 側（J10.72）', v), ('GND 側', g)): print(f'| {n} | ' + ' | '.join(f'{x:.2f}' for x in row) + f' | {sum(row):.2f} |')
+    assert abs(sum(v) + sum(g) - sum(copper(base)['J10'])) < 1e-9
+    loader = top + HEX_DICC                               # 7 章のローダの上限（16 進表示の入力の分を含む）
+    split = dict(base, J12=loader/1000, J13=(cap - loader)/1000)
+    alone = [x if k == 'J10' else 0 for k, x in zip(rs, v)]
+    hands = [('今の評価（J12・J13 の 500 mA を J13 に片寄せ）', *j10(base)),
+             (f'ローダ {loader:.0f} mA を J12、残り {cap - loader:.0f} mA を J13', *j10(split)),
+             ('500 mA を J12 に片寄せ', *j10(slot_amps('alloc', 'J12'))),
+             ('J10 の VCC を別の幹線にして、ほかのコネクタと共通の分が無くなったとき（下限の目安。幹線の形は未定）', alone, g, None)]
+    print('\n| 手 | 一番悪い極 mV | 極の平均 mV | 谷の余り mV（一番悪い極、コイル無し） |\n|---|---:|---:|---:|')
+    for n, hv, hg, hm in hands:
+        d = sum(hv) + sum(hg); mg = valley - 27.5 - d - 5000
+        print(f'| {n} | {d:.2f} | {"—" if hm is None else f"{hm:.2f}"} | {mg:+.2f} |')
+        if mg < 0: bad.append(f'J10 の谷 {n}')
+    print(f'極の平均は、カードの中で J10 の VCC 2 極（1・72 番）と GND 18 極がつながっているときにカードが見る値の目安（接点の抵抗が銅箔の差より大きく、電流が等分に近いとき）。'
+          f'設定電圧を 1 mV 上げると谷の余りは {1 - power.TOL:.3f} mV 増える（幅は 8 章）。銅箔を 70 µm にすると面の抵抗は半分で、層間の分は変わらない（解き直していない）。')
+
+    print('\n## 11. 保護の最終段・保持・照合（案 A、pmem と同じ板）の電流の当てはめ（型番は未定。mA）')
+    icc = lambda d: json.loads((ROOT/f'hw/elec/{d}.json').read_text('utf-8'))['icc_mA']
+    n_ic = (38, 40)                                        # 2026-12-23_pmem_sdp/README.md（main 83aa3f9）の表の「SRAM と同じ板」
+    st = max(icc(d)['static_max'] for d in ('SN74HCT74', 'SN74HCT32', 'SN74HCT157', 'CD74HCT132', 'CD74HCT11'))
+    dicc, sram = icc('SN74HCT157')['delta_max'], icc('AS6C6264')['max']
+    als = 3*icc('SN74ALS374A')['outputs_disabled']['max'] + 3*icc('SN74ALS521')['max']
+    lim = (ALLOC['保護の最終段・保持・照合'], hold - AMPS['pmem'][1] - HOLD_AUX)
+    print(f'IC は {n_ic[0]}〜{n_ic[1]} 個（最終段 10〜11、8 bit の保持 3 と比較 3、受ける側の XOR 6 と切替 6、復旧記録 10、見張り 0〜1）。')
+    print(f'- ALS で組むと、8 bit の保持 3 個（SN74ALS374A {icc("SN74ALS374A")["outputs_disabled"]["max"]} mA）と比較 3 個（SN74ALS521 {icc("SN74ALS521")["max"]} mA）だけで {als} mA。'
+          f'仮の割り当て {lim[0]} mA を超えるので、TTL 入力の CMOS が前提になる。')
+    print(f'- HCT 級なら静止時は {n_ic[1]} 個 × {st} mA = {n_ic[1]*st:.1f} mA 以下（照合済みの 5 型番の最大。ほかの型番も同じ級と置いた）。'
+          f'TTL の H が来る入力 1 本ごとに {dicc} mA、復旧記録の SRAM が動いている間は {sram} mA（AS6C6264 と同じ型と置いた）が足される。')
+    print(f'| TTL の H が来る入力 | 本数 | SRAM 待機 mA | SRAM 動作 mA |\n|---|---:|---:|---:|')
+    for n, k in (('無し（ローダが HCT・AHCT で番地と語を出している書込みの間）', 0), ('番地 8 本＋語 16 本を 1 回ずつ受ける', 24),
+                 ('同じ線を保持と比較の両方で受ける', 48)):
+        x = n_ic[1]*st + k*dicc
+        print(f'| {n} | {k} | {x:.1f} | {x + sram:.1f} |')
+    for name, l in zip(('仮の割り当て', '保持（D134）で残る分'), lim):
+        print(f'{name} {l:.0f} mA に入る本数: SRAM 待機 {int((l - n_ic[1]*st)//dicc)} 本、SRAM 動作 {int((l - n_ic[1]*st - sram)//dicc)} 本。')
+    assert n_ic[1]*st + sram <= min(lim)                  # 書込みの間（TTL の H の入力なし）は、SRAM が動いていても入る
+
     print(f'\n外れ {len(bad)} 件'); [print('-', b) for b in bad]
     return bool(bad)
 
