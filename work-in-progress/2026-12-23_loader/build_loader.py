@@ -46,8 +46,8 @@ def parts():
         ic("U16", "74x273", "SN74AHCT273N", "入力語の上位", "POR_n LD8 LD4 LD5 LD9 LD10 LD6 LD7 LD11 GND LDCK LD12 LD8 LD9 LD13 LD14 LD10 LD11 LD15 VCC"),
         ic("U17", "74x193", "SN74HC193N", "番地の下位", "LD1 LC1 LC0 RD_n UP_n LC2 LC3 GND LD3 LD2 AS_n CO_n BO_n POR LD0 VCC"),
         ic("U18", "74x193", "SN74LS193N", "番地の上位", "LD5 LC5 LC4 BO_n CO_n LC6 LC7 GND LD7 LD6 AS_n NC NC POR LD4 VCC"),
-        ic("U19", "74x245", "SN74HCT245N", "PD への出力、下位", " ".join(["VCC", *ld[:8], "GND", *pd[7::-1], "WOE_n", "VCC"])),
-        ic("U20", "74x245", "SN74AHCT245N", "PD への出力、上位", " ".join(["VCC", *ld[8:], "GND", *pd[15:7:-1], "WOE_n", "VCC"])),
+        ic("U19", "74x541", "SN74HCT541N", "PD への出力、下位。片方向（所有者 12/23 16:33）", " ".join(["WOE_n", *ld[:8], "GND", *pd[7::-1], "WOE_n", "VCC"])),
+        ic("U20", "74x541", "SN74AHCT541N", "PD への出力、上位", " ".join(["WOE_n", *ld[8:], "GND", *pd[15:7:-1], "WOE_n", "VCC"])),
         # ここから書込みの手順
         ic("U21", "74x163", "HCT 級", C + "。書く語の番号と待ちの数え", "VCC UPD GND GND VCC GND VCC GND LOCK ERR_n G1 G0 W1 W0 RCO VCC"),
         ic("U22", "74x74", "HCT 級", C + "。書込み中と異常の記憶", "BCLR_n WRM WI_n VCC LOCK LOCK_n GND ERR_n ERR VCC VZ_n NE POR_n VCC"),
