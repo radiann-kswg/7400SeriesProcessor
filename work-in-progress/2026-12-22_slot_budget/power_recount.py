@@ -44,6 +44,8 @@ LOADER_LS = {  # 番号: (個数, ICC の最大 mA, 出典)
     '10': (1, 3.3, 'SDLS035 p.4 ICCL')}
 CMOS245 = 2*.06 + 16*2.9 + 16*1.5                        # LBUF を SN74HCT245N ＋ SN74AHCT245N にしたときの 2 個の最大 mA。解放中に両側 16 本へ TTL の電圧が来るとみなす（ΔICC。SCLS020H p.5、SCLS233S p.5）
 HEX_VIEW = 41 + 8*4                                      # hex_view2: CDB417E を SN7417 の ICCH 41 mA（SDLS032H p.5）とみなす ＋ 7 セグ 1 桁 8 本 × 約 4 mA（panel/DESIGN.md 3 章）
+HEX_DICC = 24*2.9                                        # hex_view2 の保持の段（HCT574・HCT273）に TTL の H が来て増える分。PD 16 本＋LA 8 本 × 2.9 mA（SCLS177H p.5、SCLS068H p.5。2026-12-23 に頁を目視。hex_view2/DESIGN.md 6 章）
+HEX_FAULT = 59                                           # 同 6 章。U15 の出力が固まり、2 組の 574 が逆の値を出し続けたときの 16 本の合計の上限 mA（直列 1.5 kΩ）。故障のときだけ
 LD_LED = 16*(5.25 - 1.6)/1.235                           # LD の黄 LED 16 灯。1.3 kΩ −5 %・VF 1.6 V（2026-12-23_loader/README.md。pmem の番地の LED と同じ付け方）
 CMOS_BOTH = (.08 + .02) + (2*.08 + 8*2.9)                # 採用の組（所有者 2026-12-23 16:01・16:33）。LBUF は片方向の SN74HCT541N ＋ SN74AHCT541N で静止の電流だけ、LD の 273 は HCT 級で入力 8 本に TTL の電圧（check_lbuf.py と同じ数え方）
 RUN_SW = 5.25/.2565                                      # RUN_SW の出力に流れ続ける分（LOADER.md 4.3 節の 20.5 mA）
@@ -240,6 +242,10 @@ def main():
         t = base + HEX_VIEW + LD_LED + RUN_SW
         print(f'| {name} | {t:.0f} | {"入る" if t <= cap else "超える"} |')
     assert max(cmos, both) + HEX_VIEW + LD_LED + RUN_SW <= cap
+    top = both + HEX_VIEW + LD_LED + RUN_SW
+    print(f'16 進表示の保持の段（HCT）に TTL の H が来る分 {HEX_DICC:.1f} mA（PD 16 本 {16*2.9:.1f}、LA 8 本 {8*2.9:.1f}）を採用の組に足すと {top + HEX_DICC:.0f} mA、'
+          f'仮の値 {cap} mA までの残り {cap - top - HEX_DICC:.0f} mA。故障 1 つ（2 組の 574 が逆の値を出し続ける）でさらに {HEX_FAULT} mA 以下、計 {top + HEX_DICC + HEX_FAULT:.0f} mA。')
+    assert top + HEX_DICC + HEX_FAULT <= cap
     print('最大値の単純和で、動的な消費は含まない。273 も HCT 級にした場合と受け渡しの検査は 2026-12-23_loader/check_lbuf.py。')
 
     print('\n## 8. スロット別の銅箔の降下（mV。母板 T5d の写し、5 V は左右とも J21 で受ける。VCC 側＋GND 側）')
