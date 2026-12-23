@@ -52,6 +52,7 @@ RUN_SW = 5.25/.2565                                      # RUN_SW の出力に�
 PROTECT = [0, 36, 50, 100, 144, 200]                     # 保護の最終段・保持・照合（案 A、pmem と同じ板）の電流 X mA
 HOLD_AUX = 45                                            # 保持の対象に入れる pmem 以外の分 mA（order/retention_check.md）
 BUCK_A, BUCK_V, EFF, PS1_W = 6.0, 5.141, 0.88, 3.75      # PTN78020W の 25 ℃ 自然空冷の上限、設定例、仮の効率、絶縁電源の入力（order/buck.md）
+PS1_CASE_A = (0.196*12, 0.859*12)                        # 昇圧の入力の案 A（THM 6-1212、未採用・審査待ち）の絶縁電源の入力 W。ふだん 196 mA、制限まで行く故障 859 mA（12 V）。回路の担当の計算（2026-12-23 19:10、main 750a374 の 2026-12-23_boost_stop。効率 89% は代表値で、こちらでは資料を見ていない）
 # 配線（mΩ・mV）。power.py と同じ: 線 21 mΩ/m × 0.35 m ＋接点 2 個、右の板銅は core 0.910 A で J10 まで 6.0 mV、
 # J12・J13 と保護の分は J10 と同じ幹線 7.51 mΩ に流すとみなす（大きめ）。左の板銅は 1.530 A で 15.1 mV
 CORE10_MV, CORE10_A, TRUNK, LEFTCU_MV, LEFTCU_A = 4.3 + 1.7, 0.910, 5.68 + 1.83, 15.1, 1.530
@@ -197,6 +198,10 @@ def main():
         if a > BUCK_A: bad.append(f'降圧器 X={x}')
         if margin < 0: bad.append(f'J10 の谷 X={x}')
         if 5130*(1 - power.TOL) - 27.5 - far20 < 4750: bad.append(f'左の最遠 X={x}')
+    assert PS1_CASE_A[0] <= PS1_W                        # ふだんは上の表（3.75 W）の内側
+    wf = w - PS1_W + PS1_CASE_A[1]
+    print(f'絶縁電源を案 A（THM 6-1212、未採用）にしたとき: ふだんの入力は {PS1_CASE_A[0]:.2f} W で、表の {PS1_W} W より小さい。'
+          f'制限まで行く故障では {PS1_CASE_A[1]:.1f} W になり、X = {x} mA の行の 12 V 側は {wf/12:.2f} / {wf/10.8:.2f} / {wf/9.38:.2f} A。')
 
     print('\n## 4. 降圧器だけが止まったときの保持（D134）')
     print(f'保持できる電流の上限は、一番よい例（800 µF・10 mΩ・10.079 µs）で {hold:.0f} mA。')
