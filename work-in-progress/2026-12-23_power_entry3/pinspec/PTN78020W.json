@@ -1,0 +1,40 @@
+{
+ "part": "PTN78020W",
+ "package_pins": 7,
+ "source": {
+  "doc_id": "TI SLTS228C (2011-08)",
+  "checked": "2026-12-23",
+  "method": "5 頁の端子図と端子表を目視",
+  "confidence": 95
+ },
+ "pins": {
+  "1": {
+   "name": "GND",
+   "dir": "ground"
+  },
+  "2": {
+   "name": "VI",
+   "dir": "power"
+  },
+  "3": {
+   "name": "INHIBIT",
+   "dir": "passive"
+  },
+  "4": {
+   "name": "ADJUST",
+   "dir": "passive"
+  },
+  "5": {
+   "name": "SENSE",
+   "dir": "passive"
+  },
+  "6": {
+   "name": "VO",
+   "dir": "passive"
+  },
+  "7": {
+   "name": "GND",
+   "dir": "ground"
+  }
+ }
+}
