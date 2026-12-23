@@ -4,6 +4,8 @@ from pathlib import Path
 C = json.loads((Path(__file__).resolve().parent / "card.json").read_text(encoding="utf-8"))
 ICS = {c["ref"]: c for c in C["components"] if "part" in c}
 R = {c["ref"]: c for c in C["components"] if c.get("kind") == "R"}
+SER = [(f"XD{i}", f"HD{i}") for i in range(16)]       # 入力語の保持の出力の直列抵抗（手前, 先）。先を誰も出していなければ手前の値が出る
+assert all(R[f"R{21+i}"]["pins"] == {"1": a, "2": b} for i, (a, b) in enumerate(SER))
 # 7 セグメントの字形（0〜F）。前の下書きと独立に、消える棒で書く
 OFF = dict(zip("0123456789ABCDEF", "g adefg cf ef ade be b defg - e d ab bcg af bc bcd".split()))
 OFF = {k: set() if v == "-" else set(v) for k, v in OFF.items()}
@@ -60,12 +62,14 @@ class Board:
             for ref in ICS:
                 for n, x in s.outs(ref).items(): seen.setdefault(n, []).append(x)
             for n, xs in seen.items(): new[n] = min(xs)
+            for a, b in SER:
+                if a in seen and b not in seen: new[b] = new[a]
             new.update(s.ext)
             for c in C["components"]:
                 if c.get("kind") == "DIODE" and new.get(c["pins"]["1"]) == 0 and c["pins"]["2"] in s.pull: new[c["pins"]["2"]] = 0
             if new == s.v:
                 assert all(len(x) == 1 for n, x in seen.items()), {n: x for n, x in seen.items() if len(x) > 1}
-                assert all(f"HD{i}" in seen for i in range(16)), "保持した値を誰も出していない"
+                assert all((a in seen) != (b in seen) for a, b in SER), "保持した値を出している組が 1 つでない"
                 return s
             s.v = new
         raise AssertionError("落ち着かない")

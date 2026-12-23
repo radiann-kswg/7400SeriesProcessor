@@ -32,16 +32,18 @@ def card():
         ic("U10", "74x273", "HCT273（TTL 入力の CMOS）", "番地の保持",
            "INIT_n HA0 LA0 LA1 HA1 HA2 LA2 LA3 HA3 GND SHOW_B HA4 LA4 LA5 HA5 HA6 LA6 LA7 HA7 VCC"),
         hold("U11", "読出語の下位の保持", "WRSEL", "PD", "HD", 0), hold("U12", "読出語の上位の保持", "WRSEL", "PD", "HD", 8),
-        hold("U13", "入力語の下位の保持", "RDSEL", "LD", "HD", 0), hold("U14", "入力語の上位の保持", "RDSEL", "LD", "HD", 8),
+        hold("U13", "入力語の下位の保持", "RDSEL", "LD", "XD", 0), hold("U14", "入力語の上位の保持", "RDSEL", "LD", "XD", 8),
         ic("U15", "74x74", "HCT74（TTL 入力の CMOS）", "読出語と入力語の選択、最初の SHOW までの消灯",
            "INIT_n WR SHOW_B VCC WRSEL RDSEL GND BLANK NC VCC SHOW_B VCC INIT_n VCC", n9="使わない側の出力")]
     c["components"] += [dict(ref=f"C{i+2}", kind="C", value="0.1u", role=f"U{i} の電源", pins={"1": "VCC", "2": "GND"}) for i in range(10, 16)]
     c["components"] += [r("R4", "10k", "J2 が抜けたら SHOW を L", "SHOW", "GND"), r("R5", "10k", "J2 が抜けたら消灯", "INIT_n", "GND"), r("R6", "10k", "J2 が抜けたときの入力を決める", "WR", "GND")]
+    # 2 組の 574 が同時に出しても（切替の重なり、U15 の故障）、1 本 3.7 mA・IC 1 個 29 mA までにする。check_time.py
+    c["components"] += [r(f"R{21+i}", "1.5k", "直列。2 組の出力が重なったときの電流を抑える", f"XD{i}", f"HD{i}") for i in range(16)]
     c["components"] += [dict(ref=f"RN{3+i}", kind="RN", value="47k x8", role="J2 が抜けたときの入力を決める", pins={"1": "GND", **{str(b+2): f"LD{8*i+b}" for b in range(8)}}) for i in (0, 1)]
     c["card"], c["title"] = CARD, "16 進 6 桁表示（確定した値だけを取り込む形、下書き）"
     c["notes"] = ["D101・D115。Codex の審査前。hw/ に入れない。", "J1 は J12 のリボンの途中に圧接する。J2 はローダの基板から来る。",
                   "SHOW の立上りでだけ表示が変わる。保護処理の間は SHOW を出さない。"]
-    c["nets"].update({"LD0..15": "ローダの入力語（桁送りの後）", "HA0..7": "保持した番地", "HD0..15": "保持した 16 bit。読出語か入力語", "SHOW": "確定の合図。立上りで取り込む",
+    c["nets"].update({"LD0..15": "ローダの入力語（桁送りの後）", "HA0..7": "保持した番地", "HD0..15": "保持した 16 bit。読出語か入力語", "XD0..15": "入力語の保持の出力。直列抵抗の手前", "SHOW": "確定の合図。立上りで取り込む",
         "SHOW_n": "整形の途中", "SHOW_B": "整形した確定の合図", "WR": "H で入力語、L で読出語を選ぶ", "WRSEL": "保持した選択。H で入力語", "RDSEL": "WRSEL の反転",
         "INIT_n": "投入時とローダの初期化で L", "BLANK": "最初の SHOW までは H で消灯"})
     c["nets"]["LA0..7"] = "J12 の番地。保護処理中は通信に使われる"; c["nets"]["PD0..15"] = "J12 のデータ。保護処理中は通信に使われる"
@@ -56,7 +58,7 @@ if __name__ == "__main__":
     import gen_card
     gen_card.PINSPEC_DIRS.append(BASE / "pinspec")
     comps, nets, warnings = gen_card.check_card(data)
-    # U11・U12 か U13・U14 のどちらかが常に出す線。生成器は 3 状態の出力を駆動元に数えない。check_hex.py で確かめる
+    # U11・U12 か、直列抵抗を通して U13・U14 のどちらかが常に出す線。生成器は 3 状態の出力を駆動元に数えない。check_hex.py で確かめる
     known = {f"ネット HD{i} に駆動元が無い（直流経路なし）" for i in range(16)}
     assert known <= set(warnings); warnings = [w for w in warnings if w not in known]
     print(f"IC {sum('part' in c['def'] for c in comps)}、部品 {len(comps)}、ネット {len(nets)}、警告 {len(warnings)}（ほかに HD0〜15 の既知の 16 件）")
