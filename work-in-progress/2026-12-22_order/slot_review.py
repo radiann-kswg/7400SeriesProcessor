@@ -1,4 +1,5 @@
-"""D156. Run from design/aux-check. Compare proposed limits with the existing DC model."""
+"""D156 / D157. Run from design/aux-check. Check approved limits against the existing DC model."""
+import csv
 from hashlib import sha256
 from pathlib import Path
 import runpy
@@ -7,9 +8,25 @@ ROOT = Path(__file__).resolve().parents[2]
 assert Path.cwd().resolve() == ROOT
 source = ROOT.parent / "7400SeriesProcessor/work-in-progress/2026-12-22_slot_budget/slot_budget.py"
 assert sha256(source.read_text("utf-8").encode()).hexdigest() == (
-    "cb1cc0bab3444f966042c0ab1534cbacce12cec27451e11146d38068e497f0c7")
+    "2cc2b8dff5a6b320d21b5ed3765034ab53eaa17be8e85abd6d8e14bfecad2fe0")
 s = runpy.run_path(str(source))
 assert s["ROOT"] == ROOT
+table = (ROOT / "docs/design/SLOT.md").read_text("utf-8").splitlines()
+for net, slots in s["LIMIT"].items():
+    base = s["split"](net.split("-")[0])[0]
+    first, lo, hi = s["DRIVE"][base]
+    drivers = "・".join([first, *s["ALSO"].get(base, [])])
+    cells = "、".join(f"{c} {l:g} / {h}" for c, (l, h) in slots.items())
+    assert f"| {net} | {drivers} | {lo} / {hi or 'プルアップ'} | {cells} |" in table, net
+for name, cards, _, delay, _ in s["DELAY"]:
+    assert f"| {name} | {cards} | {delay} |" in table
+assert s["IN_RELEASE"][1] == 500
+with (ROOT/"work-in-progress/2026-12-22_main_route/mech_j1_holes.csv").open(encoding="utf-8-sig") as f:
+    plan = {r["card"]: r for r in csv.DictReader(f) if r["plan"] == "plan2kai"}
+for c in s["CARDS"][:10]:
+    row = plan[c]
+    w, h = [float(row[k+"2"])-float(row[k+"1"]) for k in ("card_x", "card_y")]
+    assert f"| {c} | {w:g} × {h:g} |" in table, c
 dc = runpy.run_path(str(ROOT / "work-in-progress/2026-12-22_mix_dc/check_dc.py"))
 load, drive, missing = s["loads"]()
 assert not missing
@@ -36,12 +53,19 @@ for net in nets:
     out = [row for row in rows if row[1] == net]
     assert {row[2].split(".")[0] for row in out} == {"io", "rsel"}
     for _, _, ref, _, il, _, ih, *_ in out:
+        # The older DC comparison uses 20 µA for all high-Z outputs.
         assert abs(il - sum(x[0] for x in load[net].values()) - .020) < 1e-6
         assert abs(ih * 1000 - sum(x[1] for x in load[net].values()) - 20) < 1e-6
         inactive = "io" if ref.startswith("rsel.") else "rsel"
         ls, hs = lim(net, inactive)
         l, h = load[net].get(inactive, (0, 0))
-        assert l + .020 <= ls and h + 20 <= hs
+        leakage = s["leak"](drive[net][inactive][0])
+        assert leakage == (50 if inactive == "rsel" and int(net[1:]) >= 4 else 20)
+        assert l + leakage/1000 <= ls and h + leakage <= hs
+        case = dict(s["cases"](net, load, drive, owner, s["ALSO"]["R"]))
+        active = ref.split(".")[0]
+        assert case[active][inactive] == (l + leakage/1000, h + leakage)
+        assert hs == (100 if inactive == "rsel" else 40)
 print("R0..7", len(nets)*2, "drivers,", len(nets)*3, "negative controls")
 
 
