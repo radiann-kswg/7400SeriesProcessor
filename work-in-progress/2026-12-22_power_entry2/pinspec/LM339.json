@@ -3,9 +3,9 @@
  "package_pins": 14,
  "source": {
   "doc_id": "TI SLCS006Z",
-  "checked": "2026-12-22",
-  "method": "資料の文字と KiCad 10 の記号が一致。頁の図は未目視",
-  "confidence": 90
+  "checked": "2026-12-23",
+  "method": "p.4 の Figure 5-1 と Table 5-1 を目視（14 本とも一致）",
+  "confidence": 95
  },
  "pins": {
   "1": {

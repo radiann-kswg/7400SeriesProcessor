@@ -10,8 +10,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import gen_card
 P = "passive"
 
-def spec(part, doc, pins, conf, note):
-    return dict(part=part, package_pins=len(pins), source=dict(doc_id=doc, checked="2026-12-22", method=note, confidence=conf),
+def spec(part, doc, pins, conf, note, day="2026-12-22"):
+    return dict(part=part, package_pins=len(pins), source=dict(doc_id=doc, checked=day, method=note, confidence=conf),
                 pins={str(i): dict(name=n, dir=d) for i, (n, d) in enumerate(pins, 1)})
 def specs():
     # 二次側の IC は電源と戻りが VCC・GND ではないので、端子の番号と名前はそのままで電源の種類だけ passive にした写しを使う
@@ -21,7 +21,7 @@ def specs():
         if p["dir"] in ("power", "ground"): p["dir"] = P
     ltv = json.loads((HERE.parent / "2026-12-22_panel/pinspec/LTV-851.json").read_text(encoding="utf-8"))
     return [s, ltv,
-        spec("TL431-LP", "TI SLVS543S", [("REF", P), ("A", P), ("K", P)], 70, "端子の順は KiCad 10 の TL431LP の記号だけが根拠。資料の図で確かめるまで使わない"),
+        spec("TL431-LP", "TI SLVS543S", [("K", P), ("A", P), ("REF", P)], 95, "p.4 の LP（TO-92）の図と Table 5-1 を目視（1 CATHODE、2 ANODE、3 REF）。12-22 の版は 1 と 3 が逆だった", "2026-12-23"),
         spec("7805-TO220", "KiCad 10 の L7805", [("VI", P), ("GND", P), ("VO", P)], 70, "KiCad の記号だけが根拠"),
         spec("ISO-DCDC", "TRACO THM 3-1212（2026-10-08 版、文字）", [("+VIN", P), ("-VIN", P), ("+VOUT", P), ("-VOUT", P)], 50, "番号は回路図の中だけの仮のもの。実物は DIP-24 で 1 が +Vin、23・24 が −Vin、13 が +Vout、12 が −Vout、11・15 は端子なし。基板にする前に差し替える")]
 
@@ -65,7 +65,7 @@ def card():
            "BC0_n BCDS0 BC1_n BCDS1 BC2_n BCDS2 GNDS BCDS3 BC3_n NC GNDS NC GNDS V5S", n10=free, n12=free),
         two("C", "C34", "0.1u", "U15 の電源", "V5S", "GNDS"),
         two("R", "R51", "10k 1%", "二次側 5 V の監視（上）", "V5S", "OKR"), two("R", "R52", "12k 1%", "二次側 5 V の監視（下）", "OKR", "GNDS"),
-        ic("U17", "TL431-LP", "TL431", "二次側 5 V の監視", "OKR GNDS OKK"),
+        ic("U17", "TL431-LP", "TL431", "二次側 5 V の監視", "OKK GNDS OKR"),
         two("R", "R53", "130", "U14 の LED 電流", "V5S", "OKA"), two("R", "R54", "1k", "U17 の待機電流で LED を光らせない", "OKA", "OKK"),
         two("R", "R1", "470k", "高圧の放電 A（上）", "HV", "HVA"), two("R", "R2", "470k", "高圧の放電 A（下）", "HVA", "GNDS"),
         two("R", "R3", "470k", "高圧の放電 B（上）", "HV", "HVB"), two("R", "R4", "470k", "高圧の放電 B（下）", "HVB", "GNDS"),

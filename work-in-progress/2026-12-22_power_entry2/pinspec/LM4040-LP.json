@@ -3,9 +3,9 @@
  "package_pins": 3,
  "source": {
   "doc_id": "TI SLOS456Q",
-  "checked": "2026-12-22",
-  "method": "頁の図は未目視",
-  "confidence": 80
+  "checked": "2026-12-23",
+  "method": "p.4 の Figure 5-3（LP、下から見た図）と Table 5-1 を目視。1 番は開放か陽極へ",
+  "confidence": 95
  },
  "pins": {
   "1": {
