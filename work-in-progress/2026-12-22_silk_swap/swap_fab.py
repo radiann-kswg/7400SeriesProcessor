@@ -4,8 +4,9 @@ py -3 swap_fab.py <出力先（新しいフォルダ）> <条件.json>
 
 条件.json: {"bsel": {"rev": ["P3 2026-12-21", "P4 2026-12-22"], "ic": {"U2": "MC74F157AN"}, "shift": {"U2": [0.65, 0]},
                       "label": {"B7,B6,B5,B4,B3,B2,B1,B0": [0, 0.45]}, "mark": {"C2": [0.35, 0]}, "hole": 3.4, "j1": 1.2}, ...}
-"hole" は支柱の穴（めっき無し、今は 3.2 mm）の新しい径。位置と銅の禁止範囲は変えない。
+"hole" は支柱の穴（めっき無し、今は 3.2 mm）の新しい径。位置と銅の禁止範囲は変えない。{"H5": 3.6, "*": 3.4} のように穴ごとにも書ける。
 "j1" は J1 の穴（めっき、今は 1.0 mm）の新しい径。ランドの径 1.7 mm と位置は変えない。
+"j1land" は J1 のランド（今は 1.7 mm）の新しい径。GND 面との間隔を保つため、面を塗り直す（"refill": true だけなら塗り直しだけ）。
 カードごとに <出力先>/<card>/ へ基板・ZIP・表シルクの SVG・上面の PNG を置き、結果を <出力先>/result.csv にまとめる。
 正式な版は、これを hw/cards/<card>/pcb/ に写して ORDER.md を直し、目視してからにする。
 """
@@ -108,12 +109,14 @@ def boxes(items):
 
 
 def widen(board, dia):
-    """MountingHole_3.2mm_M3 の穴の径だけを変え、部品の名前も合わせる。変えた個数を返す。"""
+    """MountingHole_3.2mm_M3 の穴の径だけを変え、部品の名前も合わせる。dia は 1 つの径か、部品番号ごとの径（"*" はほか全部）。変えた個数を返す。"""
+    pick = dia if isinstance(dia, dict) else {"*": dia}
     text = board.read_text("utf8")
     head, *rest = re.split(r'(?=\n\t\(footprint ")', text)
     n = 0
     for i, b in enumerate(rest):
         if b.startswith('\n\t(footprint "MountingHole_3.2mm_M3"'):
+            dia = pick.get(re.search(r'"Reference" "([^"]+)"', b)[1], pick["*"])
             b, k = re.subn(r"\(size 3\.2 3\.2\)(\s*)\(drill 3\.2\)", rf"(size {dia} {dia})\1(drill {dia})", b)
             assert k == 1, k
             rest[i] = b.replace("MountingHole_3.2mm_M3", f"MountingHole_{dia}mm_M3", 1).replace("Mounting Hole 3.2mm", f"Mounting Hole {dia}mm", 1)
@@ -131,6 +134,20 @@ def widen_j1(board, dia):
     b, n = re.subn(r"\(drill 1\)", f"(drill {dia})", rest[i])
     assert n and n == len(re.findall(r'\n\t\t\(pad "', b)), n
     rest[i] = re.sub(r'^\n\t\(footprint "(?:[^":]+:)?([^"]+)"', rf'\n\t(footprint "\1_D{dia}mm"', b)
+    board.write_text(head + "".join(rest), "utf8", newline="\n")
+    return n
+
+
+def land_j1(board, dia):
+    """J1 のランドの径を変える。1 番の四角は、角が隣の配線に近づくので丸める（半径は幅の 1/4）。変えた個数を返す。"""
+    text = board.read_text("utf8")
+    head, *rest = re.split(r'(?=\n\t\(footprint ")', text)
+    [i] = [i for i, b in enumerate(rest) if '(property "Reference" "J1"' in b]
+    b, n = re.subn(r"\(size 1\.7 1\.7\)", f"(size {dia} {dia})", rest[i])
+    assert n and n == len(re.findall(r'\n\t\t\(pad "', b)), n
+    b, k = re.subn(r'(\(pad "1" thru_hole )rect(\s.*?\(layers [^)]*\))', r"\1roundrect\2\n\t\t\t(roundrect_rratio 0.25)", b, count=1, flags=re.S)
+    assert k == 1
+    rest[i] = b
     board.write_text(head + "".join(rest), "utf8", newline="\n")
     return n
 
@@ -157,6 +174,14 @@ def one(card, job, dest):
         print(card, "支柱の穴", widen(board, job["hole"]), "個を", job["hole"], "mm に")
     if job.get("j1"):
         print(card, "J1 の穴", widen_j1(board, job["j1"]), "個を", job["j1"], "mm に")
+    if job.get("j1land"):
+        print(card, "J1 のランド", land_j1(board, job["j1land"]), "個を", job["j1land"], "mm に")
+    if job.get("j1land") or job.get("refill"):
+        # 規則ファイルの「間隔 0.15 mm 以上」が、面の設定の 0.30 mm より優先されて面が近づくので、塗るときだけ外す
+        dru = out / f"{card}.kicad_dru"
+        dru.rename(out / "dru.off")
+        run(KICAD / "kicad-cli.exe", "pcb", "drc", "--refill-zones", "--save-board", "--format", "json", "-o", out / "fill.json", board)
+        (out / "dru.off").rename(dru)
     drc = out / "drc.json"
     run(KICAD / "kicad-cli.exe", "pcb", "drc", "--severity-all", "--format", "json", "-o", drc, board)
     d = json.loads(drc.read_text("utf8"))
