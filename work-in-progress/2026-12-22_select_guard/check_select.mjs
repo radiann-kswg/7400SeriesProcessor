@@ -312,9 +312,9 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
       return {key:p.ref+'.'+i,ref:p.ref,part:p.part,o,ins}})).filter(u=>u.o.length)
     const drv={}; for (const u of US) for (const n of u.o) drv[n]=u
     const use=n=>US.filter(u=>u.ins.includes(n))
-    const PAIR=[['DRIVE','HOT'],['SENSE','HOT2']].map(([a,b])=>[drv[a],use(b)[0]]) // RC は駆動と受けの間に置くので分けない
+    const PAIR=[['DRIVE','HOT'],['SENSE','HOT2'],['TOKEN','EXPA_n'],['PASS2','EXPB_n']].map(([a,b])=>[drv[a],use(b)[0]]).filter(([a,b])=>a&&b) // RC は駆動と受けの間に置くので分けない（wait の期限の RC も同じ）
     const mates=u=>[...new Set([u,...PAIR.filter(p=>p.includes(u)).flat()])]
-    const src=(n,P)=>drv[n]?P.has(drv[n])?'P':'D':n==='WE_n'||n==='TICK'||J10.includes(n)?'P':/^HOT/.test(n)?P.has(use(n)[0])?'P':'D':'D'
+    const src=(n,P)=>drv[n]?P.has(drv[n])?'P':'D':n==='WE_n'||n==='TICK'||J10.includes(n)?'P':/^HOT|^EXP/.test(n)?P.has(use(n)[0])?'P':'D':'D'
     // その線を読む、出す側と違う板のゲート
     const cut=(n,P)=>[...use(n).filter(u=>(P.has(u)?'P':'D')!==src(n,P)).map(u=>u.key),...(src(n,P)==='D'&&['WE_n','SEL_n'].includes(n)?['SRAM']:[]),...(src(n,P)==='D'&&['PULSE','OPEN'].includes(n)?['S']:[])]
     const NETS=[...new Set([...US.flatMap(u=>[...u.o,...u.ins]),'WE_n','SEL_n'])]
