@@ -53,6 +53,17 @@ BUCK_A, BUCK_V, EFF, PS1_W = 6.0, 5.141, 0.88, 3.75      # PTN78020W の 25 ℃ 
 # 配線（mΩ・mV）。power.py と同じ: 線 21 mΩ/m × 0.35 m ＋接点 2 個、右の板銅は core 0.910 A で J10 まで 6.0 mV、
 # J12・J13 と保護の分は J10 と同じ幹線 7.51 mΩ に流すとみなす（大きめ）。左の板銅は 1.530 A で 15.1 mV
 CORE10_MV, CORE10_A, TRUNK, LEFTCU_MV, LEFTCU_A = 4.3 + 1.7, 0.910, 5.68 + 1.83, 15.1, 1.530
+# スロット別の銅箔（8 章）。cu_matrix.py が母板 T5d の写しから作った、電源の極ごとの伝達抵抗の表（mΩ）
+CU = json.loads((HERE/'copper_matrix.json').read_text('utf-8'))
+SLOT = {m['mate']: m['ref'] for m in json.loads((ROOT/'hw/system.json').read_text('utf-8'))['motherboard']}
+L2_DCR = 20                                              # J10 の手前のコイルの直流抵抗の上限 mΩ（2026-12-23_power_entry3 の L2 の条件。未採用の案）
+PWR_LOADS = {'L': [.555, .280, .229, .086, .110, .124, .146], 'R': [.202, .067, .236, .405, 0, 0]}   # 2026-12-22_main_route/pwr.ps1 の負荷 A
+PWR_MV = {'L': (8.0, 4.1), 'R': (5.9, 1.7)}              # 同 README の結果（VCC・GND の最大 mV）。表がこれを再現することを確かめる
+# 降圧器 PTN78020W の代表曲線（TI SLTS228C。出力 5 V・25 ℃。2026-12-23 に頁を拡大して目で読んだ値。誤差は ±0.1 W・±1 mVpp・±2 ℃ほど）
+# 出力 A: (損失 W, リップル mVpp, 自然空冷で使える周囲温度の上限 ℃)。温度の曲線は 100 × 100 mm・両面・銅 70 µm の板にはんだ付けしたとき
+PTN = {15: {2: (1.45, 20.5, 85), 3: (1.9, 22, 78), 4: (2.4, 24, 69), 5: (3.0, 26.5, 59), 6: (3.7, 29, 48)},     # p.7 図 7〜9（入力 15 V）
+       7: {2: (0.6, 14, 85), 3: (0.95, 15.5, 85), 4: (1.4, 17.5, 83), 5: (2.0, 19.5, 73), 6: (2.7, 21, 62)}}   # p.6 図 2・3・5（入力 7 V）
+THETA, T_INSIDE = 16.6, 109.2                            # 図 8・9 の 3〜6 A の 4 点を直線に当てた傾き K/W と切片 ℃（資料の値ではなく、曲線からの見積もり）
 # 動的な消費: I = N × C × V × f。境界の線は 300 pF（検討中の一番重い負荷の仮定）、カードの中は出力 8 本 × 50 pF（資料の試験負荷）
 C_LINE, C_OUT, OUTS, VMAX = 300e-12, 50e-12, 8, 5.25
 
@@ -102,6 +113,38 @@ def nodes(case):
     return {'left': left/1000, 'right': right/1000, 'j10': j10/1000}
 
 
+def slot_amps(case, ld='J12'):
+    """A。コネクタごとの電流。case は nodes() と同じ。J12・J13 の分は ld の 1 つに片寄せする。"""
+    col = 0 if case == 'now' else 1
+    a = ALLOC if case == 'alloc' else dict.fromkeys(ALLOC, 0)
+    i = {SLOT[c]: AMPS[c][col] for c in LEFT + RIGHT}
+    dl, dr = dynamic(LEFT, 4e5), dynamic(RIGHT, 4e5)
+    for cs, d in ((LEFT, dl), (RIGHT, dr)):                  # 動的な消費は、板の中ではカードの静的な電流の比で分ける
+        tot = sum(AMPS[c][col] for c in cs)
+        for c in cs: i[SLOT[c]] += a['動的な消費']*d/(dl + dr)*AMPS[c][col]/tot
+    i['J11'] += OUTSIDE['J11 の先の操作・表示基板'][col] + a['左の表示の追加']
+    i['J10'] += HOLD_AUX + a['保護の最終段・保持・照合']
+    i.update({'J12': 0, 'J13': 0}); i[ld] = OUTSIDE['J12・J13（ローダ・操作部）'][col]
+    return {k: v/1000 for k, v in i.items()}
+
+
+def copper(amps):
+    """mV。コネクタごとの (VCC 側, GND 側) の銅箔の降下。極ごとに足し、コネクタの中で一番悪い極を取る。"""
+    out = {}
+    for b in (CU['L'], CU['R']):
+        cur = [amps[s] for s in b['slots']]
+        for s in b['slots']:
+            out[s] = tuple(max(sum(r*c for r, c in zip(row, cur)) for k, row in b[net].items() if k.split('.')[0] == s)
+                           for net in ('VCC', 'GND'))
+    return out
+
+
+def ptn(a, vin=15):
+    """出力 a [A] での (損失 W, リップル mVpp, 周囲温度の上限 ℃)。読み取った点の間は直線でつなぐ。"""
+    t = PTN[vin]; lo = min(max(int(a), 2), 5)
+    return tuple(t[lo][k] + (t[lo + 1][k] - t[lo][k])*(a - lo) for k in range(3))
+
+
 def warning_us(load_a):
     """12 V が落ち始めてから降圧器が外れるまで µs（test_buck.py と同じ式。C1 800 µF、9.38 → 7.25 V）。"""
     w = VMAX*load_a/EFF + PS1_W
@@ -117,6 +160,11 @@ def main():
     assert abs(warning_us(power.LEFT + .12 + power.RIGHT)[0] - 501.88) < .01
     hold = rail_loss.max_load(5.0125, 10, 800, 10.079)*1000          # 保持できる電流の上限 mA（rail_loss.md の一番よい例）
     assert 552 < hold < 554
+
+    for side, (v, g) in PWR_MV.items():                              # 伝達抵抗の表が、母板の配線試作の結果を再現すること
+        d = copper(dict(dict.fromkeys(CU['L']['slots'] + CU['R']['slots'], 0), **dict(zip(CU[side]['slots'], PWR_LOADS[side]))))
+        assert abs(max(x[0] for x in d.values()) - v) < .06 and abs(max(x[1] for x in d.values()) - g) < .06, (side, d)
+    for case in ('now', 'frame', 'alloc'): assert abs(sum(slot_amps(case).values()) - sum(nodes(case).values())) < 1e-9
 
     print('## 1. 静的な電流（mA）')
     print('| 区分 | 今 | 仮の枠 |\n|---|---:|---:|')
@@ -193,6 +241,68 @@ def main():
         print(f'| {name} | {t:.0f} | {"入る" if t <= cap else "超える"} |')
     assert max(cmos, both) + HEX_VIEW + LD_LED + RUN_SW <= cap
     print('最大値の単純和で、動的な消費は含まない。273 も HCT 級にした場合と受け渡しの検査は 2026-12-23_loader/check_lbuf.py。')
+
+    print('\n## 8. スロット別の銅箔の降下（mV。母板 T5d の写し、5 V は左右とも J21 で受ける。VCC 側＋GND 側）')
+    cases = (('now', '今'), ('frame', '仮の枠'), ('alloc', '仮の枠＋仮の割り当て'))
+    res = {c: {ld: (slot_amps(c, ld), copper(slot_amps(c, ld))) for ld in ('J12', 'J13')} for c, _ in cases}
+    card = {v: k for k, v in SLOT.items()}
+    print('| コネクタ | ' + ' | '.join(f'{n} mA | mV' for _, n in cases) + ' |\n|---|' + '---:|'*6)
+    for j in CU['L']['slots'] + CU['R']['slots']:
+        ld = j if j in ('J12', 'J13') else 'J12'
+        print(f'| {j} {card[j]} | ' + ' | '.join(f'{res[c][ld][0][j]*1e3:.0f} | {sum(res[c][ld][1][j]):.1f}' for c, _ in cases) + ' |')
+    print('J12・J13 の行は、ローダ・操作部の分をそのコネクタ 1 つに片寄せしたとき。ほかの行は J12 に片寄せしたとき。')
+    # J10 の手前のコイル L2 の後ろに残る降圧器のリップル: 電解 2 個の並列の直列抵抗 ÷ コイルのインピーダンス（悪い側: 440 kHz、−30 %、1 個 50 mΩ）
+    left_pp = 55*(50/2*1e-3)/(6.2832*440e3*10e-6*.7)
+    valley = 5130*(1 - power.TOL)                                    # 設定 5.130 V、誤差 −1.6 % のときの平均 mV（3 章と同じ置き方）
+    print(f'\n設定 5.130 V・誤差 ±1.6 %・リップル 55 mVpp での谷の余り（mV）。コイル L2 の後ろに残るリップルは計算で {left_pp:.2f} mVpp。')
+    print('| 場合 | J10 の銅箔（J12 / J13 に片寄せ） | 前の近似 | L2 の 20 mΩ の分 | J10 の余り: コイル無し | J10 の余り: コイル有り | コイル有りでリップルも全部数えると | 左の一番悪いコネクタ | 左の最遠（接点 10 / 20 mΩ） | 前の近似 | 左の余り（4.75 V まで） |')
+    print('|---|---|---:|---:|---:|---:|---:|---|---|---|---:|')
+    worst = {}
+    for c, n in cases:
+        amps = res[c]['J12'][0]; col = 0 if c == 'now' else 1
+        l, r = sum(amps[s] for s in CU['L']['slots']), sum(amps[s] for s in CU['R']['slots'])
+        j10 = [sum(res[c][ld][1]['J10']) for ld in ('J12', 'J13')]
+        coil = L2_DCR*amps['J10']
+        lw = max(CU['L']['slots'], key=lambda s: sum(res[c]['J12'][1][s]))
+        lcu = sum(res[c]['J12'][1][lw])
+        far = [l*(21*.35 + 2*k) + lcu for k in (10, 20)]
+        rcore = sum(AMPS[x][col] for x in RIGHT)/1000
+        m0, m1, m2 = valley - 27.5 - max(j10) - 5000, valley - left_pp/2 - max(j10) - coil - 5000, valley - 27.5 - max(j10) - coil - 5000
+        mf = valley - 27.5 - far[1] - 4750
+        worst[c] = (max(j10), max(j10) + coil, far[1])
+        print(f'| {n} | {j10[0]:.2f} / {j10[1]:.2f} | {drops(l, r, 10, rcore)[0]:.2f} | {coil:.2f} | {m0:+.2f} | {m1:+.2f} | {m2:+.2f} | '
+              f'{lw} {lcu:.1f} | {far[0]:.1f} / {far[1]:.1f} | {drops(l, r, 10, rcore)[1]:.1f} / {drops(l, r, 20, rcore)[1]:.1f} | {mf:+.1f} |')
+        if min(m0, m1) < 0: bad.append(f'J10 の谷 {n}')
+        if mf < 0: bad.append(f'左の最遠の谷 {n}')
+    nv, ng = (sum(k.startswith('J10.') for k in CU['R'][x]) for x in ('VCC', 'GND'))
+    ij = res['alloc']['J12'][0]['J10']
+    print(f'入れていないもの: J10 の接点。電源の極は VCC {nv} 本・GND {ng} 本で、仮に 1 本 20 mΩ なら {ij*1e3:.0f} mA で {ij*20/nv + ij*20/ng:.1f} mV（型番は未定）。')
+    print('\n設定電圧の幅（mV）。下 = max(5000 + J10 の降下, 4750 + 左の最遠) から、上 = 5250 から決まる設定の差。')
+    print('| 場合 | リップル mVpp | コイル無し（J10 は銅箔だけ、リップルは J10 にも数える） | コイル有り（J10 は銅箔＋20 mΩ、J10 のリップルは上の計算値） |\n|---|---:|---:|---:|')
+    for c, n in cases:
+        cu, withcoil, far = worst[c]
+        for pp in (30, 55):
+            hi = (5250 - pp/2)/(1 + power.TOL)
+            w0 = hi - max(5000 + cu + pp/2, 4750 + far + pp/2)/(1 - power.TOL)
+            w1 = hi - max(5000 + withcoil + left_pp*pp/55/2, 4750 + far + pp/2)/(1 - power.TOL)
+            print(f'| {n} | {pp} | {w0:+.1f} | {w1:+.1f} |')
+            if min(w0, w1) < 0: bad.append(f'設定電圧の幅 {n} {pp} mVpp')
+
+    print('\n## 9. 降圧器 PTN78020W の温度とリップル（資料の代表曲線から。試料の実測ではない）')
+    print('| 場合 | 5 V の負荷 A | 損失 W（入力 15 V / 7 V の曲線） | 仮の効率 88 % の損失 W | 周囲温度の上限 ℃（15 V / 7 V） | 上昇の見積もり K | 周囲 40 / 50 ℃ で許せる熱抵抗 K/W | リップル mVpp（15 V / 7 V） |')
+    print('|---|---:|---|---:|---|---:|---|---|')
+    rows = [(n, sum(nodes(c).values())) for c, n in cases] + [('仮の枠＋動的の上限＋保護 200 mA（3 章の一番下）', sum(sides(1, 200, 4e5))), ('定格', BUCK_A)]
+    for n, a in rows:
+        (p15, r15, t15), (p7, r7, t7) = ptn(a), ptn(a, 7)
+        e88 = BUCK_V*a*(1/EFF - 1)
+        print(f'| {n} | {a:.3f} | {p15:.2f} / {p7:.2f} | {e88:.2f} | {t15:.0f} / {t7:.0f} | {THETA*p15:.0f} | '
+              f'{(T_INSIDE - 40)/p15:.1f} / {(T_INSIDE - 50)/p15:.1f} | {r15:.1f} / {r7:.1f} |')
+        if n != '定格':
+            if p15 > e88: bad.append(f'降圧器の損失が仮の効率の見積もりを超える {n}')
+            if r15 > 55: bad.append(f'リップルが仮定の 55 mVpp を超える {n}')
+            if t15 < 50: bad.append(f'降圧器の周囲温度の上限が 50 ℃を下回る {n}')
+    print(f'熱抵抗の見積もり {THETA} K/W と中の温度の上限の見積もり {T_INSIDE} ℃は、図 8・9 の 4 点（3〜6 A）を直線に当てたもの。'
+          '12 V の入力は 15 V と 7 V の曲線の間にあるので、悪い側として 15 V の曲線で判定する。')
 
     print(f'\n外れ {len(bad)} 件'); [print('-', b) for b in bad]
     return bool(bad)
