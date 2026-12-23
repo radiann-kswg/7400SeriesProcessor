@@ -274,10 +274,47 @@ def again(sl, logic, run):
     print(f"  起動の窓（2 章）の間は保持なしで Q21 が通るので、その間に 5 V が低いまま昇圧が動くのを止めるのは止める線だけ: {sl['off']:.2f} V 以下なら必ず止まる（前の版は 1.93 V 以下）")
 
 
+def rearm(sl, win):
+    """昇圧が止まるたびに C63 を放電する形の候補（比較だけ。card.json には入れていない）。足す部品の値は置いた値で、型番も決めていない。"""
+    print("6. 昇圧が止まるたびに点灯の遅れを掛け直す形の候補（比較だけ。下書きには入れていない。審査の 2）")
+    need = 1.5 * max(boost.start(val("R60", 1), lim=.75, eff=e)["ms"] for e in (.75, .65, .61)) / 1e3
+    low = lambda x0: min(delay(V5S[1], VREF[0], val("C63", -1), -1, dv, x0=x0) for dv in DV)
+    a, b = 0., 3.
+    for _ in range(14):
+        m = (a + b) / 2
+        a, b = (m, b) if low(m) >= need else (a, m)
+    print(f"  いまの形: C63 に {a:.2f} V より多く残ると、遅れの下限が {need*1e3:.0f} ms（高圧が上がる時間の 1.5 倍）に足りない。D63 の順電圧を 0.5〜0.7 V と置くと、5 V の底が {a-.7:.2f}〜{a-.5:.2f} V より高い場合（{sl['off']:.2f} V より上では昇圧が止まらないので関係しない）")
+    for x in (1., 1.5, 2.):
+        print(f"    C63 に {x} V 残ったときの遅れの下限: {low(x):.2f} 秒")
+    full = V5S[1]
+    # (a) DLY から Q12 のコレクタ（SD_C）へダイオード
+    sdb = (full - .7) * val("R56", 1) / (val("R55", -1) + val("R56", 1))
+    print(f"  (a) DLY から SD_C へダイオード 1 本: 放電の電流が R55 を通って Q11 のベースへ入り、SD_B は {sdb:.2f} V（{VBE_OFF} V 以下でないと Q11 が切れていると言えない）→ 止めている間に止める線を引く。使えない")
+    # (b) PNP のエミッタフォロワ（ベースを SD_C へ）
+    print(f"  (b) PNP 1 個（エミッタ DLY、ベースを抵抗で SD_C）: 充電の始めにベース—エミッタ間へ逆向きに最大 {full:.2f} V。小信号トランジスタの逆耐圧は型番ごとの値で、未照合（5 V の品が多い）→ 型番を決めないと使えると言えない")
+    # (c) NPN 1 個を止める線で駆動（コレクタ DLY、ベースを Rb で止める線）
+    for rb in (100e3, 10e3):
+        rx = SHDN_H / ((5. - SHDN_H) / RPU[2] - (SHDN_H - .6) / rb)
+        ib = (SHDN_H - VBE_ON) / rb; t = val("C63", 1) * (full - a) / (ib * HFE)
+        print(f"  (c) NPN 1 個を止める線で駆動、ベースの抵抗 {rb/1e3:.0f} kΩ: 止める線が {SHDN_H} V に届く Rx の下限は {RPU[2]*SHDN_H/(5.-SHDN_H)/1e3:.1f} → {rx/1e3:.1f} kΩ（入力 5 V）。止める線が {SHDN_H} V しか無いと、ベース {ib*1e6:.0f} µA・hFE {HFE} で C63 を {a:.2f} V まで下げるのに {t:.2f} 秒")
+    # (e) NPN 2 個（放電の Q13 を V12S から駆動し、Q14 が SD_C の H で Q13 を止める）
+    rb13, rb14, rc = 47e3, 100e3, 100.
+    i13 = (V12S[0] - VBE_ON) / (rb13 * 1.05); i14 = (sl["on"] - SAT - VBE_ON) / (rb14 * 1.05)
+    t = val("C63", 1) * (full - SAT) / min(i13 * HFE, 1e9) + 3 * rc * val("C63", 1)
+    ok("(e) 検出が引いている間は Q14 が Q13 のベースを落とし切る", i14 * HFE >= V12S[1] / (rb13 * .95), f"Q14 が流せる {i14*HFE*1e3:.2f} mA ≥ Q13 のベースの抵抗の電流 {V12S[1]/(rb13*.95)*1e3:.2f} mA。Q13 のベースは飽和電圧 {SAT} V ≤ {VBE_OFF} V")
+    print(f"  (e) NPN 2 個と抵抗 3 本（{rb13/1e3:.0f} kΩ・{rb14/1e3:.0f} kΩ・{rc:.0f} Ω と置く）: 二次側 12 V で動くので 5 V の底によらない。Q13 のベース {i13*1e3:.2f} mA、C63 を {SAT} V まで下げるのに約 {t*1e3:.0f} ms。その間の高圧の下がりは {boost.HV*(1-exp(-t/(boost.COUT*446500))):.1f} V")
+    again_ = min(delay(V5S[1], VREF[0], val("C63", -1), -1, dv, x0=SAT) for dv in DV)
+    wl = [delay(V5S[1], VREF[0], val("C63", -1), -1, 0., x0=x, dt=1e-4) for x in (SAT, .95)]
+    ok("同じ式を Wolfram で解いた値（delay.wl、順電圧のずれ 0）と 1 ms 以内で合う", SAT == .25 and max(abs(x - y) for x, y in zip(wl, (.3524, .2490))) < 1e-3, f"0.25 V 残り {wl[0]:.4f} / 0.3524 秒、0.95 V 残り {wl[1]:.4f} / 0.2490 秒")
+    ok("(e) 放電のあとの遅れの下限", again_ >= need, f"C63 に {SAT} V 残るとして {again_:.2f} 秒 ≥ {need*1e3:.0f} ms")
+    print(f"      止める線と Q11 のベースの回路には触れない（SD_C から {rb14/1e3:.0f} kΩ でベースへ取るだけ。Q12 が切れている間は電流が流れない）。Q13 が切れなくなる故障は C63 の短絡と同じで、点灯しない側")
+
+
 if __name__ == "__main__":
     sl = stop_line()
     win = hold()
     dark(win)
     again(sl, *fuse(sl["istop"]))
+    rearm(sl, win)
     print("\n" + (f"不合格 {len(fails)} 件: {fails}" if fails else "全部合格（机上計算。型番未定の部品の値は仮定）"))
     raise SystemExit(bool(fails))
