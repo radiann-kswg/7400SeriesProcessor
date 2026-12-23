@@ -3,7 +3,7 @@
 模型（sim_loader.py）を check_loader.py の操作で動かし、線が変わるたびに「どの縁から、どの IC の出力を通って来たか」を付けて回る。
 FF の時計の縁の前後 W ns にデータ（または消去の解除）が変わり、両方が同じ元の縁（OSC の立下り）から来ていれば 1 件と数える。
 元が別（キー・スイッチ・本体・記憶）のものは、時計と無関係に変わる入力として、配線から別に洗い出す。
-引数: 種の数（省くと 12）。slip を付けると、保持時間が外れた場合にどちらへ倒れるかの試験だけ。電圧は見ない。動かした操作に出てこない経路は、配線から数えた一覧（同じ時計の線で動く FF どうし）と、走査の位置の表で補う。
+引数: 種の数（省くと 12）。slip を付けると、保持時間が外れた場合にどちらへ倒れるかの試験だけ。slip16 を付けると、桁送りの 4 本（U15 → U16）が外れた場合の試験だけ。電圧は見ない。動かした操作に出てこない経路は、配線から数えた一覧（同じ時計の線で動く FF どうし）と、走査の位置の表で補う。
 """
 import random, sys
 from multiprocessing import Pool
@@ -166,7 +166,8 @@ class Slip(Sim):
         swap = {}
         if r in s.who and CLOCKS[s.ics[r][0]][0] in ks and s.dice.random() < s.rate:
             # U7 の 2 個目は D が VCC なので、KCK のあとの SEEN_n は必ず L。IDLE の次の値は SEEN_n（U8.3）
-            swap = {"SEEN_n": 0} if r == "U6" else {"A1_D": s.v["ONE"] & s.v["SEEN_n"] & s.v["EN"]}
+            swap = ({"SEEN_n": 0} if r == "U6" else {"A1_D": s.v["ONE"] & s.v["SEEN_n"] & s.v["EN"]} if r == "U8"
+                    else {f"LD{4 + i}": s.v[f"LD{i}"] for i in range(4)})    # U16: LDCK のあとの LD4〜7 は、前の LD0〜3
         old = {n: s.v[n] for n in swap}; s.v.update(swap)
         super().eval(r, ks)
         s.v.update(old)
@@ -186,6 +187,24 @@ def slip(a):
         if not check_loader.done(s) or acts > 1 or m.diff(s) or s.bad or s.v["ERR"]: return who, rate, took, lost, (seed, k, acts, m.diff(s)[:3])
         took += acts; lost += 1 - acts
     return who, rate, took, lost, None
+
+
+def slip16(a):
+    """桁送りの 4 本（U16.3・4・7・8）が後の値を取り込むとき。数字キーを 24 回押し、入力語が「正しい語」か「見立ての語」のどちらかであること。"""
+    rate, seed = a
+    Slip.who, Slip.rate, Slip.dice = ("U16",), rate, random.Random(seed)
+    s = Slip(seed, lambda a: check_loader.OLD); r = random.Random(seed); s.switch(write=False); right = wrong = 0
+    la, mem = s.num("LC", 8), {x: s.word(x) for x in range(256)}
+    for _ in range(24):
+        old, k = s.num("LD", 16), r.randrange(16); s.press(k)
+        good = (old << 4 | k) & 0xFFFF
+        slid = good & 0xF0FF | (old & 15) << 8                   # 上から 2 桁目に、1 つ下でなく 2 つ下の桁の前の値
+        now = s.num("LD", 16)
+        if not check_loader.done(s) or s.bad or s.v["ERR"] or now not in (good, slid) or s.num("LC", 8) != la or any(s.word(x) != mem[x] for x in range(256)):
+            return rate, right, wrong, (seed, k, hex(old), hex(now), hex(good), hex(slid))
+        if rate == 1.0 and now != slid: return rate, right, wrong, (seed, k, "毎回のはずが外れた", hex(old), hex(now))
+        right += now == good; wrong += now != good
+    return rate, right, wrong, None
 
 
 # ---- 配線から: FF のデータの元をさかのぼる。返すのは、行き当たった FF の出力と、IC が出していない線（時計と無関係に変わりうる）
@@ -246,6 +265,15 @@ if __name__ == "__main__":
         for (who, rate), (took, lost) in sorted(tally.items()):
             print(f"{'・'.join(who)} が {rate:.0%} の割合で後の値を取り込む: 正しく動いた {took} 回、何も起きない {lost} 回")
         print(f"それ以外の動き（誤った語・番地、2 回動く、止まる、異常の印） {len(bad)} 件", *bad, sep="\n  ")
+        raise SystemExit(bool(bad))
+    if "slip16" in sys.argv:
+        tally, bad = {}, []
+        with Pool(3) as pool:
+            for rate, right, wrong, b in pool.imap_unordered(slip16, [(p, i) for p in (1.0, 0.5) for i in (1, 2, 3)]):
+                t = tally.setdefault(rate, [0, 0]); t[0] += right; t[1] += wrong; bad += [b] * bool(b)
+        for rate, (right, wrong) in sorted(tally.items()):
+            print(f"U16 が {rate:.0%} の割合で後の値を取り込む: 入力語が正しい {right} 回、上から 2 桁目に 2 つ下の桁の前の値が入った {wrong} 回")
+        print(f"見立てと違う動き（別の語、番地や記憶が変わる、止まる、異常の印） {len(bad)} 件", *bad, sep="\n  ")
         raise SystemExit(bool(bad))
     n = next((int(a) for a in sys.argv[1:] if a.isdigit()), 12)
     pairs, loose, cpos, dpos, same, pw, bad, lost, vague = {}, {}, {}, {}, {}, {}, [], 0, 0
