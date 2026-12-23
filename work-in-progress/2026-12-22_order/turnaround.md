@@ -24,5 +24,5 @@ D89・D126。製造版に未反映。[旧案](mixed_edges.md)では命令が変�
 
 `python turnaround.py <新規一時フォルダ>/copy` で比較図を生成。KiCad Engineering の doctor と一時コピー ERC、KiCad XML 対 card.json の順で clk 224、ctrl 345、pmem 535 端子。差分・エラー・警告は各 0。既定の single_global_label、four_way_junction、simulation_model_issue、footprint_filter は除外。WSL の代替フォントで外観未判定。PCB 未作成のため DRC 未実施。TDD で反例を先に作成し、既存生成器と型番選定処理を共用した。
 
-- T0 の L は U7 の 8 mA 条件 0.44 V と U14・U15 の負しきい値最小 0.5 V の差が 60 mV。実際の軽負荷条件、GND 差、リンギング、高温低温、ゲートの同時変化、T3 の負荷と位相全体を確認する。
+- 12 月 23 日再照合。比較案だけは ctrl.U6.10 を READ_PHASE に移し、T0_n は clk.U7.4 から ctrl.U14.1 と pmem.U12.2、U15.1 の CMOS 3 入力へ。静的 3 µA の仮定なら [AHCT139 p.4](https://www.ti.com/lit/ds/symlink/sn74ahct139.pdf#page=4) の 50 µA で VOL ≤ 0.1 V。負しきい値下限 0.5 V との差 400 mV。D157 の入力枠を全て使うと 410 µA なのでこの欄は適用不可。8 mA 条件の 0.44 V で再評価すると差は 60 mV。GND 差、リンギング、温度、同時変化、T3 負荷と位相全体を確認する。現行 U7 は LS139A のまま。
 - 立上り時の初期値、停止・RESET・ローダ移行時のラッチ動作、A と Z のセットアップ、配線の反射、最短経路と 3 個の追加 DIP の面積が未確定。D50 と組み合わせた判定、所有者の再審査が必要。
