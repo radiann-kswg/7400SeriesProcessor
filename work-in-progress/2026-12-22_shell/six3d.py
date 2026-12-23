@@ -1,8 +1,8 @@
-"""先行 6 枚の囲いを、公差の悪い側で確かめる。python3 six3d.py <リポジトリ> [tilt]   （要: trimesh、manifold3d、shapely 2 以上。code.json のある所で動かす。4 並列で約 3 分、tilt を付けると約 10 分）
+"""カードの囲いを、公差の悪い側で確かめる。python3 six3d.py <リポジトリ> [tilt] [cards=pc,clk,…（既定は先行 6 枚）]   （要: trimesh、manifold3d、shapely 2 以上。code.json のある所で動かす。4 並列で約 3 分、tilt を付けると約 10 分）
 違う差し方: 筒の縁と輪の上面を三角形に分け、ミンコフスキー差で、輪の中へ降りられる水平のずれの範囲を升目を使わずに求める。
 傾き（tilt）: 縁が載る所の凸包から、端子の近くへ来たピンまでの距離の最大。atan(入口までの残り ÷ 距離) が、入口に届く傾き。傾けたときに縁が横へ動いて外れる分は入れていないので、甘い側の目安。
 正しい差し方: 板の間隔・支柱の高さ・横のずれ・印刷の太りを重ねて傾け、囲いと母板・ソケット・輪の最小の隙間を出す。"""
-import sys, itertools
+import sys, csv, itertools
 from multiprocessing import Pool
 from pathlib import Path
 import shapely, manifold3d
@@ -37,8 +37,12 @@ def lever(t):
                 if -1 <= r + j <= 0: best = max(best, np.where(shapely.is_empty(h), np.inf, shapely.distance(h, shapely.points(d + (P*c, P*r)))).max())
     return float(best)
 def rear(repo, c):
-    """奥の支柱 H3・H4 の位置（J1.1 が原点）。"""
-    import re; t = (repo/f"hw/cards/{c}/pcb/{c}.kicad_pcb").read_text(encoding="utf8"); d = {}
+    """奥の支柱 H3・H4 の位置（J1.1 が原点）。正式な基板が無いカードは、母板 T5d の割り当ての表から取る。"""
+    import re; f = repo/f"hw/cards/{c}/pcb/{c}.kicad_pcb"; d = {}
+    if not f.exists():
+        with open(repo/"work-in-progress/2026-12-22_main_route/mech_j1_holes.csv", encoding="utf-8-sig") as g: r = next(r for r in csv.DictReader(g) if (r["plan"], r["card"]) == ("plan2kai", c))
+        return [(float(r[h + "_x"]) - float(r["j1_1_x"]), float(r[h + "_y"]) - float(r["j1_1_y"])) for h in ("H3", "H4")]
+    t = f.read_text(encoding="utf8")
     for b in re.findall(r"\n\t\(footprint .*?\n\t\)", t, re.S): d[re.search(r'"Reference" "([^"]+)"', b)[1]] = [float(v) for v in re.search(r"\n\t\t\(at ([-\d.]+) ([-\d.]+)", b).groups()]
     return [(d[h][0] - d["H1"][0] + H1X, d[h][1] - d["H1"][1] + HY) for h in ("H3", "H4")]
 def pose(s, c, posts, g, z3, z4, dx, dy):
@@ -56,8 +60,8 @@ def fits(repo, c, mean, side, e=0.10):
             v = -1.0 if (q ^ f).volume() > 1e-6 else q.min_gap(f, 2.0); out[n] = min(out.get(n, (9,)), (v, g, a, d, x, y))
     return out
 if __name__ == "__main__":
-    repo = Path(sys.argv[1]); pairs = list(itertools.product(SIX, N, (0, 1))); pool = Pool(4)
-    print("違う差し方: 囲いが面ごとに e だけ痩せ、ソケットの幅が dw だけ細いとき、輪の中へ降りられてピンが端子の近くへ来る組（132 通り）")
+    repo = Path(sys.argv[1]); SIX = next((tuple(a[6:].split(",")) for a in sys.argv if a.startswith("cards=")), SIX); pairs = list(itertools.product(SIX, N, (0, 1))); pool = Pool(4)
+    print("違う差し方: 囲いが面ごとに e だけ痩せ、ソケットの幅が dw だけ細いとき、輪の中へ降りられてピンが端子の近くへ来る組（{} 通り）".format(len(pairs)))
     for e, dw in ((-.10, 0), (-.15, 0), (-.155, 0), (-.10, .3), (-.12, .3), (-.13, .3)):
         bad = [t[:3] for t, a in zip(pairs, pool.map(gap, [(*t, e, dw) for t in pairs], 1)) if a > 1e-7]; print(f"  e={e:+.3f} dw={dw}: ", len(bad), "組", bad[:3], flush=True)
     if "tilt" in sys.argv:
