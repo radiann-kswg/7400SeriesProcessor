@@ -145,3 +145,9 @@ if __name__ == "__main__":
         w = [(base.MAX12 - v - 1.3) * ihi for v in (3., 0.)]
         print("案 B", r, "Ω: 定電流の素子の損失 W（止める回路が働かず入力が 3 V に張り付く / 負荷側の短絡）", [round(x, 2) for x in w],
               "温度上昇 K（TO-220 の 23.5〜37.9 K/W）", [[round(x * k) for k in (23.5, 37.9)] for x in w])
+    lo, hi = 30 * .99, 30 * 1.01                         # 案 A の抵抗を窓（27.84〜37.27 Ω）の下側へ寄せた場合
+    print("案 A を 30 Ω ±1% にした場合: 急な接続 mA", round(1e3 * (base.MAX12 / lo + LOGIC)), "定常", [steady(hi, w) for w in watts],
+          "効率の下限", [round(EFF * w / (base.MIN12 ** 2 / (4 * hi)), 2) for w in watts], "負荷側の短絡で抵抗の損失 W", round(base.MAX12 ** 2 / lo, 1))
+    for m, name in zip(base.models(), ("15 kΩ", "22 kΩ")):
+        out = (m["mA"] / 1e3 * base.MIN12) * EFF / HV - HV / 446500 / HV
+        print("案 A", name, "30 Ω +1% の起動: 無負荷", start(hi, lim=.75), "負荷あり", start(hi, lim=.75, load=out), "同、効率 0.65", start(hi, lim=.75, load=out, eff=.65))
