@@ -2,22 +2,24 @@
 使い方: リポジトリの直下で  py -3 -B work-in-progress/2026-12-23_ccp16_requirements/run_write.py　標準ライブラリのみ。外れたら assert で止まる。"""
 import contextlib, io
 from itertools import product
-import req16
+import isa16
 
 PH = 10.0                                   # 1 位相 us（16-D14）
 # 8 の J10 の下がり方。power_entry3/README の「悪い側」: 止まってから 10・20 us 後の下がり mV、許可が落ちるしきい値の下端 V。負荷は 8 のもの
 DROP, THRESH = {10: 8.3, 20: 24.7}, 5.040
 
 # ---- 1. 停電が書込みの最中に当たる割合と、1 語ごとに記録を残す案の待ち時間
+def loop(body, regs, words=0):
+    """小さな繰返しを機械語で走らせる"""
+    m = isa16.CPU(isa16.asm(body + '\nHLT')[0]); m.r[:len(regs)] = regs; m.m[0x4000:0x4000+words] = range(1, words+1); return m.run()
+COPY = 'L: ; LD R3,[R0] ; ST R3,[R1] ; INC R0 ; INC R1 ; DEC R2 ; JNZ L'
 def exposure():
-    with contextlib.redirect_stdout(io.StringIO()): work = req16.soft()
-    print('## 1. 計算中に電源を切ったとき、書込みの最中（WE_n が L）に当たる割合')
-    rec = 6 + 3*3 + 3 + 3                   # ST 6 位相 ＋ 番地・値・印を 1 語ずつ書く 3×3 ＋ 読み返し 3 ＋ 印を消す 3（D107 と同じ手順を 16 bit 幅で組んだ仮定）
-    for n, t in work:
-        p, st = t.phases, t.n['st']; q = p + (rec - req16.COST['st'])*st
-        if not st: print(f'{n}: 書込みは 0 回（打つ手を探すだけの番が最も長い）'); continue
-        print(f'{n}: ST {st} 回、{p:,} 位相。1 位相ずっと L なら {st/p:.1%}（{p/st:.0f} 回に 1 回）、1 us だけ L なら {st/p/PH:.2%}。記録つきなら {p*PH/1e6:.2f} → {q*PH/1e6:.2f} 秒（{q/p:.2f} 倍）')
-        assert q*PH/1e6 < 5
+    with contextlib.redirect_stdout(io.StringIO()): big, small, *_ = isa16.compare()[8]
+    print('## 1. 計算中に電源を切ったとき、書込みの最中（WE_n が L）に当たる割合。命令は isa16.py の案')
+    rec = 3*3 + 3 + 3                       # 番地・値・印を 1 語ずつ書く 3×3 ＋ 読み返し 3 ＋ 印を消す 3（D107 と同じ手順を 16 bit 幅で組んだ仮定）
+    for n, m in (('分数の足し算の最大', big), ('1/3 ＋ 1/6', small), ('100 語の写し', loop(COPY, [0x4000, 0x5000, 100], 100))):
+        p, st = m.n, isa16.writes(m); q = p + rec*st
+        print(f'{n}: 書込み {st} 回、{p:,} 位相。1 位相ずっと L なら {st/p:.2%}（{p/st:.0f} 回に 1 回）、1 us だけ L なら {st/p/PH:.3%}。記録つきなら {p*PH/1e6:.3f} → {q*PH/1e6:.3f} 秒（{q/p:.2f} 倍）')
     for f in (1, 10, 100): print(f'  位相を毎秒 {f} 回に落として 1 位相ずっと L にすると、WE_n は {1000/f:g} ms 下がったまま')
     print(f'8 の保持（悪い側）を当てはめると、許可が落ちてから 10 us 後 {THRESH-DROP[10]/1000:.3f} V、20 us 後 {THRESH-DROP[20]/1000:.3f} V。5.00 V を切らないので、10 us の書込み 1 回は終えられる')
     assert THRESH - DROP[20]/1000 >= 5.0
@@ -55,16 +57,16 @@ def region():
 # ---- 3. 起動時にプログラムの合計を確かめる時間と、残したいデータを 2 面に書く時間
 def check():
     print('\n## 3. 起動時の照合と、データを残す場合の 2 面の保存')
-    c = req16.COST; loop = c['ld'] + 3*c['alu'] + c['br']       # 読む・足す・番地を進める・残りを数える・戻る
-    for w in (1024, 4096, 16384): print(f'プログラム {w:,} 語の合計: {w*loop*PH/1e6:.2f} 秒（1 語 {loop} 位相）')
-    save = 100*(c['ld'] + c['st'] + 2*c['alu'] + c['br']) + 2*c['st']
-    print(f'盤面 100 語を 2 面の片方に写し、印を書く: {save*PH/1000:.0f} ms')
+    for w in (1024, 4096, 16384):
+        m = loop('L: ; LD R3,[R0] ; ADD R1,R3 ; INC R0 ; DEC R2 ; JNZ L', [0, 0, w]); assert m.r[1] == sum(m.m[:w]) & 0xFFFF
+        print(f'プログラム {w:,} 語の合計: {m.n*PH/1e6:.2f} 秒（1 語 {m.n//w} 位相）')
+    m = loop(COPY + ' ; ST R3,[0x5100] ; ST R3,[0x5101]', [0x4000, 0x5000, 100], 100); assert m.m[0x5000:0x5064] == m.m[0x4000:0x4064]
+    print(f'盤面 100 語を 2 面の片方に写し、印を書く: {m.n*PH/1000:.0f} ms')
     # 1 語だけ壊れたときは、差が 65,536 の倍数にならないので 16 bit の合計に必ず出る
     assert all((d % 65536) for d in range(-65535, 65536) if d)
 
 # ---- 4. データ線の駆動元。M 主記憶、C CPU 側の 245、L ローダの 541、- だれも出さない
-SEQ = {'LD': ('MMMM', '....'), 'ST': ('M-CCC-', '...W..'), 'CALL（番地を積む部分）': ('M-CCC-', '...W..'),
-       'ローダの書込みと読戻し': ('M-LLL-M', '...W...')}
+SEQ = {f'{g}（{1+two} 語）': isa16.drivers(g, two) for g in isa16.G for two in (0, 1)} | {'ローダの書込みと読戻し': ('M-LLL-M', '...W...')}
 RELEASE = {'主記憶（6264 の tOHZ。62256 は未照合）': 20, 'SN74HCT541N': 38, 'SN74AHCT541N': 12, 'SN74HCT245N': 50, 'SN74AHCT245N': 16.5}   # ns、slot_budget README 8.7 節
 def bus():
     print('\n## 4. データ線を駆動する IC（1 文字が 1 位相。M 主記憶、C 245、L ローダの 541、- 空き、W 書込み）')
@@ -74,8 +76,8 @@ def bus():
             assert all(a == b or '-' in (a, b) for a, b in zip(line, line[1:])), (n1, n2, line)       # 駆動元が替わる所に必ず空きがある
         for i, x in enumerate(w1):
             if x == 'W': assert d1[i-1] == d1[i] == d1[i+1] in ('C', 'L')                            # 書く前後も同じ IC が値を出し続ける
-        print(f'{n1}: {d1}　書込み {w1}')
-    assert len(SEQ['ST'][0]) == req16.COST['st'] and len(SEQ['LD'][0]) == req16.COST['ld']
+        if n1[:2] in ('LD', 'ST', 'CA', 'EX', 'ロー') and '1 語' not in n1: print(f'{n1}: {d1}　書込み {w1}')
+    print(f'{len(isa16.G)} 群の 1 語・2 語とローダの、続けて動く {len(SEQ)**2} 通りのどれでも、駆動元が替わる所に空きがある')
     worst = max(RELEASE.values())
     print(f'放すのに最大 {worst:g} ns。空き 1 位相 {PH*1000:,.0f} ns（2.5 us の母板でも 2,500 ns）の中に収まる。空きを作らず同じ縁で替えると、最大 {worst:g} ns 重なりうる')
     vih, vil = 2.4, 0.6

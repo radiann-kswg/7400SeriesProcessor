@@ -84,40 +84,12 @@ def power_area():
     print('  番号ごとの個数（共用 / INHERIT16）: ' + '、'.join(f'{k} {v}/{n.get(k,0)}' for k, v in sorted(c8.items(), key=lambda x: int(x[0]))))
     assert len(n) == 45 and sum(n.values()) == 80, (len(n), sum(n.values()))
 
-# 命令ごとの位相数の仮定。読出し口 1 つ、共用の主記憶、書込みは前後に 1 位相ずつ保持
-COST = dict(alu=4, ld=4, st=6, br=4, mul=100)
+# 命令ごとの位相数。mul のほかは isa16.py の命令表の案と同じ（isa16.py が照合する）。mul は中を設計していないので仮定
+COST = dict(alu=4, ld=4, st=7, br=4, mul=100)
 class Tally:
     def __init__(s): s.n = Counter()
     def __call__(s, **k): s.n.update(k)
     phases = property(lambda s: sum(COST[k]*v for k, v in s.n.items()))
-
-def bin_gcd(u, v, t):              # 64 bit 2 個を R0〜R7 に置く
-    if not u or not v: return u or v
-    sh = 0
-    while not (u | v) & 1: u >>= 1; v >>= 1; sh += 1; t(alu=9, br=1)
-    while not v & 1: v >>= 1; t(alu=4, br=1)
-    while u:
-        while not u & 1: u >>= 1; t(alu=4, br=1)
-        t(alu=8, br=1)             # 奇数と分かるまで送って戻す
-        u -= v; t(alu=4, br=1)
-        if u < 0: v += u; u = -u; t(alu=12)
-        t(alu=2, br=2)             # ゼロの判定
-    return v << sh
-def div(a, b, t):                  # 1 bit ずつの引き戻し法。被除数・余りは主記憶
-    bits, wa, wb = a.bit_length(), -(-max(a.bit_length(),1)//16), -(-b.bit_length()//16)
-    for _ in range(bits):
-        t(ld=wa+1, alu=3*(wa+1), st=wa+1, br=wa+1)          # 左へ 1 bit
-        t(ld=2*wb, alu=5*wb, st=wb, br=wb+1)                # 引く
-    ones = bin(a//b).count('1'); t(ld=2*wb*(bits-ones), alu=5*wb*(bits-ones), st=wb*(bits-ones), br=wb*(bits-ones))
-    return divmod(a, b)
-def mult(a, b, t):
-    w = [-(-max(x.bit_length(),1)//16) for x in (a, b)]; k = w[0]*w[1]
-    t(mul=k, ld=4*k, alu=9*k, st=2*k, br=2*k); return a*b
-def add_frac(a, b, c, d, t):       # Knuth の分数加算。gcd を 2 回に分け、途中の桁を抑える
-    g = bin_gcd(b, d, t); d1, b1 = div(d, g, t)[0], div(b, g, t)[0]
-    x = mult(a, d1, t) + mult(c, b1, t); t(ld=10, alu=25, st=5, br=5)
-    r = div(x, g, t)[1]; g2 = bin_gcd(r, g, t) if r else g
-    return div(x, g2, t)[0], mult(b1, div(d, g2, t)[0], t)
 
 DIRS = (-11,-10,-9,-1,1,9,10,11)
 def flips(bd, p, me, t):
@@ -135,16 +107,12 @@ def move(bd, me, t):
             f = flips(bd, p, me, t)
             if f: t(ld=2*len(f), alu=3*len(f), st=len(f)+1, br=len(f)); return p, f
     return None, []
+def cases(rnd):                     # isa16.py も同じ 201 組を使う
+    top, big = 2**64 - 1, (12200160415121876738, 7540113804746346429)            # 64 bit に入る最後の隣り合うフィボナッチ数
+    raw = [(1, big[0], 1, big[1])] + [(rnd.randrange(1, 2**63), rnd.randrange(2**62, top), rnd.randrange(1, 2**63), rnd.randrange(2**62, top)) for _ in range(200)]
+    return [(a//gcd(a, b), b//gcd(a, b), c//gcd(c, d), d//gcd(c, d)) for a, b, c, d in raw]
 def soft():
-    from fractions import Fraction
-    rnd, top = random.Random(16), 2**64 - 1
-    worst = Tally(); big = (12200160415121876738, 7540113804746346429)           # 64 bit に入る最後の隣り合うフィボナッチ数
-    cases = [(1, big[0], 1, big[1])] + [(rnd.randrange(1, 2**63), rnd.randrange(2**62, top), rnd.randrange(1, 2**63), rnd.randrange(2**62, top)) for _ in range(200)]
-    for a, b, c, d in cases:
-        ga, gc = gcd(a, b), gcd(c, d); a, b, c, d = a//ga, b//ga, c//gc, d//gc
-        t = Tally(); assert Fraction(*add_frac(a, b, c, d, t)) == Fraction(a, b) + Fraction(c, d)
-        worst = max(worst, t, key=lambda x: x.phases)
-    small = Tally(); assert add_frac(1, 3, 1, 6, small) == (1, 2)
+    rnd = random.Random(16); cases(rnd)                                          # 乱数の並びを前の版とそろえる
     turn = Tally()
     for _ in range(300):
         bd = [9 if p//10 in (0,9) or p%10 in (0,9) else 0 for p in range(100)]
@@ -161,13 +129,8 @@ def soft():
             passed = 0 if p else passed + 1
             for q in ([p] + f if p else []): bd[q] = me
             me = -me
-    print('\n## ソフトの待ち時間（位相数の仮定 ' + '、'.join(f'{k} {v}' for k, v in COST.items()) + '）')
-    done = [('分子・分母 64 bit の分数の加算、201 組の最大', worst), ('1/3 ＋ 1/6', small), ('8×8 盤の 1 手、300 局の最大', turn)]
-    for n, t in done:
-        p = t.phases
-        print(f'{n}: {p:,} 位相 = 2.5 us なら {p*2.5e-6:.2f} 秒、10 us なら {p*1e-5:.2f} 秒')
-    assert turn.phases*2.5e-6 < 5
-    return done                                                             # run_write.py が書込みの回数を使う
+    print('\n## 8×8 盤の 1 手（命令の数は概算、1 命令の位相は ' + '、'.join(f'{k} {v}' for k, v in COST.items()) + '）。分数の足し算は isa16.py が機械語で走らせる')
+    p = turn.phases; print(f'300 局の最大: {p:,} 位相 = 2.5 us なら {p*2.5e-6:.2f} 秒、10 us なら {p*1e-5:.2f} 秒'); assert p*1e-5 < 5
 
 if __name__ == '__main__':
     paths(); loads(); power_area(); soft()
