@@ -1,6 +1,6 @@
 # 7400sCCP16 初版で 8 の役割を受け継ぐカード案
 
-[16 の初版要件](../REQUIREMENTS.md#7400sccp16) · [演算と電卓の仕様](7400sCCP16.md) · [8 の IC 一覧](generated/README.md#ic-一覧) · [換装計画](EXCHANGE.md)
+[16 の初版要件](../REQUIREMENTS.md#7400sccp16) · [演算と電卓の仕様](7400sCCP16.md) · [8 の IC 一覧](generated/README.md#ic-一覧) · [換装計画](EXCHANGE.md) · [8 から受け継ぐ要件](REQUIREMENTS16.md)
 
 **最初に試すのは、下位 8 bit の入出力、次に左右シフト、続いて部分積の読戻し。** この順なら、16 の全命令や主記憶の構成が決まる前から、各カードが返すべき値を確かめられる。単体試験後、同じ例を CPU の命令で実行する。
 
