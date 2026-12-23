@@ -43,8 +43,14 @@ LOADER_LS = {  # 番号: (個数, ICC の最大 mA, 出典)
     '193': (2, 34, 'SDLS074 p.8'), '245': (2, 95, 'SDLS146B p.5 出力 Hi-Z'), '00': (1, 4.4, 'SDLS025D p.6 ICCL'),
     '10': (1, 3.3, 'SDLS035 p.4 ICCL')}
 CMOS245 = 2*.06 + 16*2.9 + 16*1.5                        # LBUF を SN74HCT245N ＋ SN74AHCT245N にしたときの 2 個の最大 mA。解放中に両側 16 本へ TTL の電圧が来るとみなす（ΔICC。SCLS020H p.5、SCLS233S p.5）
-HEX_VIEW = 106                                           # hex_view2 の基板の電源電流の上限 mA（同時には起きない最大どうしの和。U6 41.0＋セグメント 7 本 39.6＋RN1 14.7＋RN2 3.7＋R3 1.2＋CMOS と発振 2.1＋J2 の引下げ 3.4。hex_view2/DESIGN.md 7 章と check_drive.py、main 124f04b、審査待ち。2026-12-23 21:10 までは 41 + 8*4 = 73 と数えていた）
+HEX_VIEW = 106                                           # 前の数え方の中の値（2026-12-23 21:10 の版の 106 mA のまま止めてある。いまの値は下の LOADER_NOW）。 hex_view2 の基板の電源電流の上限 mA（同時には起きない最大どうしの和。U6 41.0＋セグメント 7 本 39.6＋RN1 14.7＋RN2 3.7＋R3 1.2＋CMOS と発振 2.1＋J2 の引下げ 3.4。hex_view2/DESIGN.md 7 章と check_drive.py、main 124f04b、審査待ち。2026-12-23 21:10 までは 41 + 8*4 = 73 と数えていた）
 HEX_SIM = (152, 113)                                     # 同 7 章。同時に起きる組: 点灯中の読出し（PD 16 本が TTL の H）、実行中（消灯、LA も TTL の H）
+# ローダのいまの値 mA。回路の担当がいまの配線の IC 37 個で数え直した（2026-12-23_loader/check_power.py と README「電流と電圧」、main d3b60f5、2026-12-23 23:33、審査待ち）。
+# 記憶の案が決まっていないので 2 つに分ける。(ローダの基板, ＋16 進表示〈上限 107 mA と入力の増分〉, ＋表示の故障 59 mA)。上の LOADER_LS・HEX_VIEW は前の数え方（機能設計案の候補の IC 13 個）で、check_lbuf.py と check_power.py が読むので残す
+LOADER_NOW = {
+    '共通部だけ（U1〜U20、SRAM のまま）': {'単純な和': (158, 334, 393), '状態ごとの最大（停止）': (135, 288, 347)},
+    '共通部＋書込みの手順（EEPROM の案、U21〜U37）': {'単純な和': (262, 438, 497), '状態ごとの最大（停止）': (234, 387, 446)},
+}
 HEX_DICC = 24*2.9                                        # hex_view2 の保持の段（HCT574・HCT273）に TTL の H が来て増える分。PD 16 本＋LA 8 本 × 2.9 mA（SCLS177H p.5、SCLS068H p.5。2026-12-23 に頁を目視。hex_view2/DESIGN.md 6 章）
 HEX_FAULT = 59                                           # 同 6 章。U15 の出力が固まり、2 組の 574 が逆の値を出し続けたときの 16 本の合計の上限 mA（直列 1.5 kΩ）。故障のときだけ
 LD_LED = 16*(5.25 - 1.6)/1.235                           # LD の黄 LED 16 灯。1.3 kΩ −5 %・VF 1.6 V（2026-12-23_loader/README.md。pmem の番地の LED と同じ付け方）
@@ -255,6 +261,12 @@ def main():
     sim = top - HEX_VIEW + max(HEX_SIM)
     print(f'{top + HEX_DICC:.0f} mA は、点灯中の最大と、消灯中にしか来ない LA の分を同時に数えた大きめの値。同時に起きる組（点灯中の読出し {HEX_SIM[0]} mA、実行中 {HEX_SIM[1]} mA）で数えると {sim:.0f} mA、故障の分を足して {sim + HEX_FAULT:.0f} mA。')
     print('最大値の単純和で、動的な消費は含まない。273 も HCT 級にした場合と受け渡しの検査は 2026-12-23_loader/check_lbuf.py。')
+    print('ここまでは前の数え方（機能設計案の候補の IC 13 個）。いまの配線の IC 37 個で数えた値（2026-12-23_loader/check_power.py）は次の表で、こちらを使う。')
+    print(f'| 組み合わせ | 数え方 | ローダの基板 | ＋16 進表示 | ＋表示の故障 | 仮の値 {cap} mA の残り |\n|---|---|---:|---:|---:|---:|')
+    for name, hows in LOADER_NOW.items():
+        for how, (b, h, f) in hows.items():
+            print(f'| {name} | {how} | {b} | {h} | {f} | {cap - f} |')
+            if f > cap: bad.append(f'ローダが仮の値を超える {name} {how}')
 
     print('\n## 8. スロット別の銅箔の降下（mV。母板 T5d の写し、5 V は左右とも J21 で受ける。VCC 側＋GND 側）')
     cases = (('now', '今'), ('frame', '仮の枠'), ('alloc', '仮の枠＋仮の割り当て'))
@@ -332,11 +344,10 @@ def main():
     print('| 電流 mA | ' + ' | '.join(f'{base[k]*1000:.0f}' for k in rs) + f' | {sum(base[k] for k in rs)*1000:.0f} |')
     for n, row in (('VCC 側（J10.72）', v), ('GND 側', g)): print(f'| {n} | ' + ' | '.join(f'{x:.2f}' for x in row) + f' | {sum(row):.2f} |')
     assert abs(sum(v) + sum(g) - sum(copper(base)['J10'])) < 1e-9
-    loader = top + HEX_DICC                               # 7 章のローダの上限（16 進表示の入力の分を含む）
-    split = dict(base, J12=loader/1000, J13=(cap - loader)/1000)
+    splits = [(n.split('（')[0], h['単純な和'][1]) for n, h in LOADER_NOW.items()]   # 7 章のいまの値（16 進表示と入力の増分を含む単純な和）
     alone = [x if k == 'J10' else 0 for k, x in zip(rs, v)]
     hands = [('今の評価（J12・J13 の 500 mA を J13 に片寄せ）', *j10(base)),
-             (f'ローダ {loader:.0f} mA を J12、残り {cap - loader:.0f} mA を J13', *j10(split)),
+             *((f'ローダ（{n}）{x} mA を J12、残り {cap - x} mA を J13', *j10(dict(base, J12=x/1000, J13=(cap - x)/1000))) for n, x in splits),
              ('500 mA を J12 に片寄せ', *j10(slot_amps('alloc', 'J12'))),
              ('J10 の VCC を別の幹線にして、ほかのコネクタと共通の分が無くなったとき（下限の目安。幹線の形は未定）', alone, g, None)]
     print('\n| 手 | 一番悪い極 mV | 極の平均 mV | 谷の余り mV（一番悪い極、コイル無し） |\n|---|---:|---:|---:|')
