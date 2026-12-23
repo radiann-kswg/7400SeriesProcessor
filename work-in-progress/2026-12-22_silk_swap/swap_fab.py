@@ -7,6 +7,7 @@ py -3 swap_fab.py <出力先（新しいフォルダ）> <条件.json>
 "hole" は支柱の穴（めっき無し、今は 3.2 mm）の新しい径。位置と銅の禁止範囲は変えない。{"H5": 3.6, "*": 3.4} のように穴ごとにも書ける。
 "j1" は J1 の穴（めっき、今は 1.0 mm）の新しい径。ランドの径 1.7 mm と位置は変えない。
 "j1land" は J1 のランド（今は 1.7 mm）の新しい径。GND 面との間隔を保つため、面を塗り直す（"refill": true だけなら塗り直しだけ）。
+"tracks" は、配線の位置を写す元の基板（ROOT からのパス。order_check/nudge_j1.py の出力）。uuid・net・幅・層が全部同じ配線とビアの、座標だけを写す。
 カードごとに <出力先>/<card>/ へ基板・ZIP・表シルクの SVG・上面の PNG を置き、結果を <出力先>/result.csv にまとめる。
 正式な版は、これを hw/cards/<card>/pcb/ に写して ORDER.md を直し、目視してからにする。
 """
@@ -152,6 +153,20 @@ def land_j1(board, dia):
     return n
 
 
+def move_tracks(board, ref):
+    """ずらした基板 ref から、配線とビアの位置だけを写す。線の顔ぶれ・net・幅・層が 1 本でも違えば止まる。動いた本数を返す。"""
+    pat = re.compile(r'\n\t\((?:segment|via|arc)\n.*?\n\t\)', re.S)
+    ends = r"\((?:start|end|at) [^)]*\)"
+    uid = lambda b: re.search(r'\(uuid "([^"]+)"', b)[1]
+    new = {uid(b): b for b in pat.findall(ref.read_text("utf8"))}
+    text = board.read_text("utf8")
+    old = {uid(b): b for b in pat.findall(text)}
+    assert old.keys() == new.keys(), "線の顔ぶれが違う"
+    assert all(re.sub(ends, "", old[k]) == re.sub(ends, "", new[k]) for k in old), "座標のほかが違う"
+    board.write_text(pat.sub(lambda m: new[uid(m[0])], text), "utf8", newline="\n")
+    return sum(old[k] != new[k] for k in old)
+
+
 def one(card, job, dest):
     src = ROOT / "hw/cards" / card / "pcb"
     out = dest / card
@@ -176,6 +191,8 @@ def one(card, job, dest):
         print(card, "J1 の穴", widen_j1(board, job["j1"]), "個を", job["j1"], "mm に")
     if job.get("j1land"):
         print(card, "J1 のランド", land_j1(board, job["j1land"]), "個を", job["j1land"], "mm に")
+    if job.get("tracks"):
+        print(card, "配線", move_tracks(board, ROOT / job["tracks"]), "本の位置を写した")
     if job.get("j1land") or job.get("refill"):
         # 規則ファイルの「間隔 0.15 mm 以上」が、面の設定の 0.30 mm より優先されて面が近づくので、塗るときだけ外す
         dru = out / f"{card}.kicad_dru"
