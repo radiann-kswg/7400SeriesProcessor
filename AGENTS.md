@@ -41,7 +41,7 @@
 
 1. 共有環境で `../_agent-messages/README.md` があれば、先に使い方と open の伝言を読む。単独の作業コピーではこのリポジトリだけで進める。
 2. ルートで `git status -sb`、`git branch --show-current`、`git log -1 --oneline` を確認する。既存の差分を保護し、他の担当が使用中のブランチでは切替・生成・コミットを避ける。レビューだけなら再生成や PDF の上書きは行わない。
-3. 下表の正本と最新日の各ログの「未了」を照合する。引き継ぎ時点の案と決定を区別し、今回の対象、変える動作、維持する動作、試験入力と期待値を示す。未決の仕様は推奨理由を添えて一問ずつ確認する。
+3. 下表の正本と最新日の各ログの「未了」を照合する。引き継ぎ時点の案と決定を区別し、今回の対象、変える動作、維持する動作、試験入力と期待値を示す。未決の仕様は推奨理由を添えて確認する。互いに独立した判断は 3 問ずつ、前の答えで変わる判断は一問ずつ聞く。
 
 ### 読む資料
 
@@ -82,14 +82,14 @@
 | 指示文書 | mattpocock-skills の writing-for-agents | 作業を始める条件、参照する正本、完了条件を対応付ける |
 | 要件・アーキテクチャの推敲 | mattpocock-skills の grilling・grill-with-docs。Claude では engineering の architecture・system-design も | 未決事項は推奨つきの質問で詰め、決まったら `docs/REQUIREMENTS.md` の D 番号にする |
 | 一次資料照合 | kicad-happy の datasheets、PartsPlan、`collection/AGENTS.md` の「対話型ファクトチェック手順」 | 抜き出した数値は該当頁を目視してから採用する。信頼度 85% 未満はユーザーに確認する |
-| カード設計 | kicad-happy の kicad・spice（RC の時定数など）、KiCad MCP（ERC・回路図の確認） | 回路図は `card.json` から生成する。MCP で回路図を直接描かない |
+| カード設計 | kicad-happy の kicad・spice（RC の時定数など）、`kicad-cli`（ERC） | 回路図は `card.json` から生成する。KiCad の MCP は使わない |
 | 保存済みの基板の検査 | `$kicad-engineering` | **一時コピーで ERC・DRC を確認し、元ファイルは変更しない。** 報告先は実行ごとにプロジェクト外に新設する。回路図だけなら ERC を行い、DRC は未実施と記録する。 |
 | 検証 | mattpocock-skills の tdd、Wolfram 系スキル・Wolfram Language 評価器 | テストを先に書く。命令・制御・位相は下の制御シミュレーション、カードのグルー論理は真理値表の総当たりと簡単化・等価性の証明を行う |
 | レビュー | ponytail-review（過剰設計）、mattpocock-skills の code-review（規約と仕様）、kicad-happy の kicad（回路の誤り） | 過剰設計と正しさは別々に見る |
 | DR 資料・PDF | emil-design-eng・pdf | 表示の見やすさを点検する。組版後の頁で見出し、表、信号名、図の読みやすさを確認する |
 | 基板化 | kicad-happy の jlcpcb・bom・emc | D38 で手はんだする部品と基板製造の条件を分ける。DR 後に穴径・ランド・外形・DRC・製造データを照合する |
 
-解析器や MCP が使えないときは生成器と `kicad-cli`、PartsPlan がないときは一次資料の目視、Wolfram がないときは Python 試験を使う。CLI 実行とスキル適用を区別する。
+解析器が使えないときは生成器と `kicad-cli`、PartsPlan がないときは一次資料の目視、Wolfram がないときは Python 試験を使う。CLI 実行とスキル適用を区別する。
 
 ### ponytail との併用
 
@@ -118,7 +118,7 @@ hw/pinspec/               このリポジトリで照合した pinspec（単独�
 hw/reference/<名前>/      既存の製作物の参考資料（手描きの回路図やスケッチの写しと解説）。設計の正本でも生成物でもない
 sim/                      IC 動作モデル（ic74/）、エミュレータ、アセンブラ、テスト
 scripts/                  gen_system.py（全体図・一覧の生成）、gen_card.py（回路図生成）、build_handout.py（handout の PDF 組版）、role_coverage.py（役割カバレッジ。ローカル専用）
-collection/               サブモジュール: 7400SeriesCollection（非公開）
+collection/               サブモジュール: 7400SeriesCollection
 structures/               サブモジュール: 7400SeriesStructure
 work-in-progress/         作業ログ YYYY-MM-DD_*.md
 ```
@@ -155,7 +155,7 @@ work-in-progress/         作業ログ YYYY-MM-DD_*.md
 - Wolfram 系スキルとカーネルの有無を別々に調べる。公開可能な `.wl` 全文を接続済みの Wolfram Language 評価器に一括入力するか、ルートで `Get["sim/verify_control.wl"]` を評価する。検査式・評価器・入力範囲・一致件数を記録する。
 - 制御の再検査では [反例と乗算デモ](work-in-progress/2026-12-15_control_wolfram.md) を再現する。IN の `INRD_n` は T0〜次の T0 で H・L・L・L・H。RSEL は R を解放し、選択された入力ポートだけが L 期間に R を駆動する。旧式に戻した一時コピーで 64 条件が失敗する。
 - 制御式は `docs/design/SYSTEM.md` 4・5 章と `hw/system.json` に照らし、期待値は命令仕様から作る。`.wl` は設計式の転記なので、正本の変更時は対応する式も見直す。OP・FN・C・Z の全組と T0〜T3、次の T0 を調べ、反例は入力・信号・実際値・期待値を残す。未配線部分の仕様モデル、整定後の論理、タイミング、実測を区別する。
-- `collection/` は非公開のサブモジュールで、取得できない環境（クラウドのレビューなど）がある。そのときは Collection の pinspec を使うカード（`reg8_574` など）の生成を省き、`gen_system.py` の IC 一覧の pinspec 欄に出る差分は生成物に含めない。`hw/pinspec/` にある型番だけを使うカードと `sim/` のテストは動く。
+- `collection/` を取得できない環境（クラウドのレビューなど）では、 Collection の pinspec を使うカード（`reg8_574` など）の生成を省き、`gen_system.py` の IC 一覧の pinspec 欄に出る差分は生成物に含めない。`hw/pinspec/` にある型番だけを使うカードと `sim/` のテストは動く。
 
 ## 公開範囲（このリポジトリは public）
 

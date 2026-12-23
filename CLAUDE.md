@@ -6,7 +6,7 @@
 
 Claude 向け補足（共通の指示は `AGENTS.md` にだけ書く。ここには Claude の道具でしか通じないことだけを書く）:
 
-- Cowork では Halvan の Desktop Commander・KiCad MCP（`mcp__remote-devices__kicad__*`。2026-11-23 から）・kicad-happy プラグインが使える。使えない場合は作業を止めず、`kicad-cli` とファイル直接編集で代替する。
+- Cowork では Halvan の Desktop Commander と kicad-happy プラグインを使う。KiCad の MCP（`mcp__remote-devices__kicad__*`）は一覧にあっても使わず、kicad-happy と `kicad-cli` で行う（2026-12-17 のユーザー方針）。
 - Cowork には ponytail のプラグインが無い。作業の初めに Desktop Commander で `%USERPROFILE%\.claude\plugins\cache\ponytail\ponytail\<版>\skills\ponytail\SKILL.md`（レビューのときは `ponytail-review` も）を読んで従う。
 - データシートの目視照合は `collection/AGENTS.md` の「対話型ファクトチェック手順」に従う（信頼度 85% 未満はユーザーに目視確認を依頼）。Cowork では PDF を作業コピーからステージし、Read のページ指定で直接目視してよい（PNG 化を省ける）。文字層から抜いた数値も、該当ページを目視してから採用する。
 - handout（`AGENTS.md`「公開用の資料」）は Halvan で組む（pandoc は 2026-11-23 に winget で `%LOCALAPPDATA%\Pandoc` へ導入）。Desktop Commander の PowerShell は PATH が古いことがあるので、`$env:Path = "$env:LOCALAPPDATA\Pandoc;" + $env:Path` を付けてから `python scripts\build_handout.py <名前>` を実行する。仕上がりは PDF をステージして Read で頁を見る。設計資料 PDF（`AGENTS.md`「設計資料の定期 PDF」）も同じ手順で、`--out .private\docs-PDF --archive` を付けて組む。
