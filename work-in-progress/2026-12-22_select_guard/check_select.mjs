@@ -48,9 +48,11 @@ if (isMainThread && ${has('pwewin')&&series}) for (const list of [chips,split]) 
 //   PAST: SLOT を 1 周期遅らせたもの。T2 を非同期に立てる（枠が過ぎた） ／ FSEEN: FIRE を TICK↑ で取り込んだもの。立上りで T2 を立てる（FIRE を見た）
 //   A は U7.13（VCC だった ACK の余りの入力）へ SLOTA。B は pwewin の OR の PWE_n の代わりに SLOTB_n（nFBW = OR(nFB, SLOTB_n)）
 //   書けるのは「TRACK を初めて見た次の TICK↑ で、FIRE をそこで初めて見る」ときだけ。TRACK か FIRE のどちらかが 1 周期ずれると書かない
+//   wait（slot と一緒に使う）: 開始待ちの期限の比較用。許可（A は TOKEN、B は PASS2）が H のまま WAIT 行（既定 24）続いたら、経路ごとの線 EXP_n が L になり、PAST のプリセットから T2 を立てて SLOT を消す。
+//   時計に頼らない RC とシュミットの反転を経路ごとに 1 組ずつ置く想定で、模型では書込みの幅の RC と同じく行の数で数える（下の wait の差し込み）
 if (isMainThread && ${has('slot')&&series}) for (const list of [chips,split]) {
   for (const s of ['A','B']) list.push(
-    row('S'+s+'1','74x74','T2'+s+'_n TRACK TICK VCC SLOT'+s+' '+(s==='A'?'NC':'SLOTB_n')+' GND PAST'+s+'_n NC VCC TICK SLOT'+s+' INIT_n VCC'),
+    row('S'+s+'1','74x74','T2'+s+'_n TRACK TICK VCC SLOT'+s+' '+(s==='A'?'NC':'SLOTB_n')+' GND PAST'+s+'_n NC '+(${has('wait')}?'EXP'+s+'_n':'VCC')+' TICK SLOT'+s+' INIT_n VCC'),
     row('S'+s+'2','74x74','INIT_n FIRE TICK VCC FSEEN'+s+' NC GND T2'+s+'_n NC PAST'+s+'_n FSEEN'+s+' VCC INIT_n VCC'))
   list.find(p=>p.ref==='U7').pins[13]='SLOTA'
   Object.assign(list.find(p=>p.ref==='X2').pins,{12:'nFB',13:'SLOTB_n',11:'nFBW'}); list.find(p=>p.ref==='G2').pins[4]='nFBW'
@@ -108,6 +110,24 @@ put("bad:k.join('、')}","bad:(r.normal?['正常な取引で '+r.now]:[]).concat
 // 途中で壊れる場合: 正常な 1 取引の全部の段で、足 1 本を途中から固着させる（K=H の間は正常、K=L で固着）
 put("inputs=['VCC','GND',...INPUTS]","inputs=['VCC','GND',...INPUTS,'K','KN']")
 put('VCC:1,GND:0,STOP:1','VCC:1,GND:0,K:1,KN:0,STOP:1')
+// wait: 開始待ちの期限（比較用）。許可が H の行を経路ごとに数え、WAIT 行で EXP_n を L にする。許可が L に戻ればすぐ数え直す
+if (has('wait') && has('slot') && series) {
+  const WAIT=+(process.argv.find(a=>/^wait=/.test(a))??'wait=24').slice(5)
+  put("const INPUTS=['HOT2',","const INPUTS=['HOT2','EXPA_n','EXPB_n',")
+  put("'RC_OK','ON_TIME','SEL_n','WR_n'","'RC_OK','ON_TIME','PASS2','SEL_n','WR_n'")
+  put("VCC:1,GND:0,K:1,KN:0,STOP:1","VCC:1,GND:0,K:1,KN:0,EXPA_n:1,EXPB_n:1,STOP:1")
+  // ea・eb は回路に入っている値、pa・pb は数えた結果。
+  // 時間切れ（H→L）は次の行の入力と一緒に入れる（行を足さない。足すと WR_n が L の行の数が変わり、「短い」「長い」の判定がずれる）。
+  // 戻り（L→H）は、書込みの幅の RC と同じく 1 行足して入れる（時計の縁と重ねない）。waitedge を付けると戻りも次の行の入力と一緒に入れる:
+  // 戻りと TICK↑ が重なると、PAST のプリセットの解除と取り込みが重なり、PAST の時計の足に途中固着の試験の切替えが入った模型では値が決まらない（整定しない）
+  put("let hot2=0,on2=0,off2=OFF, seen={DRIVE:0},","let hot2=0,on2=0,off2=OFF, wa=0,wb=0,ea=1,eb=1,pa=1,pb=1, seen={DRIVE:0},")
+  put("      if (raw.PREARM) s.live=true","      wa=seen.TOKEN===1?wa+1:0; wb=seen.PASS2===1?wb+1:0; pa=+(wa<"+WAIT+"); pb=+(wb<"+WAIT+")\n      if (raw.PREARM) s.live=true")
+  put("yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot}]","yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot,EXPA_n:(ea=pa),EXPB_n:(eb=pb)}]")
+  if (!has('waitedge')) {
+    put("if (next!==hot || now!==log || n2!==hot2) {hot=next;log=now;hot2=n2;","if (next!==hot || now!==log || n2!==hot2 || pa>ea || pb>eb) {hot=next;log=now;hot2=n2;ea=Math.max(ea,pa);eb=Math.max(eb,pb);")
+    put("{HOT:hot,HOT2:hot2,LOG:log}]","{HOT:hot,HOT2:hot2,LOG:log,EXPA_n:ea,EXPB_n:eb}]")
+  }
+}
 // 2 つ目の故障 also（hidden で使う）。固着の値は足ごとに引く
 put("    const stuck=pin=>fault.ref===p.ref && (fault.pin===pin || fault.all && outs(p).includes(pin))","    const hits=pin=>[fault,fault.also].find(f=>f&&f.ref===p.ref&&(f.pin===pin||f.all&&outs(p).includes(pin))), stuck=pin=>!!hits(pin)")
 put("const get=pin=>stuck(pin)?(fault.v?'VCC':'GND')","const get=pin=>stuck(pin)?(hits(pin).v?'VCC':'GND')")
@@ -190,6 +210,19 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
         endH+=r.at(-1).WE_n; long=Math.max(long,longest(r))}
       console.log(name,list.length,'場面'+(N?'（止まって '+N+' 行で LINK を落とす）':'')+':',Object.entries(t).map(([k,n])=>k+' '+n).join('、'),'／ 最後に WE_n が H',endH,'、WE_n が L の最長',long,'行')
       if (late.length) console.log('  止まった後に書き始める場面（止まった所）:',late.join(' '))
+    }
+    // refs=IC,... を付けると、その IC の足 1 本・IC 1 個の固着（始めから）を重ねて、許可の後に止まった場面で止まった後に書き始めるものを数える
+    const refs=(process.argv.find(a=>a.startsWith('refs='))??'refs=').slice(5).split(',').filter(Boolean), g=STEPS.findIndex(e=>e.GRANT===1)
+    if (refs.length) {
+      const list=Object.values(SCENES).filter(l=>l[0].stop&&!l[0].event).flat().filter(x=>g<=x.cut), hit=[]; let all=0, loose=0
+      for (const f of faults.filter(f=>f.chip!=='split'&&(refs.includes('all')||refs.includes(f.o.fault?.ref)||refs.includes('sw')&&f.o.fault?.sw))) {
+        all++; let n=0
+        for (const x of list) {
+          let r; try {r=run(script(x),f.o)} catch(e) {if (!/未整定/.test(e.message)) throw e; loose++; continue}
+          const st=r.findIndex((v,i)=>i>8&&still(r,i)), w=r.findIndex((v,i)=>i>8&&v.WR_n===0)
+          if (w>st) n++}
+        if (n) hit.push(f.name+'('+n+')')}
+      console.log(refs.join('・'),'の故障',all,'種 ×',list.length,'場面（許可の後に止まった場面）: 止まった後に書き始めるものが出る故障',hit.length,'種',hit.join(' / '),'／ 整定しない',loose,'通り')
     }
     process.exit()
   }
