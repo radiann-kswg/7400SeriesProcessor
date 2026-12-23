@@ -1041,7 +1041,7 @@
   {
    "ref": "R52",
    "kind": "R",
-   "value": "12k 1%",
+   "value": "12.1k 1%",
    "role": "二次側 5 V の監視（下）",
    "pins": {
     "1": "OKR",
@@ -1051,7 +1051,7 @@
   {
    "ref": "U17",
    "part": "TL431-LP",
-   "device": "TL431",
+   "device": "TL431BCLP",
    "role": "二次側 5 V の監視",
    "pins": {
     "1": "OKR",

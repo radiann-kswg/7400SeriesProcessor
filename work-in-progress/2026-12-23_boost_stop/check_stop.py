@@ -43,10 +43,20 @@ PS1_START = .1                    # PS1 の起動 30 ms（代表値か最大か�
 PS1_EFF, PS1_LIM = .89, 1.5       # THM 6-1212 の効率と電流の制限（どちらも代表値、資料の文字の写し。頁は目視していない）
 # ---- 資料の値 ----
 V5S = (4.75, 5.25)                # 7805。元の下書き（nixie_iso/check_iso.py）と同じ
-VREF, IREF = (2.47, 2.52), 4e-6   # TL431 の ±1% の等級。TI SLVS543S p.9（TL431AC、25 ℃）を目視。温度の分（最大 25 mV）は別
+# TL431 の等級: 基準電圧の 25 ℃ の下限・上限と、温度で動く幅 VI(dev) の最大。TI SLVS543S p.9（TL431AC）・p.12（TL431BC）を目視
+GRADE = {"TL431AC": (2.470, 2.520, .025), "TL431BC": (2.483, 2.507, .016)}
+IREF = 4e-6 + 1.2e-6              # 入力電流の最大: 25 ℃ の 4 µA ＋ 温度で動く幅 1.2 µA（同じ頁）。小さい側は 0 と置く
+U17 = next(g for g in GRADE if PART["U17"]["device"].startswith(g))
+VREF = (GRADE[U17][0] - GRADE[U17][2], GRADE[U17][1] + GRADE[U17][2])     # 温度の分を両側に足した幅
 VOH, IOZH = 2.5, 10e-6            # SN74ABT240A。TI SCBS098I p.3 を目視（VCC 4.5 V・−3 mA、出力が切のとき）
 SHDN_L, SHDN_H = .4, 1.6          # MAX1771 の止める線のしきい値。Codex の読み（独立の目視なし）
 V12S = (base.MIN12, base.MAX12)   # PS1 の出力。boost_max1771 と同じ
+
+
+def trip_of(grade, r51, r52):
+    """監視が正常と見る下限の幅。r51・r52 は（公称、誤差）。基準電圧は温度の分を両側に、入力電流は 0〜IREF。"""
+    lo, hi, dev = GRADE[grade]; (a, ta), (b, tb) = r51, r52
+    return (lo - dev) * (1 + a * (1 - ta) / (b * (1 + tb))), (hi + dev) * (1 + a * (1 + ta) / (b * (1 - tb))) + IREF * a * (1 + ta)
 
 
 def stop_line():
@@ -57,9 +67,19 @@ def stop_line():
     ic = V12S[1] / RPU[0]; ib = ic / BETA
     off, on = VBE_OFF / k[1], (VBE_ON + (ic + ib) * re + ib * rth) / k[0]
     trip = (VREF[0] * (1 + val("R51", -1) / val("R52", 1)), VREF[1] * (1 + val("R51", 1) / val("R52", -1)) + IREF * val("R51", 1))
+    now = trip_of(U17, (val("R51"), val("R51", 1) / val("R51") - 1), (val("R52"), val("R52", 1) / val("R52") - 1))
+    assert max(abs(a - b) for a, b in zip(trip, now)) < 1e-9, (trip, now)
     print(f"  二次側 5 V が {off:.2f} V 以下なら必ず放す。{on:.2f} V 以上なら必ず引く（引く電流 {ic*1e3:.2f} mA）。その間はどちらとも言えない")
-    print(f"  監視（U17）が正常と見る下限は {trip[0]:.2f}〜{trip[1]:.2f} V（TL431 の入力電流 4 µA を含む。温度の分は最大 +{.025*(1+val('R51',1)/val('R52',-1)):.2f} V）")
-    ok("監視が正常と見ている間は、止める線を必ず引けている", on < trip[0], f"{on:.2f} V < {trip[0]:.2f} V")
+    print(f"  監視（U17 = {U17}、R51 {PART['R51']['value']}、R52 {PART['R52']['value']}）が正常と見る下限は {trip[0]:.3f}〜{trip[1]:.3f} V（基準電圧は温度の分を両側に足し、入力電流は 0〜{IREF*1e6:.1f} µA）")
+    ok("監視が正常と見ている間は、止める線を必ず引けている", on < trip[0], f"{on:.2f} V < {trip[0]:.3f} V")
+    ok("二次側 5 V が規格の内なら、監視は必ず正常と見る", trip[1] < V5S[0], f"{trip[1]:.3f} V < {V5S[0]} V")
+    ok("元の下書きの検査の目安より上で切れる", trip[0] > 4.4, f"{trip[0]:.3f} V > 4.4 V")
+    print("  比べた組み合わせ（下限〜上限 V。右は 必ず引く・4.4 V・4.75 V までの余り）")
+    for name, g, r51, r52 in (("元の値（±1 % の等級、12 kΩ ±1 %）", "TL431AC", (10e3, .01), (12e3, .01)), ("R52 だけ 12.4 kΩ ±1 %", "TL431AC", (10e3, .01), (12.4e3, .01)),
+                              ("R52 12.1 kΩ、抵抗を 2 本とも ±0.5 %", "TL431AC", (10e3, .005), (12.1e3, .005)), ("等級だけ ±0.5 % に", "TL431BC", (10e3, .01), (12e3, .01)),
+                              ("等級を ±0.5 % に、R52 12.1 kΩ ±1 %", "TL431BC", (10e3, .01), (12.1e3, .01))):
+        a, b = trip_of(g, r51, r52)
+        print(f"    {name}: {a:.3f}〜{b:.3f}、余り {a-on:+.3f}・{a-4.4:+.3f}・{V5S[0]-b:+.3f}" + ("" if a > max(on, 4.4) and b < V5S[0] else "  ← 外れ"))
     have = (V5S[0] * k[0] - VBE_ON - ic * 1.1 * re) / rth
     low = SAT + (ic + have) * re
     ok("5 V の下限でも Q11 が飽和する", ic / have <= BETA, f"ベース {have*1e3:.2f} mA、コレクタ ÷ ベース = {ic/have:.1f} ≤ {BETA}")
@@ -141,7 +161,7 @@ def dark(win):
     d = (min(delay(V5S[1], VREF[0], val("C63", -1), -1, dv, x0=.6 + max(dv, 0)) for dv in DV), delay(5., 2.495, val("C63"), 0), max(slow))
     fresh = min(delay(V5S[1], VREF[0], val("C63", -1), -1, dv) for dv in DV)
     print(f"  遅れ（二次側 5 V が立ってから点灯の許可まで）: {d[0]:.2f}〜{d[2]:.2f} 秒、中心 {d[1]:.2f} 秒。下限は、切った直後に入れ直して C63 に D63 の順電圧の分が残っている場合（残っていなければ {fresh:.2f} 秒）")
-    print(f"  同じ式を Wolfram で解いた値（delay.wl、25 ℃）と比べる: 中心 {d[1]:.3f} 秒 / 0.583、上限の条件でずれ 0 のとき {delay(V5S[0], VREF[1], val('C63', 1), 1):.3f} 秒 / 1.032")
+    print(f"  同じ式を Wolfram で解いた値（delay.wl、25 ℃）と比べる: 中心 {d[1]:.3f} 秒 / 0.580、上限の条件でずれ 0 のとき {delay(V5S[0], VREF[1], val('C63', 1), 1):.3f} 秒 / 1.035")
     r = val("R60", 1)
     bare = {eff: boost.start(r, lim=.75, eff=eff)["ms"] for eff in (.75, .65, .61)}
     print(f"  表示をつながない起動で 178 V に届く時刻 ms（効率ごと）: {bare}")
