@@ -41,6 +41,8 @@ if (isMainThread && ${series}) for (const list of [chips,split]) {
     row('G2','74x132','FIRE PASS2 nFB nFB VCC FB GND TRIP2_n HOT2 VCC SENSE WE_n VCC VCC'),
     row('G3','74x11','INIT_n NEXT GND GND GND NC GND NC GND GND GND DA VCC VCC'))
 }
+// pwewin: 2 本目の経路（FB = FIRE と PASS2）に「PWE_n が L」を足す。X2 の余りの OR 1 つで nFBW = OR(nFB, PWE_n) を作り、G2.4 へ入れる（IC は増えない）
+if (isMainThread && ${has('pwewin')&&series}) for (const list of [chips,split]) {Object.assign(list.find(p=>p.ref==='X2').pins,{12:'nFB',13:'PWE_n',11:'nFBW'}); list.find(p=>p.ref==='G2').pins[4]='nFBW'}
 // 証人（seen）: TICK↑ の直前に SRAM へ届く書込みが L だったことを Z1 前半で取り、後半で INIT_n まで覚える。X2 の余りの OR を 1 つ使う。完了の条件にだけ使う
 if (isMainThread && ${has('seen')}) for (const list of [chips,split]) {
   Object.assign(list.find(p=>p.ref==='X2').pins,${series?"{9:'WE_n',10:'SEL_n',8:'WS_n'}":"{4:'WE_n',5:'SEL_n',6:'WS_n'}"})
@@ -115,6 +117,46 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
   const mark=(o,n)=>{o[n]=(o[n]??0)+1}
   // 書いてよいのは、最初の PWE_n=L の間に始まって終わる 1 回だけ
   const stray=r=>{const a=r.findIndex((v,i)=>i>8&&v.PWE_n===0), b=r.findIndex((v,i)=>i>a&&v.PWE_n===1); return falls(r)>1||r.some((v,i)=>i>8&&v.WR_n===0&&(i<a||i>=b))}
+  // parts: 試験に使った IC の表を JSON で出して終わる（空きのゲートと FF を数えるため）
+  if (process.argv.includes('parts')) {console.log(JSON.stringify(chips)); process.exit()}
+  // refire: 手順の線（FIRE・TRACK・GRANT・PROBE）が、2 語ぶんの取引のどこかで w 段だけ逆の値になって戻る（再入力・再送）。
+  // 段は台本の 1 行（TICK の 1 周期は 3 段）。refs=U2,U1,sw の形で IC を挙げると、その IC の足 1 本の固着・出力が全部固着（最初から）と重ねる。sw は直列のスイッチの開放と短絡、all は試験にある故障の全部（約 20 分）
+  if (process.argv.includes('refire')) {
+    const arg=(k,d)=>(process.argv.find(a=>a.startsWith(k+'='))??k+'='+d).slice(k.length+1).split(',').filter(Boolean)
+    const lines=arg('lines','FIRE,TRACK,GRANT,PROBE'), refs=arg('refs',''), W=[1,2,3,6]
+    const bad=['2 回書く','PWE_n=H の間に書く','短い','長い'], note=['早い','次の語で 1 回']
+    // WR_n が L の区間（始まりの行と長さ）。正常な 1 回は TICK↑ から次の TICK↑ までの 3 行
+    const pulses=r=>{const p=[]; r.forEach((v,i)=>{if (i>8&&v.WR_n===0) {if (p.length&&r[i-1].WR_n===0) p.at(-1)[1]++; else p.push([i,1])}}); return p}
+    const ticks=(r,i)=>r.slice(0,i+1).filter((v,j)=>j&&v.TICK===1&&r[j-1].TICK===0).length
+    const base=run(s), [[i0,L0]]=pulses(base), t0=ticks(base,i0)
+    const kind=r=>{const p=pulses(r), a=r.findIndex((v,i)=>i>8&&v.PWE_n===0), b=r.findIndex((v,i)=>i>a&&v.PWE_n===1)
+      if (!p.length) return '書かない'
+      if (p.length>1||falls(r)>1) return bad[0]
+      if (r.slice(p[0][0],p[0][0]+p[0][1]).some(v=>v.PWE_n===1)) return bad[1]
+      if (p[0][1]<L0) return bad[2]
+      if (p[0][1]>L0+1) return bad[3]
+      // 1 語目で書かず、手順がそろった 2 語目で 1 回だけ書く（許可は 1 回のまま）
+      if (b>=0&&p[0][0]>=b) return note[1]
+      return ticks(r,p[0][0])<t0?note[0]:'正常'}
+    const bend=(n,k,w)=>{let cur=0; return s.map((e,i)=>{if (n in e) cur=e[n]; return {...e,[n]:i>=k&&i<k+w?1-cur:cur}})}
+    const safe=(sc,o)=>{try {return kind(run(sc,o))} catch(e) {if (!/未整定/.test(e.message)) throw e; return '整定しない'}}
+    const sweep=o=>{const t={}; let n=0
+      for (const name of lines) for (const w of W) for (let k=HEAD.length;k<s.length;k++) {n++
+        const q=safe(bend(name,k,w),o); mark(t,q); if (bad.includes(q)||note.includes(q)) mark(t,name+' の '+w+' 段: '+q)
+        if (process.argv.includes('show')&&bad.includes(q)) console.log('   ',o.fault?JSON.stringify(o.fault):'',name,w,'段',k,JSON.stringify(s[k]),q,run(bend(name,k,w),o).map(v=>''+v.GRANT+v.PROBE+v.TRACK+v.FIRE+v.PWE_n+v.TICK+v.WR_n+v.USED+v.TOKEN+v.PULSE).join(' '))}
+      return [n,t]}
+    const show=(t,f)=>Object.entries(t).filter(([k])=>f(k)).map(([k,n])=>k+' '+n).join('、')
+    const top=k=>!k.includes(' 段: '), sum=(t,ks)=>ks.reduce((a,k)=>a+(t[k]??0),0)
+    const [n,t]=sweep({})
+    console.log('正常な 1 回: WR_n が L の行',L0,'、始まりは',t0,'回目の TICK↑')
+    console.log('故障なしで、手順の線',lines.join('・'),'が',W.join('・'),'段だけ逆になって戻る',n,'通り:',show(t,top),'／ 危険（'+bad.join('・')+'）',sum(t,bad),'件　内訳',show(t,k=>!top(k)))
+    let all=0, worst=0
+    for (const f of faults.filter(f=>f.chip!=='split'&&(refs.includes('all')||refs.includes(f.o.fault?.ref)||refs.includes('sw')&&f.o.fault?.sw))) {
+      const alone=safe(s,f.o), [,u]=sweep(f.o), nb=sum(u,bad); all++; if (nb) worst++
+      console.log(' ',f.name,'固着だけ:',alone,'／ 重ねると:',show(u,top),'／ 危険',nb,'件',nb?'　内訳 '+show(u,k=>!top(k)&&bad.some(b=>k.endsWith(b))):'')}
+    if (refs.length) console.log(refs.join('・'),'の故障',all,'種のうち、再入力と重ねて危険が出るもの',worst,'種')
+    process.exit()
+  }
   let runs=0
   for (const f of faults.filter(f=>!f.chip&&f.o.fault?.ref)) {
     const fault={...f.o.fault,late:true}
