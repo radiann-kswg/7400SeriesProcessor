@@ -1,0 +1,94 @@
+{
+ "part": "74x221",
+ "package_pins": 16,
+ "source": {
+  "doc_id": "SCHS166F",
+  "page": "1–2, 6",
+  "checked": "2026-12-23",
+  "method": "p.1 の端子図、p.2 の機能図、p.6 の時間の表を頁の画像で照合",
+  "confidence": 95,
+  "manufacturer": "Texas Instruments",
+  "device": "CD74HCT221E",
+  "package": "DIP-16",
+  "url": "https://www.ti.com/lit/ds/symlink/cd74hct221.pdf"
+ },
+ "note": "A は ↓、B は ↑ で起動（相手側が L・H のとき）。R は L で打ち切り。C は CX と CXRX の間、R は CXRX と VCC の間。",
+ "pins": {
+  "1": {
+   "name": "1A",
+   "dir": "input",
+   "attr": [
+    "active_low"
+   ]
+  },
+  "2": {
+   "name": "1B",
+   "dir": "input"
+  },
+  "3": {
+   "name": "1R",
+   "dir": "input",
+   "attr": [
+    "active_low"
+   ]
+  },
+  "4": {
+   "name": "~{1Q}",
+   "dir": "output"
+  },
+  "5": {
+   "name": "2Q",
+   "dir": "output"
+  },
+  "6": {
+   "name": "2CX",
+   "dir": "passive"
+  },
+  "7": {
+   "name": "2CXRX",
+   "dir": "passive"
+  },
+  "8": {
+   "name": "GND",
+   "dir": "ground"
+  },
+  "9": {
+   "name": "2A",
+   "dir": "input",
+   "attr": [
+    "active_low"
+   ]
+  },
+  "10": {
+   "name": "2B",
+   "dir": "input"
+  },
+  "11": {
+   "name": "2R",
+   "dir": "input",
+   "attr": [
+    "active_low"
+   ]
+  },
+  "12": {
+   "name": "~{2Q}",
+   "dir": "output"
+  },
+  "13": {
+   "name": "1Q",
+   "dir": "output"
+  },
+  "14": {
+   "name": "1CX",
+   "dir": "passive"
+  },
+  "15": {
+   "name": "1CXRX",
+   "dir": "passive"
+  },
+  "16": {
+   "name": "VCC",
+   "dir": "power"
+  }
+ }
+}
