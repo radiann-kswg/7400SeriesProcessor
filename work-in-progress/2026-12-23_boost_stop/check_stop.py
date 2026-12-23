@@ -48,6 +48,9 @@ CTR, IIL = .40 * .5, 1e-6         # U14 の伝達比 40% × 経年の仮定 0.5�
 KLOW = 1.8                        # TL431 が引き切ったときの陰極の電圧の下の側（資料 p.25 の応用の説明は約 2 V。規定の値は無い）。電流を多めに数えるのに使う
 CISS = 2e-9                       # Q21 のゲートの容量（型番未定）
 DROP5 = 2.                        # 7805 が 5 V を保つのに要る入出力の差（資料は未照合）
+R60_HOT = 300e-6 * 200            # R60 が短絡の電流で熱くなったときの抵抗の増え方: 300 ppm/K × 200 K と置く（型番未定。温度係数と温度上昇は資料で確かめる）
+HOLDER = .05                      # ヒューズのホルダの接触と線の抵抗（型番未定）
+BLOW = 2.1                        # 定格のこの倍数以上なら 2 分以内に切れる、という元の下書きの目安。規格の表も実型番の資料の頁も目視していない
 # ---- 資料の値 ----
 V5S = (4.75, 5.25)                # 7805。元の下書き（nixie_iso/check_iso.py）と同じ
 # TL431 の等級: 基準電圧の 25 ℃ の下限・上限と、温度で動く幅 VI(dev) の最大。TI SLVS543S p.9（TL431AC）・p.12（TL431BC）を目視
@@ -56,6 +59,7 @@ IREF = 4e-6 + 1.2e-6              # 入力電流の最大: 25 ℃ の 4 µA ＋ 
 # 同じ p.12（TL431BC の表）を目視: 基準電圧の条件は 陰極 = 基準の足・10 mA。陰極の電圧が上がると基準電圧は最大 2.7 mV/V 下がる（10 V まで）。
 # 動的インピーダンスは最大 0.5 Ω（1〜100 mA、1 kHz 以下）。働くのに要る陰極の電流は最大 0.6 mA。しきい値の手前で流れる電流の規定は無く（漏れ 0.5 µA は基準の足が 0 V のとき）、0.6 mA を上限と置く
 IK_NOM, DVKA, ZKA, IMIN = 10e-3, 2.7e-3, .5, .6e-3
+IZMIN = 1e-3                      # 動的インピーダンスの規定が当てはまる陰極の電流の下端（同じ頁。条件は 1〜100 mA、陰極 = 基準の足）。これより少ない電流に soft() は使えない
 TSR_LOW = 5 * (1 - .03 - .004 - .006 - .00375) - .015 - .020   # U16 を TSR 0.5-2450 にしたときの谷（2026-12-22_power_buck/README.md 4 章の計算）
 U17 = next(g for g in GRADE if PART["U17"]["device"].startswith(g))
 VREF = (GRADE[U17][0] - GRADE[U17][2], GRADE[U17][1] + GRADE[U17][2])     # 温度の分を両側に足した幅
@@ -65,7 +69,9 @@ V12S = (base.MIN12, base.MAX12)   # PS1 の出力。boost_max1771 と同じ
 
 
 def rr(ref, side=0): return val(ref, side) * (1 + side * TCR)      # しきい値を決める抵抗: 誤差に温度の分を重ねる
-def soft(i_edge, vka, vref): return ZKA * (IK_NOM - i_edge) + DVKA * max(0., vka - vref)
+def soft(i_edge, vka, vref):
+    assert i_edge >= IZMIN, f"陰極 {i_edge*1e3:.3f} mA は動的インピーダンスの規定の範囲（{IZMIN*1e3:.0f} mA 以上）の外"
+    return ZKA * (IK_NOM - i_edge) + DVKA * max(0., vka - vref)
 """TL431 が i_edge を流し始める点は、基準電圧（10 mA・陰極 = 基準の足で決めた値）より最大これだけ低い（基準の足での V）。上の側には足さない。"""
 
 
@@ -89,18 +95,27 @@ def stop_line():
     raw = (VREF[0] * (1 + rr("R51", -1) / rr("R52", 1)), VREF[1] * (1 + rr("R51", 1) / rr("R52", -1)) + IREF * rr("R51", 1))
     now = trip_of(U17, (val("R51"), val("R51", 1) / val("R51") - 1), (val("R52"), val("R52", 1) / val("R52") - 1))
     assert max(abs(x - y) for x, y in zip(raw, now)) < 1e-9, (raw, now)
+    # 早い導通 = U14 の LED が光り始めるかもしれない点（正常と見る下限の下の端を決める）。確実な導通 = SEC_OK_n を引き切る電流を必ず流せる点（上の端を決める）。2 つを別に確かめる
     edge17 = VF[0] / val("R54", 1)                                               # U14 の LED が光り始める陰極の電流
+    ok("早い導通（U17）: 光り始める陰極の電流が、動的インピーダンスの規定の範囲にある", edge17 >= IZMIN, f"{edge17*1e3:.3f} mA ≥ {IZMIN*1e3:.0f} mA（R54 の上限 {val('R54', 1):.0f} Ω で {VF[0]} V）")
+    ok("しきい値の手前で U17 が流す電流では U14 が光らない", IMIN * val("R54", 1) <= VF[0], f"{IMIN*1e3:.1f} mA × R54 = {IMIN*val('R54',1)*1e3:.0f} mV ≤ {VF[0]*1e3:.0f} mV（0.6 mA は置いた上限。実測が要る）")
     d17 = soft(edge17, raw[0] - VF[0] - edge17 * val("R53", -1), VREF[0]) * (1 + rr("R51", -1) / rr("R52", 1))
     trip = (raw[0] - d17, raw[1])
     need17 = VF[1] / val("R54", -1) + (V5S[1] / val("R40", -1) + 4 * IIL) / CTR
     can17 = (trip[1] - VF[1] - VREF[1]) / val("R53", 1)
+    low17 = (trip[0] - VF[1] - VREF[0]) / val("R53", 1)                         # 基準電圧が下限の個体が、光り始める電圧で流せる電流（陰極を基準電圧より下げない）
+    sure17 = max(raw[0], VREF[0] + VF[1] + need17 * val("R53", 1))               # その個体が要る電流を必ず流せる電圧
     print(f"  監視（U17 = {U17}、R51 {PART['R51']['value']}、R52 {PART['R52']['value']}）が正常と見る下限は {trip[0]:.3f}〜{trip[1]:.3f} V")
     print(f"    内訳: 基準電圧は温度の分を両側に、抵抗は誤差に温度の分 ±{TCR*100:.2f}% を重ね、入力電流は 0〜{IREF*1e6:.1f} µA で {raw[0]:.3f}〜{raw[1]:.3f} V。下の側は、陰極の電圧と電流が資料の条件（10 mA）と違う分 {d17*1e3:.0f} mV を引いた")
-    ok("監視の上限の電圧で、U17 は U14 を光らせる電流を流せる", can17 >= need17, f"陰極が基準電圧の上限 {VREF[1]:.3f} V にあるとして {can17*1e3:.1f} mA ≥ 要る {need17*1e3:.1f} mA")
+    ok("確実な導通（U17）: 監視の上限の電圧で、U14 を光らせる電流を流せる", can17 >= need17, f"陰極が基準電圧の上限 {VREF[1]:.3f} V にあるとして {can17*1e3:.3f} mA ≥ 要る {need17*1e3:.3f} mA")
+    ok("確実な導通（U17）: 基準電圧が下限の個体も、光り始める電圧 {:.3f} V で要る電流を流せる".format(trip[0]), low17 >= need17,
+       f"陰極を基準電圧の下限 {VREF[0]:.3f} V より下げずに {low17*1e3:.3f} mA ≥ 要る {need17*1e3:.3f} mA（その個体が切り替わる幅は {trip[0]:.3f}〜{sure17:.3f} V。陰極が基準電圧より下がったときの値は資料に無い）")
     # ---- 止める線の検出（U18・Q12・R69。道筋 1）----
     r69 = (rr("R69", -1), rr("R69", 1)); pull = val("R55", -1) + val("R56", -1)
     on = rise(VREF[1], rr("R58", 1), rr("R59", -1), r69[0] + pull, IREF)
-    edge18 = VBE_OFF / val("R67", 1)                                             # Q12 が入り始めるかもしれない陰極の電流
+    lowon = rise(VREF[0], rr("R58", -1), rr("R59", 1), r69[1] + val("R55", 1) + val("R56", 1), 0.)     # 基準電圧が下限の個体が引き始める電圧
+    edge18 = VBE_OFF / val("R67", 1)                                             # Q12 が入り始めるかもしれない陰極の電流（早い導通）
+    ok("早い導通（U18）: Q12 が入り始める陰極の電流が、動的インピーダンスの規定の範囲にある", edge18 >= IZMIN, f"{edge18*1e3:.3f} mA ≥ {IZMIN*1e3:.0f} mA（R67 の上限 {val('R67', 1):.0f} Ω で {VBE_OFF} V）")
     first = fall(VREF[0], rr("R58", -1), rr("R59", 1), r69[0], 0., 0.)
     d18 = soft(edge18, first - VBE_OFF - edge18 * val("R68", -1), VREF[0])
     off = fall(VREF[0] - d18, rr("R58", -1), rr("R59", 1), r69[0], 0., 0.)
@@ -109,8 +124,11 @@ def stop_line():
     print(f"    代表の個体（基準電圧 2.495 V、入力電流 2 µA）は、上がるとき {typ[1]:.3f} V で引き、下がるとき {typ[0]:.3f} V で放す（幅 {1e3*(typ[1]-typ[0]):.0f} mV。R69 が作る）")
     bare = (fall(VREF[0] - d18, rr("R58", -1), rr("R59", 1), 1e15, 0., 0.), rise(VREF[1], rr("R58", 1), rr("R59", -1), 1e15, IREF))
     print(f"    R69 が切れた場合は幅が無くなり、{bare[0]:.2f}〜{bare[1]:.2f} V の間のどこかで切り替わる")
-    WL = (4.0400, 4.3306, 4.4391, 4.7179)     # stop_line.wl の結果（節点の式を Solve で解き、端の組み合わせを全部回した最小・最大）
+    WL = (4.0402, 4.3306, 4.4392, 4.7179)     # stop_line.wl の結果（節点の式を Solve で解き、端の組み合わせを全部回した最小・最大）
+    WL2 = (1.0466, 1.0582, 4.4026, 4.5416, 6.3087, 4.0909)   # 同じく edge17・edge18・need17・low17・can17（mA）と、基準電圧が下限の個体が引き始める電圧
     ok("別の書き方（Wolfram、stop_line.wl）と 0.5 mV 以内で合う", max(abs(x - y) for x, y in zip((off, on) + trip, WL)) < 5e-4, f"必ず放す {off:.4f} / {WL[0]}、必ず引く {on:.4f} / {WL[1]}、監視 {trip[0]:.4f}〜{trip[1]:.4f} / {WL[2]}〜{WL[3]}")
+    ok("早い導通・確実な導通の電流も Wolfram と 0.5 µA・0.5 mV 以内で合う", max(abs(x - y) for x, y in zip((edge17 * 1e3, edge18 * 1e3, need17 * 1e3, low17 * 1e3, can17 * 1e3, lowon), WL2)) < 5e-4,
+       f"edge17 {edge17*1e3:.4f}、edge18 {edge18*1e3:.4f}、need17 {need17*1e3:.4f}、low17 {low17*1e3:.4f}、can17 {can17*1e3:.4f} mA、引き始め {lowon:.4f} V")
     ok("監視が正常と見ている間は、止める線を必ず引けている", on < trip[0], f"{on:.3f} V < {trip[0]:.3f} V（余り {trip[0]-on:.3f} V）")
     ok("二次側 5 V が規格の内なら、監視は必ず正常と見る", trip[1] < V5S[0], f"{trip[1]:.3f} V < {V5S[0]} V（余り {V5S[0]-trip[1]:.3f} V）")
     ok("U16 を TSR 0.5-2450 に替えても、資料の限界の内なら監視は正常と見る", trip[1] < TSR_LOW, f"{trip[1]:.3f} V < 谷 {TSR_LOW:.3f} V（余り {TSR_LOW-trip[1]:.3f} V。谷は 4.75 V より低い）")
@@ -126,6 +144,9 @@ def stop_line():
         icq = (v - vb) / val("R55", -1) + v / r69[0]                             # Q12 のコレクタの電流（多めに）
         need, can = VBE_ON / val("R67", -1) + icq / BETA, (v - VBE_ON - VREF[1]) / val("R68", 1)
         ok(f"U18 が Q12 を入れ切る（二次側 5 V が {v:.2f} V）", can >= need, f"陰極が {VREF[1]:.3f} V にあるとして {can*1e3:.2f} mA ≥ 要る {need*1e3:.2f} mA（実際の陰極はもっと下がる）")
+    icq = (lowon - vb) / val("R55", -1) + lowon / r69[0]
+    need, can = VBE_ON / val("R67", -1) + icq / BETA, (lowon - VBE_ON - VREF[0]) / val("R68", 1)
+    ok(f"確実な導通（U18）: 基準電圧が下限の個体も、引き始める電圧 {lowon:.2f} V で Q12 を入れ切る", can >= need, f"陰極を基準電圧の下限 {VREF[0]:.3f} V より下げずに {can*1e3:.2f} mA ≥ 要る {need*1e3:.2f} mA")
     have = (on - SAT - vb) / val("R55", 1) - vb / val("R56", -1)
     ok(f"{on:.2f} V でも Q11 が飽和する", ic / have <= BETA, f"ベース {have*1e3:.2f} mA、コレクタ ÷ ベース = {ic/have:.1f} ≤ {BETA}（Q12 の飽和電圧 {SAT} V を引いた）")
     ok("しきい値の手前で U18 が流す電流では Q12 が入らない", IMIN * val("R67", 1) <= VBE_OFF, f"{IMIN*1e3:.1f} mA × R67 = {IMIN*val('R67',1)*1e3:.0f} mV ≤ {VBE_OFF*1e3:.0f} mV（0.6 mA は置いた上限。実測が要る）")
@@ -233,24 +254,35 @@ def dark(win):
 
 def fuse(istop):
     print("4. 案 A の電流（直列 30 Ω のあとを昇圧モジュールへ送る）")
-    logic = boost.LOGIC + istop
+    led = lambda r: (V5S[1] - VF[0] - 1.9) / (r * .95)                             # U14 の LED の最大。元の計算（2026-12-22_order/nch6300.py の logic）と同じ式
+    dled = led(val("R53")) - led(130)                                             # 元の計算は R53 = 130 Ω。値を替えた分を足す
+    logic = boost.LOGIC + istop + dled
     r = (val("R60", -1), val("R60", 1))
     watts = [m["mA"] / 1e3 * base.MIN12 for m in base.models()]
     st = [boost.steady(r[1], w) for w in watts]
-    short, edge = V12S[1] / r[0], V12S[0] / (2 * r[1])
-    print(f"  ふだん {[s['mA'] for s in st]} mA（15 kΩ / 22 kΩ、効率 75%）。効率が下がった限界で {edge*1e3:.0f} mA。モジュールの入力の短絡で {short*1e3:.0f} mA")
+    short, edge = V12S[1] / r[0], V12S[0] / (2 * r[1])                             # short は最大（R60 の下限・電源の上限）。抵抗と電源の負担を見るのに使う
+    weak = V12S[0] / r[1]                                                          # 短絡の電流の最小（R60 の上限・電源の下限、ヒューズ 0 Ω）。ヒューズが切れるかはこちらで見る
+    print(f"  ふだん {[s['mA'] for s in st]} mA（15 kΩ / 22 kΩ、効率 75%）。効率が下がった限界で {edge*1e3:.0f} mA。モジュールの入力の短絡で {weak*1e3:.0f}〜{short*1e3:.0f} mA（ヒューズ 0 Ω、R60 は冷えた値）")
     print(f"  R60 の損失 W: ふだん {[s['loss'] for s in st]}、限界 {edge*edge*r[1]:.2f}、短絡 {short*short*r[0]:.1f}（定格 7 W）")
     ok("モジュールが壊れても、D1 に渡る電力は 5 W に届かない", V12S[1] ** 2 / (4 * r[0]) <= 5, f"直列抵抗を通して渡せる上限 {V12S[1]**2/(4*r[0]):.2f} W")
     for f in (.125, .160):
-        print(f"  ヒューズ T{f*1e3:.0f} mA: ふだんは定格の {st[0]['mA']/f/10:.0f}%（元の下書きの目安は 75% 以下）、短絡は {short/f:.2f} 倍（2.1 倍以上なら 2 分以内に切れる）、限界は {edge/f:.2f} 倍")
+        print(f"  ヒューズ T{f*1e3:.0f} mA: ふだんは定格の {st[0]['mA']/f/10:.0f}%（元の下書きの目安は 75% 以下）、短絡は {weak/f:.2f}〜{short/f:.2f} 倍（{BLOW} 倍以上なら 2 分以内に切れる）、限界は {edge/f:.2f} 倍")
     if st[0]["mA"] / 1e3 > .125 * .75: print("  指摘: 元の下書きの T125 mA は、案 A ではふだんの電流が目安（75%）を超える。定格の見直しが要る")
-    ok("T160 mA なら、ふだんは 75% 以下で、短絡は 2.1 倍以上", st[0]["mA"] / 1e3 <= .160 * .75 and short >= 2.1 * .160)
+    ok(f"T160 mA なら、ふだんは 75% 以下で、短絡は最小でも {BLOW} 倍以上（ヒューズ 0 Ω、R60 は冷えた値）", st[0]["mA"] / 1e3 <= .160 * .75 and weak >= BLOW * .160, f"最小 {weak*1e3:.0f} mA ≥ {BLOW*160:.0f} mA。前の版は最大の {short*1e3:.0f} mA で判定していた")
+    rtot = V12S[0] / (BLOW * .160)                                                 # 短絡で定格の BLOW 倍を流せる直列の抵抗の合計の上限
+    room = (rtot - r[1], rtot - r[1] * (1 + R60_HOT) - HOLDER)
+    print(f"  短絡で T160 mA が切れる条件: 直列の抵抗の合計 ≤ {rtot:.3f} Ω（電源の下限 {V12S[0]:.3f} V ÷ {BLOW*160:.0f} mA）。R60 の上限 {r[1]:.1f} Ω を引くと、足せるのは {room[0]:.4f} Ω まで")
+    print(f"    R60 が熱くなる分 +{R60_HOT*100:.0f}%（{r[1]*R60_HOT:.2f} Ω）とホルダ・線 {HOLDER} Ω を引くと、ヒューズ自身（切れる直前の熱い状態）に残るのは {room[1]:.2f} Ω。どちらも置いた値で、R60 とホルダの型番を決めて資料で確かめる")
+    for x in (1., 2., room[1], room[0]):
+        i = V12S[0] / (r[1] * (1 + R60_HOT) + HOLDER + x)
+        print(f"    ヒューズが {x:.2f} Ω のとき: 短絡の最小 {i*1e3:.0f} mA = 定格の {i/.160:.2f} 倍、R60 の損失 {i*i*r[1]*(1+R60_HOT):.1f} W" + ("" if i >= BLOW * .160 else "  ← 切れるとは言えない（目安の 2.1 倍に届かない）"))
+    print(f"    PS1 は短絡の最大でも定格の内（下の検査）なので、出力は下限 {V12S[0]:.3f} V を保つと置いた。この下限に負荷・温度の分が入っているかは資料と未照合")
     floor = lambda rt: boost.EFF * watts[0] * 4 * rt / base.MIN12 ** 2      # 定電力の負荷に解が残る効率の下限（15 kΩ 案）。直列の抵抗に比例する
     print("  ヒューズ自身の抵抗（動作時）は R60 と直列に入る。足したときの効率の下限（15 kΩ 案）: " + "、".join(f"{x} Ω で {floor(r[1] + x):.2f}" for x in (0, 1, 2, 4, 6)) + f"（1 Ω につき {floor(1):.3f}）")
     print("  効率の下限を保てるヒューズの抵抗: " + "、".join(f"下限 {f:.2f} なら {f / floor(1) - r[1]:.1f} Ω まで" for f in (.65, .70, .75)) + "。ヒューズの型番と抵抗は未定で、上の「ふだん」「限界」は抵抗 0 Ω での値")
     ok("急な接続・短絡でも PS1 の定格の内", logic + short <= .5, f"二次側 5 V の分 {logic*1e3:.0f} mA ＋ {short*1e3:.0f} mA = {(logic+short)*1e3:.0f} mA ≤ 500 mA（R60 の下限 {r[0]:.1f} Ω、ヒューズの抵抗は 0 Ω と置いた）")
     load = logic + edge
-    ok("PS1（THM 6-1212、500 mA）の電流", load <= .5 * .8, f"二次側 5 V の分 {logic*1e3:.0f} mA（うち止める線の検出 {istop*1e3:.0f} mA）＋ 昇圧の限界 {edge*1e3:.0f} mA = {load*1e3:.0f} mA ≤ 定格の 80%")
+    ok("PS1（THM 6-1212、500 mA）の電流", load <= .5 * .8, f"二次側 5 V の分 {logic*1e3:.0f} mA（うち止める線の検出 {istop*1e3:.0f} mA、R53 を {val('R53'):.0f} Ω にした分 {dled*1e3:.1f} mA）＋ 昇圧の限界 {edge*1e3:.0f} mA = {load*1e3:.0f} mA ≤ 定格の 80%")
     print("  PS1 の入力側（V12C）: 入力の電力 = 二次側の電流 × 出力の上限 12.228 V ÷ 効率 0.89、電流 = 電力 ÷ V12C（ふだんと限界の二次側の電流は出力が下限 11.772 V のときの値で、掛ける電圧は上限。悪い側に寄せた組み合わせで、12 V で換算するより約 2% 大きい）")
     for name, i in (("ふだん", logic + st[0]["mA"] / 1e3), ("限界", load), ("短絡", logic + short), ("PS1 の制限", PS1_LIM * .5)):
         w = i * V12S[1] / PS1_EFF
