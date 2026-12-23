@@ -35,11 +35,11 @@ def parts():
         ic("U5", "74x153", "HCT 級", "キーの列の読取り", "GND S1 COL3 COL2 COL1 COL0 HIT_n GND NC GND GND GND GND S0 VCC VCC"),
         ic("U6", "74x174", "HCT 級", "押された位置と「1 個だけ」の記憶", "FCLR_n K0 S0 S1 K1 S2 K2 GND KCK K3 S3 K4 S4 SEEN_n ONE VCC"),
         ic("U7", "74x74", "HCT 級", "列の値の取込みと「押された」の記憶", "VCC HIT_n P2 VCC NC HQ GND SEEN_n NC VCC KCK VCC FCLR_n VCC"),
-        ic("U8", "74x175", "HCT 級", "前の周の記憶と、実行の許可", "POR_n IDLE NC SEEN_n A1_D NC A1 GND UPD GO NC GO_D GND NC NC VCC"),
+        ic("U8", "74x175", "HCT 級", "前の周の記憶と、実行の許可、周の終わりに取り込んだ RUN", "POR_n IDLE NC SEEN_n A1_D NC A1 GND UPD GO NC GO_D RUN NC RUNQ VCC"),
         ic("U9", "74x138", "HCT 級", "走査の終わりの 4 つの合図（P0 が H の間だけ。393 の順送りのひげを避ける）", "P0 S1 S2 P1 FZ_n IDX3 FCLR_n GND NC UPD NC PH3_n NC PH1_n NC VCC"),
         ic("U10", "74x138", "AHCT 級", "機能キーの振り分け", "K0 K1 K2 PH1_n ACC_n K4 NC GND NC NC NC RD_n RI_n WI_n AS_n VCC"),
         ic("U11", "74x11", "HCT 級", "AND", "HQ P1 ONE IDLE EN A1_D GND RDY SEEN_n RDM LOCK_n KCK P2 VCC"),
-        ic("U12", "74x27", "HCT 級", "NOR", "PH1_n ACC_n PH3_n LOCK RUN SHOW GND EN RUNREQ RUN LOCK LDCK K4 VCC"),
+        ic("U12", "74x27", "HCT 級", "NOR", "PH1_n ACC_n PH3_n LOCK RUNX SHOW GND EN RUNREQ RUN LOCK LDCK K4 VCC"),
         ic("U13", "74x00", "HCT 級", "NAND", "ONE A1 ACC_n RUNREQ RUN GN1 GND GN2 RUNREQ RDY2 GO_D GN1 GN2 VCC"),
         ic("U14", "74x08", "ACT 級（IOH −24 mA）", "RUN_SW の出力ほか", "GO RUNREQ RUN_SW RI_n DONE_n UP_n GND IDX3 P2 S0 FZ_n ROW6_n ROW7_n VCC"),
         ic("U15", "74x273", "SN74HCT273N", "入力語の下位", "POR_n LD0 K0 K1 LD1 LD2 K2 K3 LD3 GND LDCK LD4 LD0 LD1 LD5 LD6 LD2 LD3 LD7 VCC"),
@@ -58,7 +58,7 @@ def parts():
         ic("U27", "74x02", "HCT 級", C + "。NOR", "CMD LOE_n IDX3 CMDO P2 S0 GND GY1_n CMD ST P2 GND P2_n VCC"),
         u157("U28", "HCT 級", C + "。番地の下位の切替", "CMD", lc[:4], ["P2_n", "P2", "P2_n", "P2"], r("LA", 0), "ST"),
         u157("U29", "AHCT 級", C + "。番地の上位の切替", "CMD", lc[4:], ["P2_n", "P2", "P2_n", "P2"], r("LA", 4), "ST"),
-        ic("U30", "74x32", "HCT 級", C + "。印の間は入力語との比較を止める", "LBUF MARK WG GND GND NC GND NC GND GND NC GND GND VCC"),
+        ic("U30", "74x32", "HCT 級", C + "。印の間は入力語との比較を止める。止まった直後の表示の合図を止める", "LBUF MARK WG RUN RUNQ RUNX GND NC GND GND NC GND GND VCC"),
     ]
     pat = "P2 CMDO P2 CMDO P2 P2_n P2 P2_n"
     mark = [*lc, "G1", "GND", "GND", *["VCC"] * 5]
@@ -86,7 +86,7 @@ NETS = {
     "LOCK": "書込み中か異常で H", "LOCK_n": "LOCK の反転", "ERR": "読み返しが違った。やり直しまで保つ", "ERR_n": "ERR の反転", "BCLR_n": "書込み中の記憶を消す", "DONE_n": "3 回とも一致した。番地 +1",
     "G0": "書く語の番号 0", "G1": "書く語の番号 1", "W0": "書く、待つ、待つ、読み返す", "W1": "同上", "RCO": "最後の読み返しの周", "VZ_n": "読み返す区間。立上りで判定", "NE": "読み返しが、入力語とも印とも違えば H", "EQL_n": "下位が一致で L", "EQW_n": "入力語と一致で L（印の間は H）", "EQM_n": "印の間だけ、印と一致で L", "WG": "H で入力語との比較を止める",
     "GY1_n": "1 回目（00 番地）で L", "GY3_n": "3 回目（入力語）で L", "MARK": "1・2 回目（印を書く、確かめる）で H", "CMD": "解錠の 3 バイトの間 H", "CMDO": "解錠の型の奇数側", "IDX3": "4 バイト目", "P2_n": "P2 の反転", "ST": "00 番地を出す", "WOE_n": "入力語を PD へ出す", "MOE_n": "印を PD へ出す",
-    "LE1": "異常の LED", "LE2": "書込み中の LED", "LE3": "一致の LED", "SHOW": "表示基板へ。立上りで取り込む",
+    "LE1": "異常の LED", "LE2": "書込み中の LED", "LE3": "一致の LED", "SHOW": "表示基板へ。立上りで取り込む", "RUNQ": "周の終わり（UPD）に取り込んだ RUN", "RUNX": "実行中と、止まってから次の周の終わりまで H。SHOW を止める",
     "LA0..7": "J12。番地", "PD0..15": "J12。命令の語", "LOE_n": "J12。L でローダが PD を使う要求", "PWE_n": "J12。書込み", "RUN_SW": "J12。RUN の要求", "RUN": "J12。本体が実行中",
 }
 

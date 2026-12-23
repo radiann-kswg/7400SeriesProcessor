@@ -127,6 +127,7 @@ if __name__ == "__main__":
                 for b in bad: print("  ", b)
         else:
             nets = sorted({x for c in CARD["components"] if "part" in c for x in c["pins"].values()} - {"VCC", "GND", "NC", "XI", "XO"})
+            late = ["RUNQ", "RUNX"]; nets = [a for a in nets if a not in late] + late   # 後から足した線は末尾。前からある線の「途中から」の時刻を変えないため
             r = random.Random(1)
             for title, jobs in (("始めから固定", [(a, x, None) for a in nets for x in (0, 1)]), ("途中から固定", [(a, x, r.randint(1, 120) * 1_000_000) for a in nets for x in (0, 1)])):
                 tally = {}
