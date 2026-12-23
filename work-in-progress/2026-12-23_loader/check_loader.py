@@ -141,7 +141,7 @@ if __name__ == "__main__":
                         names = " ".join(f"{a}={x}" for a, x, *_ in sorted(v))
                         print(f"  {k}: {len(v)}" + ("" if marked else f" [{names}]"))
                         if not marked:
-                            for a, x, *_ in v: quiet.setdefault((title[:3], a, x), []).append(seed)
+                            for a, x, *_ in v: quiet.setdefault((title[:4], a, x), []).append(seed)
             if len(seeds) > 1:
                 print(f"印が出ないまま誤った固着（種 {seeds} のどれかで）: {len(quiet)} 通り")
                 for (t, a, x), ss in sorted(quiet.items()): print(f"  {t} {a}={x}: {len(ss)}/{len(seeds)}" + ("" if len(ss) == len(seeds) else f"（種 {sorted(ss)}）"))
