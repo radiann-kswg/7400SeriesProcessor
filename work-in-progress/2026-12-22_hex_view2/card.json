@@ -702,7 +702,7 @@
   {
    "ref": "RN1",
    "kind": "RN",
-   "value": "10k x4",
+   "value": "1.5k x4",
    "role": "消灯中の入力を決める",
    "pins": {
     "1": "VCC",
@@ -715,7 +715,7 @@
   {
    "ref": "RN2",
    "kind": "RN",
-   "value": "10k x7",
+   "value": "6.8k x7",
    "role": "点灯側へ引き上げる",
    "pins": {
     "1": "VCC",

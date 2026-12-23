@@ -28,6 +28,10 @@ def card():
     p["pins"].update({"5": "SHOW", "6": "SHOW_n", "9": "SHOW_n", "8": "SHOW_B"})
     for k in ("6", "8"): p["nc"].pop(k)
     parts["U8"]["pins"]["5"] = "BLANK"
+    # 引上げた線の立上りを、受ける IC（U4・U5）の入力の遷移時間の上限 500 ns に近づける。前の下書きは 10 kΩ。
+    # RN2 は、HX の線 1 本（最多 5 本のダイオード）の電流が U4 の試験の電流 4 mA に収まる最小の値。check_drive.py
+    for ref, v in (("RN1", "1.5k x4"), ("RN2", "6.8k x7")):
+        assert parts[ref]["value"].startswith("10k"); parts[ref]["value"] = v
     c["components"] += [
         ic("U10", "74x273", "HCT273（TTL 入力の CMOS）", "番地の保持",
            "INIT_n HA0 LA0 LA1 HA1 HA2 LA2 LA3 HA3 GND SHOW_B HA4 LA4 LA5 HA5 HA6 LA6 LA7 HA7 VCC"),
