@@ -1,7 +1,43 @@
 {
-  "version": "0.4-draft",
-  "note": "74 シリーズ以外の部品の一覧（D8: プログラム記憶・発振子・電源・高圧に限る）。載せるのは設計上の要件と候補の実型番まで。購入先・価格・購入予定は載せない（AGENTS.md の公開範囲）。status は candidate（候補。一次資料は未照合）→ verified（データシート照合済み。照合した値は Verified に書く）→ adopted（採用）。 キーの書き方は Collection の台帳（PartNumber など）に合わせている。 SRAM の Processor は使用する機種を示す。Quantity は機種ごとに数え、合算しない。",
+  "version": "0.5-draft",
+  "note": "74 シリーズ以外の部品の一覧（D8: プログラム記憶・発振子・電源・高圧に限る）。載せるのは設計上の要件と候補の実型番まで。型番未定は PartNumber を null、Candidates を空配列として Block で区別する。購入先・価格・購入予定は載せない（AGENTS.md の公開範囲）。status は candidate（候補。一次資料は未照合）→ verified（データシート照合済み。照合した値は Verified に書く）→ adopted（採用）。 キーの書き方は Collection の台帳（PartNumber など）に合わせている。 SRAM の Processor は使用する機種を示す。Quantity は機種ごとに数え、合算しない。",
   "parts": [
+    {
+      "PartNumber": "NCH6300HV",
+      "Processor": "7400sCCP8",
+      "Category": "high_voltage",
+      "Block": "ニキシー表示の昇圧",
+      "Quantity": 1,
+      "Role": "D125・D131 の比較候補。8 桁で共用する",
+      "Requirements": ["PS1 の二次側に限定する", "D124 の高圧通電保留を維持する"],
+      "Candidates": ["NCH6300HV"],
+      "Status": "candidate",
+      "Notes": "work-in-progress/2026-12-22_order/nch6300.md。無負荷上限、停止と実装は未確認。"
+    },
+    {
+      "PartNumber": null,
+      "Processor": "7400sCCP8",
+      "Category": "power",
+      "Block": "ニキシー表示 PS1",
+      "Quantity": 1,
+      "Role": "D123 の絶縁電源候補。低圧側から表示側へ給電する",
+      "Requirements": ["二次側の帰路を CPU と分離する", "昇圧器と U16 の合計負荷、始動と絶縁を確認する"],
+      "Candidates": [],
+      "Status": "candidate",
+      "Notes": "PS1 は参照番号。型番未定。work-in-progress/2026-12-22_order/secondary_5v.md"
+    },
+    {
+      "PartNumber": null,
+      "Processor": "7400sCCP8",
+      "Category": "power",
+      "Block": "保持電源の外付け電池",
+      "Quantity": 3,
+      "Role": "D100・D110 のニッケル水素電池 3 本直列案。プログラムと記録を保持する",
+      "Requirements": ["少なくとも 3 か月保持する", "外して外部で充電する。基板上で充電しない"],
+      "Candidates": [],
+      "Status": "candidate",
+      "Notes": "型番、容量と電圧範囲は未定。交換中の保持は不要。"
+    },
     {
       "PartNumber": "PTN78020WAH",
       "Processor": "7400sCCP8",
