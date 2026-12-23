@@ -890,7 +890,7 @@
     {
       "id": "LBUF",
       "refs": "LBUF-L / LBUF-H",
-      "part": "74x245",
+      "part": "74x541",
       "count": 2,
       "role": "LBUF_n=L のときに入力レジスタを PD へ出す",
       "card": "loader",

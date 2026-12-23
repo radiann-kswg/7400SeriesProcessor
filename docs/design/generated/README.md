@@ -20,7 +20,7 @@ flowchart LR
   PMA["PM-A<br/>74x157 x2<br/>(pmem)"]
   PMM["PM-M<br/>6264 x2<br/>(pmem)"]
   PMB["PM-B<br/>74x244 x2<br/>(pmem)"]
-  LBUF["LBUF-L / LBUF-H<br/>74x245 x2<br/>(loader)"]
+  LBUF["LBUF-L / LBUF-H<br/>74x541 x2<br/>(loader)"]
   BSEL["BSEL-L / BSEL-H<br/>74x157 x2<br/>(bsel)"]
   RAM["RAM-L / RAM-H<br/>74x89/189 x2<br/>(ram)"]
   ACC["ACC<br/>74x374<br/>(acc)"]
@@ -181,7 +181,7 @@ SVG: [`fig_loader.svg`](fig_loader.svg)
 
 ```mermaid
 flowchart LR
-  LBUF["LBUF-L / LBUF-H<br/>74x245 x2<br/>(loader)"]
+  LBUF["LBUF-L / LBUF-H<br/>74x541 x2<br/>(loader)"]
   PMM["PM-M<br/>6264 x2<br/>(pmem)"]
   KSROW["KS-ROW<br/>74x156<br/>(loader)"]
   KEYPAD["16 進キー（4 × 4 行列）<br/>(ローダ基板)"]
@@ -300,14 +300,14 @@ flowchart LR
 | KS-COL | 74x153 | 1 |  | 走査中の列を読み、押されているかを返す | `loader` | ローダ基板 | キー入力 | 有 |
 | KS-DEB | 74x221 | 1 |  | キーが押され続けたことを確かめてから 1 回だけ取り込みパルスを出す | `loader` | ローダ基板 | キーの確実な 1 回入力 | 無 |
 | LDATA-L / LDATA-H | 74x273 | 2 |  | キーを押すたびに 4bit ずつ桁送りする 16bit の入力レジスタ。LED も直接点ける | `loader` | ローダ基板 | 書き込むデータと番地の入力 | 有 |
-| LBUF-L / LBUF-H | 74x245 | 2 |  | LBUF_n=L のときに入力レジスタを PD へ出す | `loader` | ローダ基板 | プログラムの書き込み | 無 |
+| LBUF-L / LBUF-H | 74x541 | 2 |  | LBUF_n=L のときに入力レジスタを PD へ出す | `loader` | ローダ基板 | プログラムの書き込み | 有 |
 | LADDR-L / LADDR-H | 74x193 | 2 |  | ローダの番地カウンタ（設定・加算・減算） | `loader` | ローダ基板 | 書き込み・読み出し番地の指定 | 有 |
 | LGLUE | 74x00 / 74x10 | 2 |  | ローダの許可条件（停止中かつ書き込みモード）の合成。LOE_nとPWE_nの生成に反転2つ＋NAND 2種が要る（2026-12-17承認） | `loader` | ローダ基板 | 実行中の誤書き込み防止 | 有 |
 | PSEL-O / PSEL-I | 74x138 | 2 | SN74ALS138AN / SN74F138N | ポート番号（IR8..11）とストローブから、ポート 8 の書き込み・読み出し信号を作る（IR11 = H、IR8..10 = 0。D48）（入力は F、出力は ALS（D36）） | `io` | io 基板 | ポートの選択 | 有 |
 | OUTPORT | 74x574 | 1 | SN74ABT574AN | 出力ポート 8。OUT 命令の A を保持し、LED を直接点ける（io 基板の出力ポートの位置。実装は hw/cards/reg8_574（D30）） | `io` | io 基板 | OUT 命令 | 有 |
 | INPORT | 74x244 | 1 | SN74ALS244CN | 入力ポート 8。スイッチ 8 個の状態を IN 命令のとき R バスへ出す（D31） | `io` | io 基板 | IN 命令 | 有 |
 
-74 シリーズは 69 個（本体 52 個、ローダ基板 13 個、io 基板 4 個）、汎用型番で 41 種。pinspec の無い型番: 74x221、74x245。
+74 シリーズは 69 個（本体 52 個、ローダ基板 13 個、io 基板 4 個）、汎用型番で 40 種。pinspec の無い型番: 74x221。
 
 ## 基板とカード
 
@@ -329,7 +329,7 @@ flowchart LR
 | 本体 | `pc` プログラムカウンタ | core | PC-L / PC-H（74x161 ×2）、PC-B（74x573） | 0 |
 | 本体 | `clk` クロックと位相 | core | OSC（74x124）、DIV（74x393）、DEB（74x132）、RUNSYNC（74x109）、PHASE（74x74）、PH-HOLD（74x157）、PHDEC（74x139）、LED-PH（74x05） | 1 |
 | 本体 | `pmem` プログラムメモリ | core | PM-A（74x157 ×2）、PM-M（6264 ×2）、PM-B（74x244 ×2）、PM-PWR（MAX691A）、PM-GUARD（74x132/74x32/74x74/74x11 ×4）、LED-PA（74x541）、LED-IR（74x240 ×2） | 24 |
-| ローダ基板 | `loader` ローダ | panel | KS-OSC（74x14）、KS-CNT（74x93）、KS-ROW（74x156）、KS-COL（74x153）、KS-DEB（74x221）、LDATA-L / LDATA-H（74x273 ×2）、LBUF-L / LBUF-H（74x245 ×2）、LADDR-L / LADDR-H（74x193 ×2）、LGLUE（74x00/74x10 ×2） | 16 |
+| ローダ基板 | `loader` ローダ | panel | KS-OSC（74x14）、KS-CNT（74x93）、KS-ROW（74x156）、KS-COL（74x153）、KS-DEB（74x221）、LDATA-L / LDATA-H（74x273 ×2）、LBUF-L / LBUF-H（74x541 ×2）、LADDR-L / LADDR-H（74x193 ×2）、LGLUE（74x00/74x10 ×2） | 16 |
 | io 基板 | `io` 入出力 | peripheral | PSEL-O / PSEL-I（74x138 ×2）、OUTPORT（74x574）、INPORT（74x244） | 8 |
 
 ## LED 一覧
