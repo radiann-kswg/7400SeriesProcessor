@@ -1,4 +1,4 @@
-"""ローダの配線（card.json）を動かして、キー操作から記憶の中身までを確かめる。引数: 種の数（省くと 12）、fault を付けると故障の試験だけ。"""
+"""ローダの配線（card.json）を動かして、キー操作から記憶の中身までを確かめる。引数: 種の数（省くと 12）、fault を付けると故障の試験だけ（後ろに数字を並べると、その種の遅れで 1 回ずつ。省くと種 7）。"""
 import random, sys
 from collections import Counter
 from multiprocessing import Pool
@@ -91,9 +91,9 @@ def race(seed):
 
 
 def stuck(job):
-    """1 本を固定して 1 語を書く。表示されている番地と入力語が正。"""
-    net, x, at = job
-    s = Sim(7, lambda a: OLD); s.load(0x35, 0xA55A); s.switch(write=True)
+    """1 本を固定して 1 語を書く。表示されている番地と入力語が正。job の 4 つめは遅れの乱数の種（省くと 7）。"""
+    net, x, at, *seed = job
+    s = Sim(seed[0] if seed else 7, lambda a: OLD); s.load(0x35, 0xA55A); s.switch(write=True)
     if at is None: s.fault(net, x); s.go(20_000_000)
     la, ld = s.num("LA", 8), s.num("LD", 16)
     s.set_keys({WI}); s.go(25_000_000 if at is None else at)
@@ -128,12 +128,21 @@ if __name__ == "__main__":
         else:
             nets = sorted({x for c in CARD["components"] if "part" in c for x in c["pins"].values()} - {"VCC", "GND", "NC", "XI", "XO"})
             late = ["RUNQ", "RUNX"]; nets = [a for a in nets if a not in late] + late   # 後から足した線は末尾。前からある線の「途中から」の時刻を変えないため
-            r = random.Random(1)
-            for title, jobs in (("始めから固定", [(a, x, None) for a in nets for x in (0, 1)]), ("途中から固定", [(a, x, r.randint(1, 120) * 1_000_000) for a in nets for x in (0, 1)])):
-                tally = {}
-                for k, j in pool.imap_unordered(stuck, jobs, chunksize=4): tally.setdefault(k, []).append(j)
-                print(f"{title}: {len(jobs)} 通り")
-                for k, v in sorted(tally.items()):
-                    names = " ".join(f"{a}={x}" for a, x, _ in sorted(v))
-                    print(f"  {k}: {len(v)}" + ("" if any(w in k for w in ("異常の印", "書込み中", "正しく", "何も書かない")) else f" [{names}]"))
+            seeds = [int(a) for a in sys.argv[1:] if a.isdigit()] or [7]     # fault の後ろに種を並べると、その数だけ回す（1 つ約 7 分）
+            r = random.Random(1); mid = [r.randint(1, 120) * 1_000_000 for _ in range(2 * len(nets))]
+            quiet = {}                                                    # 印が出ないまま誤った固着 → その種
+            for seed in seeds:
+                for title, jobs in (("始めから固定", [(a, x, None, seed) for a in nets for x in (0, 1)]), ("途中から固定", [(a, x, mid[2 * i + x], seed) for i, a in enumerate(nets) for x in (0, 1)])):
+                    tally = {}
+                    for k, j in pool.imap_unordered(stuck, jobs, chunksize=4): tally.setdefault(k, []).append(j)
+                    print(f"{title}: {len(jobs)} 通り" + (f"（種 {seed}）" if seeds != [7] else ""))
+                    for k, v in sorted(tally.items()):
+                        marked = any(w in k for w in ("異常の印", "書込み中", "正しく", "何も書かない"))
+                        names = " ".join(f"{a}={x}" for a, x, *_ in sorted(v))
+                        print(f"  {k}: {len(v)}" + ("" if marked else f" [{names}]"))
+                        if not marked:
+                            for a, x, *_ in v: quiet.setdefault((title[:3], a, x), []).append(seed)
+            if len(seeds) > 1:
+                print(f"印が出ないまま誤った固着（種 {seeds} のどれかで）: {len(quiet)} 通り")
+                for (t, a, x), ss in sorted(quiet.items()): print(f"  {t} {a}={x}: {len(ss)}/{len(seeds)}" + ("" if len(ss) == len(seeds) else f"（種 {sorted(ss)}）"))
     raise SystemExit(bool(fail))

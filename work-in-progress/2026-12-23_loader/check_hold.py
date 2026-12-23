@@ -9,7 +9,7 @@ import random, sys
 from multiprocessing import Pool
 
 import check_loader
-from sim_loader import CARD, FF, Sim, logic
+from sim_loader import CARD, CLOCKS, FF, Sim, logic
 
 W = 2000                # この幅 [ns] の中の前後を「競う」とみなす（OSC の 1 周期は 30,518 ns）
 T0 = 4_000_000          # 投入時の初期化が済むまでは数えない（模型と同じ）
@@ -159,13 +159,13 @@ def job(a):
 
 
 class Slip(Sim):
-    """保持時間が外れたとき。U6.14・U8.5 が、時計の縁で「同じ縁のあとの値」を取り込む（確率 rate）。"""
+    """保持時間が外れたとき。U6.14・U8.4 が、時計の縁で「同じ縁のあとの値」を取り込む（確率 rate）。"""
     who, rate, dice = (), 1.0, random.Random(0)
 
     def eval(s, r, ks):
         swap = {}
-        if 9 in ks and r in s.who and s.dice.random() < s.rate:
-            # U7 の 2 個目は D が VCC なので、KCK のあとの SEEN_n は必ず L。IDLE の次の値は SEEN_n（U8.4）
+        if r in s.who and CLOCKS[s.ics[r][0]][0] in ks and s.dice.random() < s.rate:
+            # U7 の 2 個目は D が VCC なので、KCK のあとの SEEN_n は必ず L。IDLE の次の値は SEEN_n（U8.3）
             swap = {"SEEN_n": 0} if r == "U6" else {"A1_D": s.v["ONE"] & s.v["SEEN_n"] & s.v["EN"]}
         old = {n: s.v[n] for n in swap}; s.v.update(swap)
         super().eval(r, ks)
@@ -208,12 +208,12 @@ def cone(net, seen):
 
 
 # ---- 資料の値 [ns]。th は保持時間、lo・typ は時計から出力（U11 は入力から出力）の最小・代表。lo の None は資料に値が無い。
-# 型番の決まっていない所（card.json の「HCT 級」。U6・U7・U8・U11）は、TI の DIP の型で読んだ。代表値の条件は型ごとに違う（CD は 5 V・15 pF、SN は 4.5 V・50 pF）。
+# 型番の決まっていない所（card.json の「HCT 級」。U7・U11）は、TI の DIP の型で読んだ。代表値の条件は型ごとに違う（CD は 5 V・15 pF、SN は 4.5 V・50 pF）。
 # SN74HCT273 のこの版の表は 2 行とも入力の欄が CLR で、CLK → Q の行を選べない。2 行の代表 15・17 ns の小さい方を置いた（判定には使わない）。
 DS = {
-    "U6": ("CD74HCT174E", dict(th=5), "SCHS159C p.5"),
+    "U6": ("SN74HCT273N", dict(th=0, lo=None, typ=15), "SCLS068H p.5・p.6"),
     "U7": ("SN74HCT74N", dict(th=0, lo=None, typ=20), "SCLS169G p.5・p.6"),
-    "U8": ("CD74HCT175E", dict(th=5, lo=None, typ=13), "SCHS160C p.5・p.6"),
+    "U8": ("SN74HCT273N", dict(th=0, lo=None, typ=15), "SCLS068H p.5・p.6"),
     "U11": ("CD74HCT11E", dict(lo=None, typ=11), "SCHS405 p.5"),
     "U15": ("SN74HCT273N", dict(th=0, lo=None, typ=15), "SCLS068H p.5・p.6"),
     "U16": ("SN74AHCT273N", dict(th=0, lo=1, typ=6.5), "SCLS375G p.5・p.6"),
@@ -261,14 +261,15 @@ if __name__ == "__main__":
     print(f"種 {n}（1 個ずつ・同時押し・RUN と WI の競合）。操作の外れ {len(bad)}、元をたどれなかった変化 {lost}、元の縁を 1 つに絞れなかった変化 {vague}")
 
     print("\n== 1. 同じ元の縁から出て、時計の縁の前後 2 µs に入るデータの変化")
-    undecided = unknown = 0
+    undecided = unknown = cross = 0
     for (r, d, c, side, hd, hc), (a, z, cnt) in sorted(pairs.items(), key=lambda x: (int(x[0][0][1:]), x[0][1])):
         line = f"{r}.{d}（時計 {c} 番 {ICS[r][1][c]}）{side} {a}〜{z} ns ×{cnt}: データ {hops(hd)} ／ 時計 {hops(hc)}"
         if side != "後" or hc or r not in DS or any(x not in DS for x, _ in hd):
             unknown += 1; print(line, "→ 資料の表に無い組。手で見る"); continue
         th = DS[r][1]["th"]
         lo = [DS[x][1]["lo"] for x, _ in hd]; typ = sum(DS[x][1]["typ"] for x, _ in hd)
-        if th == 0: verdict = "資料で成り立つ（受ける側の保持時間が 0 ns）"
+        if th == 0 and hd[0][0] == r: verdict = "資料で成り立つ（送る FF と受ける FF が同じ IC。保持時間 0 ns）"
+        elif th == 0: cross += 1; verdict = f"時計の線を {r} へ先に（か同時に）届ける配線が条件（送る FF は別の IC の {hd[0][0]}。保持時間 0 ns、前段の最小の遅れは資料に無く、代表 {typ} ns）"
         elif None not in lo and sum(lo) >= th: verdict = "資料で成り立つ"
         else: undecided += 1; verdict = f"資料では決まらない（前段の最小の遅れが載っていない）。代表値では {typ} − {th} = +{typ - th} ns"
         print(line, "→", verdict)
@@ -302,5 +303,5 @@ if __name__ == "__main__":
     for r, (part, pin) in sorted(ICS.items(), key=lambda x: int(x[0][1:])):
         row = [f"{p} 番 {pin[p]} {pw.get((r, p, 1), '—')}・{pw.get((r, p, 0), '—')}" for p in PULSE.get(part, ()) if pin[p] not in ("VCC", "GND")]
         if row: print(f"{r}: " + "、".join(row))
-    print(f"\n資料で決まらない経路 {undecided} 件、表に無い組 {unknown} 件、同じ周の同じ位置で動いたのに 1 の表に無い組 {odd} 件")
+    print(f"\n資料で決まらない経路 {undecided} 件、時計の届く順が条件の経路 {cross} 件、表に無い組 {unknown} 件、同じ周の同じ位置で動いたのに 1 の表に無い組 {odd} 件")
     raise SystemExit(bool(bad or lost or unknown or odd))

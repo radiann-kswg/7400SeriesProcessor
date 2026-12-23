@@ -33,9 +33,10 @@ def parts():
         ic("U3", "74x14", "HC14", "投入時の初期化、スイッチの整形、LBUF_n の反転", "POR_RC POR POR POR_n RUN_K RUNREQ GND RDM RD_K WRM WR_K LBUF LBUF_n VCC"),
         ic("U4", "74x156", "SN74LS156N", "キーの行の選択", "S4 GND S3 ROW7_n ROW6_n NC ROW4_n GND ROW0_n ROW1_n ROW2_n ROW3_n S2 GND S4 VCC"),
         ic("U5", "74x153", "HCT 級", "キーの列の読取り", "GND S1 COL3 COL2 COL1 COL0 HIT_n GND NC GND GND GND GND S0 VCC VCC"),
-        ic("U6", "74x174", "HCT 級", "押された位置と「1 個だけ」の記憶", "FCLR_n K0 S0 S1 K1 S2 K2 GND KCK K3 S3 K4 S4 SEEN_n ONE VCC"),
+        # U6・U8 は保持時間 0 ns の 273（Codex の代案、2026-12-23）。使わない D は GND
+        ic("U6", "74x273", "SN74HCT273N", "押された位置と「1 個だけ」の記憶", "FCLR_n K0 S0 S1 K1 K2 S2 S3 K3 GND KCK K4 S4 SEEN_n ONE NC GND GND NC VCC"),
         ic("U7", "74x74", "HCT 級", "列の値の取込みと「押された」の記憶", "VCC HIT_n P2 VCC NC HQ GND SEEN_n NC VCC KCK VCC FCLR_n VCC"),
-        ic("U8", "74x175", "HCT 級", "前の周の記憶と、実行の許可、周の終わりに取り込んだ RUN", "POR_n IDLE NC SEEN_n A1_D NC A1 GND UPD GO NC GO_D RUN NC RUNQ VCC"),
+        ic("U8", "74x273", "SN74HCT273N", "前の周の記憶と、実行の許可、周の終わりに取り込んだ RUN", "POR_n IDLE SEEN_n A1_D A1 GO GO_D RUN RUNQ GND UPD NC GND GND NC NC GND GND NC VCC"),
         ic("U9", "74x138", "HCT 級", "走査の終わりの 4 つの合図（P0 が H の間だけ。393 の順送りのひげを避ける）", "P0 S1 S2 P1 FZ_n IDX3 FCLR_n GND NC UPD NC PH3_n NC PH1_n NC VCC"),
         ic("U10", "74x138", "AHCT 級", "機能キーの振り分け", "K0 K1 K2 PH1_n ACC_n K4 NC GND NC NC NC RD_n RI_n WI_n AS_n VCC"),
         ic("U11", "74x11", "HCT 級", "AND", "HQ P1 ONE IDLE EN A1_D GND RDY SEEN_n RDM LOCK_n KCK P2 VCC"),
