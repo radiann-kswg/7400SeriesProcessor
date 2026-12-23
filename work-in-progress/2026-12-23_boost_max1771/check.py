@@ -23,10 +23,11 @@ def source(vin, vcs=.100, l=L, hv=HV, eff=EFF):
     return dict(ip=ip, ton=ton * 1e6, mJ=energy * 1e3, mA=1e3 * eff * energy / (ton + max(TOFF, fall)) / hv)
 
 
-def start(r, vin=base.MIN12, goal=HV, gate=0., lim=PS1_LIMIT, eff=EFF, dt=2e-6, end=2.):
+def start(r, vin=base.MIN12, goal=HV, gate=0., lim=PS1_LIMIT, eff=EFF, load=0., dt=2e-6, end=2.):
     """入力の直列抵抗 r を通した起動。PS1 は電流制限で電圧が下がる電源、昇圧は V × 係数の電流を吸うと置く。
-    gate は、入力電圧がこれより低いとスイッチが働かないと置く値。"""
-    v12, vi, vo, t, low = 0., 0., 0., 0., 99.
+    gate は、入力電圧がこれより低いとスイッチが働かないと置く値。load は 178 V での出力電流（抵抗とみなす）。
+    sag は立上りの途中も含めた PS1 の電圧の不足、peak は PS1 に求める電流（制限で切る前、小さな容量の分は除く）の最大。"""
+    v12, vi, vo, t, sag, peak = 0., 0., 0., 0., 0., 0.
     c12 = 10.33e-6
     k = TON / (2 * L) * TON / (TON + TOFF)
     while t < end:
@@ -38,13 +39,12 @@ def start(r, vin=base.MIN12, goal=HV, gate=0., lim=PS1_LIMIT, eff=EFF, dt=2e-6, 
         vi += dt / CIN * (i - draw)
         if vo < v12:
             vo = v12
-        vo += dt * (eff * vi * draw / max(vo, 5) - vo / 446500) / COUT
+        vo += dt * (eff * vi * draw / max(vo, 5) - vo / 446500 - load * vo / HV) / COUT
         t += dt
-        if t > .06:
-            low = min(low, v12)
+        sag, peak = max(sag, cap - v12), max(peak, i + LOGIC * (v12 > 7))
         if vo >= goal:
-            return dict(ms=round(t * 1e3), v12_min=round(low, 2), vi=round(vi, 2))
-    return dict(ms=None, v12=round(v12, 2), vi=round(vi, 2), vo=round(vo, 1))
+            return dict(ms=round(t * 1e3), sag=round(sag, 2), mA=round(1e3 * peak), vi=round(vi, 2))
+    return dict(ms=None, sag=round(sag, 2), mA=round(1e3 * peak), vi=round(vi, 2), vo=round(vo, 1))
 
 
 def steady(r, w, v=base.MIN12):
@@ -52,6 +52,12 @@ def steady(r, w, v=base.MIN12):
     d = v * v - 4 * r * w
     vi = (v + d ** .5) / 2 if d >= 0 else None
     return None if vi is None else dict(vi=round(vi, 2), mA=round(1e3 * w / vi, 1), loss=round((w / vi) ** 2 * r, 2))
+
+
+def window(rated, w, tol=.05):
+    """直列抵抗だけで守れる範囲。下は未充電の枝が急につながっても定格を超えない値、上は定電力の負荷に解がある値。"""
+    lo, hi = base.MAX12 / (rated - LOGIC), base.MIN12 ** 2 / (4 * w)
+    return dict(low=round(lo, 2), high=round(hi, 2), nominal=(round(lo / (1 - tol), 1), round(hi / (1 + tol), 1)), ok=lo / (1 - tol) <= hi / (1 + tol))
 
 
 if __name__ == "__main__":
@@ -75,3 +81,16 @@ if __name__ == "__main__":
           "容量だけの波打ち V", round(e * EFF / COUT / HV, 2))
     for r in (.5, 10, 22, 33):
         print("起動", r, "Ω", start(r), "スイッチが 5 V から", start(r, gate=5))
+    print("--- 直列抵抗だけで守れるか（反例: 電源が立ったあとに未充電の枝がつながる）")
+    print("22 Ω のとき mA", round(1e3 * (base.MAX12 / 22 + LOGIC)))
+    watts = [m["mA"] / 1e3 * base.MIN12 for m in base.models()]
+    for name, rated in (("THM 3-1212", .25), ("THM 6-1212", .5)):
+        print(name, [window(rated, w) for w in watts])
+    print("窓が開く最小の定格 mA（抵抗 ±5%）", [round(1e3 * (LOGIC + base.MAX12 * 1.05 / .95 * 4 * w / base.MIN12 ** 2)) for w in watts])
+    lo, hi = 33 * .95, 33 * 1.05
+    print("33 Ω ±5%: 急な接続 mA", round(1e3 * (base.MAX12 / lo + LOGIC)), "定常", [steady(hi, w) for w in watts],
+          "負荷側の短絡で抵抗の損失 W", round(base.MAX12 ** 2 / lo, 1))
+    for m, name in zip(base.models(), ("15 kΩ", "22 kΩ")):
+        out = (m["mA"] / 1e3 * base.MIN12) * EFF / HV - HV / 446500 / HV
+        for l in (0., out):
+            print(name, "33 Ω +5% の起動、負荷 mA", round(1e3 * l, 2), start(hi, lim=.75, load=l), start(hi, lim=.75, load=l, gate=5))
