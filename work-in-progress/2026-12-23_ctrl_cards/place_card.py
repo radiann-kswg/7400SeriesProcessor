@@ -16,7 +16,7 @@ import build_board as bb
 import silk_text
 
 MM, ORG = pcbnew.FromMM, bb.ORG
-HOLE, J1_DRILL, J1_LAND = 3.4, 1.30, 1.80   # 審査待ちの案（order_check/README）。採らなければここを戻して置き直す
+HOLE, J1_DRILL, J1_LAND = 3.4, 1.30, 1.80   # 条件つきで採用（2026-12-23、order_check/README「採用の条件の照合」）。変わったらここを直して置き直す
 MARGIN, LANE, REF = 2.6, 3.2, 1.5           # 左右の余白、IC の下の型番の帯、小物の上の部品番号の帯
 GAP, GAP_SMALL = 0.8, 1.0                   # 隣との最小のすき間（外形の線どうし）
 NEAR = {"CX1": 8, "CX2": 8, "TURN_RC": 8, "FREQ": 4, "RANGE": 4, "~bulk": 15,   # 短くしたい信号の重み
