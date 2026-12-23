@@ -83,9 +83,10 @@ def power_area():
             if 'part' in p: c8[p['part'][3:]] += 1
     print('  番号ごとの個数（共用 / INHERIT16）: ' + '、'.join(f'{k} {v}/{n.get(k,0)}' for k, v in sorted(c8.items(), key=lambda x: int(x[0]))))
     assert len(n) == 45 and sum(n.values()) == 80, (len(n), sum(n.values()))
+    return per, half + area['mul'], half + area['ram'], sum(ctl.values()), b5, a4      # mul16.py が読む
 
-# 命令ごとの位相数。mul のほかは isa16.py の命令表の案と同じ（isa16.py が照合する）。mul は中を設計していないので仮定
-COST = dict(alu=4, ld=4, st=7, br=4, mul=100)
+# 命令ごとの位相数。isa16.py の命令表の案（MUL は 16-A33）と同じで、isa16.py が照合する
+COST = dict(alu=4, ld=4, st=7, br=4, mul=69)
 class Tally:
     def __init__(s): s.n = Counter()
     def __call__(s, **k): s.n.update(k)
