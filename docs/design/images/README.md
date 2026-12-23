@@ -15,6 +15,7 @@
 | `main_split.png` | 比較中の案。左右 2 枚の母板のカード配置と外形、60 極のブリッジ基板、案内棒に通して水平に降ろす手順 | `docs/REQUIREMENTS.md` の D87・D88・D91〜D93、`hw/cards/main/DESIGN.md` |
 | `main_key.png` | 採用前の案。違うカード・逆向き・列ずれを、ピンが届く前に止める囲い（母板の輪とカードの筒）の平面、降ろす途中の断面、11 種類の突起の位置 | `docs/REQUIREMENTS.md` の D88・D102・D112 |
 | `main_stand.png` | 仮の配置案。幅 600 × 奥行 450 mm に、母板 2 枚・ローダ・操作部・保護基板・表示を並べた形とケーブルの長さ | `docs/REQUIREMENTS.md` の D96・D98・D101・D103 |
+| `slot_frame.png` | 一部採用（電源電流は未確定）。母板がスロットごとに持つ枠。遅れ（今 660.2 ns、枠 3,800 ns、使える時間 5,000 ns）、信号の電流（駆動する側の保証・入力の枠の合計・今の値）、大きさと電源電流、カードを替えるときの決まり | `work-in-progress/2026-12-22_slot_budget/README.md` 3〜6 章・8 章、`slot_budget.py` |
 | `arch_leds.png` | LED 表示の一覧 | `SYSTEM.md` 7.3 節、D39 |
 | `arch_nixie.png` | ニキシー表示の概念図（表示バッファ・走査・陰極ドライバ・陽極の切り替え・高圧部） | `docs/ARCHITECTURE.md` 5 章、D17〜D19・D26・D35・D113・D114・D117 |
 | `arch_loader.png` | ローダ基板の中の流れ（キー走査・入力レジスタ・番地カウンタ・書き込みの許可と、本体の PM-M・PM-A・RUNSYNC・PH-HOLD） | `hw/system.json` のローダ基板の信号、`SYSTEM.md` のキーの行列走査、D40 |
@@ -153,3 +154,5 @@
 - 基板の見た目への変換は、7400SeriesCollection の `scripts/pcb_style.py`（`collection/scripts/pcb_style.py`）と同じ対応表で行った。キャンバスのアートボードも同じ見た目にしてある。
 
 `manual_parts.png`・`manual_step.png`・`manual_word.png`・`manual_loop.png` は 2026-12-22 に、操作マニュアル（`docs/handouts/7400sCCP8_manual/`、基準 `e1aa1a0`）のために描いた。プログラムの値は `sim/asm.py`・`sim/run.py`、STEP の順は `sim/clock.py` で確かめた。準備の合図（READY・INIT ERR）と再試行は本体、照合のキーはローダに置く（D75・D78・D79・D105）。解除の場所と細かな並びは決まっていない。`manual_parts.png` は同日にこの区別を入れて描き直した（版 1797898272-32d0）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「操作マニュアル」に ManualParts・ManualStep・ManualWord・ManualLoop を置いた（版 1797896073-be01）。
+
+`slot_frame.png` は 2026-12-23 に、スロットの枠の案（`work-in-progress/2026-12-22_slot_budget/README.md`、枠の数字は `235f8eb` の版、電源電流の数え直しは `f9ff9d6`・`a1487f4`）から描いた。札は「一部採用　電源電流は未確定」。遅れ・信号の電流・大きさの枠は所有者が採用し（2026-12-23）、設計側の要件 D156・D157 に記入済みだが、main の要件へは取り込み前。Muse の審査と三者の新しい独立審査は済んでいない。今の値は各カードの設計資料の表の値と見積もりで、実測ではない。換装のしやすさは見込みで、型番の採用ではない。電源電流の枠が決まったら、3 の表と赤い点線の箱を直す。キャンバス「7400sCCP8 アーキテクチャ図」の頁「全体像とデータ・制御の流れ」に SlotFrame を置いた。
