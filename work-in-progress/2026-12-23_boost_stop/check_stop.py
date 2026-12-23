@@ -1,5 +1,5 @@
 """昇圧を止める回路の下書き（build_stop.py → card.json）の机上計算。高圧の通電・製造は保留。
-型番未定の部品（NPN・PNP・P チャネル・1N4148・電解コンデンサ）の値は仮定で、資料の頁と照合していない。合格は「この仮定のもとで計算が合う」の意味。"""
+型番未定の部品（NPN・PNP・P チャネル・1N4148・電解コンデンサ）の値は仮定。NPN・PNP は候補の型番の資料の値を目安に置き（下の「仮定」）、ほかは資料の頁と照合していない。合格は「この仮定のもとで計算が合う」の意味。"""
 import json, sys
 from math import exp, log
 from pathlib import Path
@@ -31,8 +31,12 @@ def ok(name, cond, note=""):
     print(("  合格   " if cond else "  不合格 ") + name + ("  " + note if note else "")); cond or fails.append(name)
 
 
-# ---- 仮定（型番未定。資料の頁は未照合）----
-VBE_OFF, VBE_ON = .40, .72        # NPN・PNP とも: これ以下なら切れている / これだけあれば数 mA を流せる
+# ---- 仮定（型番未定）----
+# トランジスタの 3 行は、候補の型番 2N3904（NPN）・2N3906（PNP）の資料の値を目安に置いた（onsemi 2N3903/D Rev. 9 p.2、2N3906/D Rev. 4 p.2 を 2026-12-24 に目視。型番は採用していない）。
+# VBE_ON: VBE(sat) の最大 0.85 V（コレクタ 10 mA・ベース 1 mA、25 ℃。ここで流すのは約 1 mA なので多めの側）に、0 ℃ までの分 +0.05 V（−2 mV/K と置く）を足した。前の版の 0.72 V は根拠の無い置き方で甘かった
+# VBE_OFF: 資料に規定が無い。0.40 V と置く（60 ℃ でもコレクタの電流は 1 µA に届かない見込み。計算の式からの見込みで、測っていない）
+# SAT・BETA: VCE(sat) の最大は NPN 0.2 V・PNP 0.25 V（どちらも 10 mA・1 mA、つまり コレクタ ÷ ベース = 10）。大きい方を両方に使う。HFE: 1 mA での最小は NPN 70・PNP 80（25 ℃。低温の分は入れていない）
+VBE_OFF, VBE_ON = .40, .90        # NPN・PNP とも: これ以下なら切れている / これだけあれば必ず入る
 HFE, SAT, BETA = 70, .25, 10      # hFE の下限、飽和電圧の上限、そのときの コレクタ ÷ ベース
 IS, NVT = 2.52e-9, 1.752 * .02585 # 1N4148 の式の係数（広く使われている SPICE モデルの値、25 ℃）
 DV = (-.12, .10)                  # その順電圧のずれ: 温度 0〜60 ℃（−2 mV/K）と個体差 ±50 mV と置く
@@ -124,8 +128,8 @@ def stop_line():
     print(f"    代表の個体（基準電圧 2.495 V、入力電流 2 µA）は、上がるとき {typ[1]:.3f} V で引き、下がるとき {typ[0]:.3f} V で放す（幅 {1e3*(typ[1]-typ[0]):.0f} mV。R69 が作る）")
     bare = (fall(VREF[0] - d18, rr("R58", -1), rr("R59", 1), 1e15, 0., 0.), rise(VREF[1], rr("R58", 1), rr("R59", -1), 1e15, IREF))
     print(f"    R69 が切れた場合は幅が無くなり、{bare[0]:.2f}〜{bare[1]:.2f} V の間のどこかで切り替わる")
-    WL = (4.0402, 4.3306, 4.4392, 4.7179)     # stop_line.wl の結果（節点の式を Solve で解き、端の組み合わせを全部回した最小・最大）
-    WL2 = (1.0466, 1.0582, 4.4026, 4.5416, 6.3087, 4.0909)   # 同じく edge17・edge18・need17・low17・can17（mA）と、基準電圧が下限の個体が引き始める電圧
+    WL = (4.0397, 4.3306, 4.4392, 4.7179)     # stop_line.wl の結果（節点の式を Solve で解き、端の組み合わせを全部回した最小・最大）
+    WL2 = (1.0466, 1.0582, 4.4026, 4.5416, 6.3087, 4.0908)   # 同じく edge17・edge18・need17・low17・can17（mA）と、基準電圧が下限の個体が引き始める電圧
     ok("別の書き方（Wolfram、stop_line.wl）と 0.5 mV 以内で合う", max(abs(x - y) for x, y in zip((off, on) + trip, WL)) < 5e-4, f"必ず放す {off:.4f} / {WL[0]}、必ず引く {on:.4f} / {WL[1]}、監視 {trip[0]:.4f}〜{trip[1]:.4f} / {WL[2]}〜{WL[3]}")
     ok("早い導通・確実な導通の電流も Wolfram と 0.5 µA・0.5 mV 以内で合う", max(abs(x - y) for x, y in zip((edge17 * 1e3, edge18 * 1e3, need17 * 1e3, low17 * 1e3, can17 * 1e3, lowon), WL2)) < 5e-4,
        f"edge17 {edge17*1e3:.4f}、edge18 {edge18*1e3:.4f}、need17 {need17*1e3:.4f}、low17 {low17*1e3:.4f}、can17 {can17*1e3:.4f} mA、引き始め {lowon:.4f} V")
@@ -149,6 +153,11 @@ def stop_line():
     ok(f"確実な導通（U18）: 基準電圧が下限の個体も、引き始める電圧 {lowon:.2f} V で Q12 を入れ切る", can >= need, f"陰極を基準電圧の下限 {VREF[0]:.3f} V より下げずに {can*1e3:.2f} mA ≥ 要る {need*1e3:.2f} mA")
     have = (on - SAT - vb) / val("R55", 1) - vb / val("R56", -1)
     ok(f"{on:.2f} V でも Q11 が飽和する", ic / have <= BETA, f"ベース {have*1e3:.2f} mA、コレクタ ÷ ベース = {ic/have:.1f} ≤ {BETA}（Q12 の飽和電圧 {SAT} V を引いた）")
+    havelo = (off - SAT - vb) / val("R55", 1) - vb / val("R56", -1)             # Q12 が入っていることがある最も低い電圧（基準電圧が下限の個体が放す直前）
+    ok(f"確実な導通（Q11）: Q12 が入っていることがある最も低い {off:.2f} V でも Q11 が飽和する", havelo > 0 and ic / havelo <= BETA, f"ベース {havelo*1e3:.3f} mA、コレクタ ÷ ベース = {ic/havelo if havelo > 0 else float('inf'):.1f} ≤ {BETA}")
+    WL3 = (.1799, .2672, 2.7271, 3.1335)      # stop_line.wl の結果: Q11 のベースに残る電流（必ず放す電圧・必ず引く電圧）、Q12 を入れ切るのに要る電流・流せる電流（引き始める電圧）。mA
+    ok("トランジスタの駆動の電流も Wolfram と 0.5 µA 以内で合う", max(abs(x * 1e3 - y) for x, y in zip((havelo, have, need, can), WL3)) < 5e-4,
+       f"Q11 のベース {havelo*1e3:.4f}・{have*1e3:.4f} mA、Q12 に要る {need*1e3:.4f}・流せる {can*1e3:.4f} mA")
     ok("しきい値の手前で U18 が流す電流では Q12 が入らない", IMIN * val("R67", 1) <= VBE_OFF, f"{IMIN*1e3:.1f} mA × R67 = {IMIN*val('R67',1)*1e3:.0f} mV ≤ {VBE_OFF*1e3:.0f} mV（0.6 mA は置いた上限。実測が要る）")
     top = (V5S[1] - vb) / val("R55", -1) - vb / val("R56", 1)
     low = SAT + (ic + top) * re
@@ -162,7 +171,7 @@ def stop_line():
     print("  モジュール側: 線が切れたとき H になるには、SHDN—GND 間の抵抗 Rx が次の値より大きいこと（10 kΩ のとき。Rx は未測定）")
     for vp in (5.0, boost.steady(val("R60", 1), base.models()[0]["mA"] / 1e3 * base.MIN12)["vi"]):
         print(f"    モジュールの入力 {vp:.2f} V: {SHDN_H} V に届くのは Rx ≥ {RPU[2]*SHDN_H/(vp-SHDN_H)/1e3:.1f} kΩ、2.0 V なら Rx ≥ {RPU[2]*2/(vp-2)/1e3:.1f} kΩ")
-    print(f"    10 kΩ を小さくできる下限: L の電圧 {SHDN_L} V から {V12S[1]/((SHDN_L-SAT)/re)/1e3:.1f} kΩ（Q11 のベースの余裕は別に見る）")
+    print(f"    10 kΩ を小さくできる下限: L の電圧 {SHDN_L} V から {V12S[1]/(max(SHDN_L-SAT, 1e-9)/re)/1e3:.1f} kΩ（Q11 のベースの余裕は別に見る）")
     return dict(trip=trip, off=off, on=on, istop=istop)
 
 
