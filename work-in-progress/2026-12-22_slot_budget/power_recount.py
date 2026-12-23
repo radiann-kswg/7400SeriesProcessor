@@ -17,8 +17,8 @@ LEFT = ['alu8', 'mul', 'ram', 'acc', 'bsel', 'rsel', 'io']   # 左の母板と J
 RIGHT = ['ctrl', 'pc', 'clk', 'pmem']
 # スロットの外の負荷 mA (今の見込み, 仮の枠, 側)。どちらも部品表で確かめた値ではない
 OUTSIDE = {
-    'J11 の先の操作・表示基板': (370, 380, 'L'),          # 2026-12-22_panel/DESIGN.md 5 章。IC の約 225 mA 分は未照合の見込み
-    'J12・J13（ローダ・操作部）': (500, 500, 'R'),         # 2026-12-22_order/power.md 1 章の仮の値。ローダの部品表が無い
+    'J11 の先の操作・表示基板': (370, 380, 'L'),          # 2026-12-22_panel/DESIGN.md 2 章。中身は 7 章（未照合は U1 の 20 mA と他社品の資料）
+    'J12・J13（ローダ・操作部）': (500, 500, 'R'),         # 2026-12-22_order/power.md 1 章の仮の値。ローダの型番は未決。全部 LS の上限は 7 章
 }
 # シミュレーションに渡すための仮の割り当て mA（見積もりではなく「ここまでなら使ってよい」という上限の置き方。未承認）
 ALLOC = {
@@ -26,6 +26,25 @@ ALLOC = {
     '保護の最終段・保持・照合': 100,                      # 4 章で残る 108 mA（pmem が仮の枠いっぱいのとき）の内側
     '左の表示の追加': 120,                                # 2026-12-22_order/entry_load.py が検算で左に足していた分。根拠は未確認
 }
+# スロットの外の中身。ICC の最大 mA と出典（TI の資料の PDF の頁。2026-12-23 に頁を目で見た。True = 見た、False = 見ていない）
+# 実型番が TI でないもの（HD74LS…、MC74F…、74F…）は、同じ番号の TI の資料を当てた値で、そのメーカーの資料は未照合
+SCAN = {  # 2026-12-22_panel の nixie_scan。HC・HCT の U8・U9・U12・U15 は静的な電流が µA 台なので入れない
+    'U1 74F139PC': (20, '見込み。Fairchild の資料に届かない', False), 'U2 SN74LS170N': (40, 'SDLS065 p.7', True),
+    'U3 HD74LS670N': (50, 'SDLS193 p.5（panel/DESIGN.md）', False), 'U4 74LS273N': (27, 'SDLS090 p.5', True),
+    'U5 HD74LS175P': (18, 'SDLS068A p.5', True), 'U6 74F151': (21, 'SDFS023A p.4（SN74F151B）', True),
+    'U7 SN74LS251N': (12, 'SDLS085 p.5（panel/DESIGN.md）', False), 'U10 SN74LS155AN': (10, 'SDLS057 p.6（panel/DESIGN.md）', False),
+    'U11 MC74F240N': (75, 'SDFS061A p.3（出力 L）', True), 'U13 74F175': (34, 'SDFS058B p.3', True),
+    'U14 SN74ALS157AN': (11, 'SDAS081C p.4', True)}
+SCAN_REST = 25 + 22                                      # nixie_141 の SN74141N 25 mA と LED 約 22 mA（panel/DESIGN.md 2 章）
+# ローダの候補（docs/design/LOADER.md 1 章の番号と個数）を全部 LS で組んだときの上限。型番は未決なので、設計の値ではない
+LOADER_LS = {  # 番号: (個数, ICC の最大 mA, 出典)
+    '14': (1, 21, 'SDLS049C p.5 ICCL'), '93': (1, 15, 'SDLS940A p.9'), '156': (1, 10, 'SDLS057 p.7'),
+    '153': (1, 10, 'SDLS055A p.5 ICCL'), '221': (1, 27, 'SDLS213B p.8 トリガ中'), '273': (2, 27, 'SDLS090 p.5'),
+    '193': (2, 34, 'SDLS074 p.8'), '245': (2, 95, 'SDLS146B p.5 出力 Hi-Z'), '00': (1, 4.4, 'SDLS025D p.6 ICCL'),
+    '10': (1, 3.3, 'SDLS035 p.4 ICCL')}
+LOADER_174 = 26                                          # LOADER.md 4.1 節で足す案の 174（SDLS068A p.5）
+HEX_VIEW = 41 + 8*4                                      # hex_view2: CDB417E を SN7417 の ICCH 41 mA（SDLS032H p.5）とみなす ＋ 7 セグ 1 桁 8 本 × 約 4 mA（panel/DESIGN.md 3 章）
+LD_LED = (2, 4)                                          # LD の黄 LED 16 灯の 1 灯あたり mA。設計に値が無いので、幅で置いた仮定
 PROTECT = [0, 36, 50, 100, 144, 200]                     # 保護の最終段・保持・照合（案 A、pmem と同じ板）の電流 X mA
 HOLD_AUX = 45                                            # 保持の対象に入れる pmem 以外の分 mA（order/retention_check.md）
 BUCK_A, BUCK_V, EFF, PS1_W = 6.0, 5.141, 0.88, 3.75      # PTN78020W の 25 ℃ 自然空冷の上限、設定例、仮の効率、絶縁電源の入力（order/buck.md）
@@ -149,6 +168,27 @@ def main():
         d = nodes(case); print(f'| {n} | {d["left"]:.3f} | {d["right"]:.3f} | {d["j10"]:.3f} | {sum(d.values()):.3f} |')
         if sum(d.values()) > BUCK_A: bad.append(f'降圧器 {n}')
     print('仮の割り当て: ' + '、'.join(f'{k} {v} mA' for k, v in ALLOC.items()) + f'、保持回路 {HOLD_AUX} mA（どの場合にも入れる）')
+
+    print('\n## 7. スロットの外の中身（資料の値）')
+    scan = sum(v[0] for v in SCAN.values()); seen = sum(v[0] for v in SCAN.values() if v[2])
+    print('| nixie_scan の IC | ICC の最大 mA | 出典 | 頁を見た |\n|---|---:|---|---|')
+    for k, (ma, src, ok) in SCAN.items(): print(f'| {k} | {ma} | {src} | {"はい" if ok else "いいえ"} |')
+    j11 = scan + SCAN_REST
+    print(f'IC の合計 {scan} mA（うち今回頁を見た分 {seen} mA）。nixie_141 と LED の {SCAN_REST} mA を足して {j11} mA。'
+          f'1 章の {OUTSIDE["J11 の先の操作・表示基板"][0]} mA に対する余り {OUTSIDE["J11 の先の操作・表示基板"][0] - j11} mA')
+    assert j11 <= OUTSIDE['J11 の先の操作・表示基板'][0]
+    print('\n| ローダの候補（全部 LS） | 個数 | 1 個の最大 mA | 小計 mA | 出典 |\n|---|---:|---:|---:|---|')
+    for k, (n, ma, src) in LOADER_LS.items(): print(f'| 74LS{k} | {n} | {ma} | {n*ma:g} | {src} |')
+    ls = sum(n*ma for n, ma, _ in LOADER_LS.values()); cmos = ls - 2*LOADER_LS['245'][1]
+    cap = OUTSIDE['J12・J13（ローダ・操作部）'][1]
+    print(f'IC の小計 {ls:.1f} mA、174 を足す案で {ls + LOADER_174:.1f} mA。hex_view2 の {HEX_VIEW} mA と、'
+          f'LD の LED 16 灯（1 灯 {LD_LED[0]}〜{LD_LED[1]} mA の仮定）を足す。')
+    print('| 組み方 | 174 無し mA | 174 あり mA | 仮の値 500 mA |\n|---|---|---|---|')
+    for name, base in (('全部 LS', ls), ('245 の 2 個だけ TTL 入力の CMOS', cmos)):
+        lo, hi = (base + HEX_VIEW + 16*i for i in LD_LED)
+        print(f'| {name} | {lo:.0f}〜{hi:.0f} | {lo + LOADER_174:.0f}〜{hi + LOADER_174:.0f} | '
+              f'{"入る" if hi + LOADER_174 <= cap else "超える" if lo > cap else "境目"} |')
+    print('最大値の単純和で、動的な消費は含まない。型番・LED の電流・回路が決まれば数え直す。')
 
     print(f'\n外れ {len(bad)} 件'); [print('-', b) for b in bad]
     return bool(bad)
