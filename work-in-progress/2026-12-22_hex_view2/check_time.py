@@ -18,6 +18,8 @@ VCC, CDEC, WIDTH = 5.5, 100e-9, 30500                    # 電源の上限、IC 
 RSER, CHD = 1500, 40e-12                                 # U13・U14 の出力の直列抵抗（R21〜R36）、HD 1 本の容量（仮定。240 の入力 10 pF までと 574 の出力と配線）
 # 絶対最大定格: (出力 1 本, 電源と GND)。試験の電流: 出力の電圧を保証する条件。SCLS177H p.4・p.5、SCLS245N p.4・p.5
 LIMIT = {"HCT": dict(io=35e-3, rail=70e-3, test=6e-3), "AHCT": dict(io=25e-3, rail=50e-3, test=8e-3)}
+# TTL レベルの入力 1 本で増える電源電流の最大（5.5 V、−40〜85 ℃）。HCT は 0.5 V か 2.4 V、AHCT は 3.4 V の入力での値（2.4 V の値は資料に無い）
+DICC = {"HCT": 2.9e-3, "AHCT": 1.5e-3}                   # 574 と 273 で同じ。SCLS177H p.5・SCLS068H p.5、SCLS245N p.5・SCLS375G p.5
 
 def overlap(a, b):
     """WR が前回と違う SHOW で、片方の組が切れる前にもう片方が出している時間の上限と、両方が切れている時間の上限。"""
@@ -53,4 +55,9 @@ if __name__ == "__main__":
         bad += i >= m["test"] or 8 * i >= m["rail"]
     print(f"入力語を出すときの HD の立上り（10〜90 %）≈ {2.2*RSER*CHD*1e9:.0f} ns（HD 1 本を {CHD*1e12:.0f} pF と置いた場合）。HCT の入力の遷移時間の上限は 500 ns（SCLS177H p.4。240 の資料は未照合）")
     bad += 2.2 * RSER * CHD > 500e-9
+    ics = {c["ref"]: c for c in card["components"] if "part" in c}
+    ttl = {n for u in ("U10", "U11", "U12") for n in ics[u]["pins"].values() if n[:2] in ("LA", "PD") and n[2:].isdigit()}   # J12 から来る線。出す側が TTL なら H は 2.4 V まで下がりうる
+    assert len(ttl) == 24
+    print(f"J12 の LA・PD が TTL レベルの H のときに増える電源電流の上限: HCT で {len(ttl)} 本 × {1e3*DICC['HCT']} mA = {1e3*len(ttl)*DICC['HCT']:.1f} mA"
+          f"（PD の 16 本だけなら {16e3*DICC['HCT']:.1f} mA）。AHCT は 3.4 V の入力で {1e3*len(ttl)*DICC['AHCT']:.0f} mA、2.4 V の値は資料に無い")
     raise SystemExit(bad)
