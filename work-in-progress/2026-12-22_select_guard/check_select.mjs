@@ -43,6 +43,18 @@ if (isMainThread && ${series}) for (const list of [chips,split]) {
 }
 // pwewin: 2 本目の経路（FB = FIRE と PASS2）に「PWE_n が L」を足す。X2 の余りの OR 1 つで nFBW = OR(nFB, PWE_n) を作り、G2.4 へ入れる（IC は増えない）
 if (isMainThread && ${has('pwewin')&&series}) for (const list of [chips,split]) {Object.assign(list.find(p=>p.ref==='X2').pins,{12:'nFB',13:'PWE_n',11:'nFBW'}); list.find(p=>p.ref==='G2').pins[4]='nFBW'}
+// slot: 時刻の照合の比較用の形（2026-12-24。採用していない）。A・B の経路それぞれに 74x74 を 2 個ずつ足す（合わせて 4 個、ゲートは足さない）。
+//   SLOT: TRACK を初めて取り込んだ TICK↑ から次の TICK↑ までの 1 周期だけ H。T2 が立つと消されたままになる（INIT_n まで 1 回だけ）
+//   PAST: SLOT を 1 周期遅らせたもの。T2 を非同期に立てる（枠が過ぎた） ／ FSEEN: FIRE を TICK↑ で取り込んだもの。立上りで T2 を立てる（FIRE を見た）
+//   A は U7.13（VCC だった ACK の余りの入力）へ SLOTA。B は pwewin の OR の PWE_n の代わりに SLOTB_n（nFBW = OR(nFB, SLOTB_n)）
+//   書けるのは「TRACK を初めて見た次の TICK↑ で、FIRE をそこで初めて見る」ときだけ。TRACK か FIRE のどちらかが 1 周期ずれると書かない
+if (isMainThread && ${has('slot')&&series}) for (const list of [chips,split]) {
+  for (const s of ['A','B']) list.push(
+    row('S'+s+'1','74x74','T2'+s+'_n TRACK TICK VCC SLOT'+s+' '+(s==='A'?'NC':'SLOTB_n')+' GND PAST'+s+'_n NC VCC TICK SLOT'+s+' INIT_n VCC'),
+    row('S'+s+'2','74x74','INIT_n FIRE TICK VCC FSEEN'+s+' NC GND T2'+s+'_n NC PAST'+s+'_n FSEEN'+s+' VCC INIT_n VCC'))
+  list.find(p=>p.ref==='U7').pins[13]='SLOTA'
+  Object.assign(list.find(p=>p.ref==='X2').pins,{12:'nFB',13:'SLOTB_n',11:'nFBW'}); list.find(p=>p.ref==='G2').pins[4]='nFBW'
+}
 // 証人（seen）: TICK↑ の直前に SRAM へ届く書込みが L だったことを Z1 前半で取り、後半で INIT_n まで覚える。X2 の余りの OR を 1 つ使う。完了の条件にだけ使う
 if (isMainThread && ${has('seen')}) for (const list of [chips,split]) {
   Object.assign(list.find(p=>p.ref==='X2').pins,${series?"{9:'WE_n',10:'SEL_n',8:'WS_n'}":"{4:'WE_n',5:'SEL_n',6:'WS_n'}"})
