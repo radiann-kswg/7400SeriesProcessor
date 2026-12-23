@@ -20,6 +20,12 @@ OUTSIDE = {
     'J11 の先の操作・表示基板': (370, 380, 'L'),          # 2026-12-22_panel/DESIGN.md 5 章。IC の約 225 mA 分は未照合の見込み
     'J12・J13（ローダ・操作部）': (500, 500, 'R'),         # 2026-12-22_order/power.md 1 章の仮の値。ローダの部品表が無い
 }
+# シミュレーションに渡すための仮の割り当て mA（見積もりではなく「ここまでなら使ってよい」という上限の置き方。未承認）
+ALLOC = {
+    '動的な消費': 110,                                    # 2 章の上限 105 mA を切り上げ。左右は 2 章の比で分ける
+    '保護の最終段・保持・照合': 100,                      # 4 章で残る 108 mA（pmem が仮の枠いっぱいのとき）の内側
+    '左の表示の追加': 120,                                # 2026-12-22_order/entry_load.py が検算で左に足していた分。根拠は未確認
+}
 PROTECT = [0, 36, 50, 100, 144, 200]                     # 保護の最終段・保持・照合（案 A、pmem と同じ板）の電流 X mA
 HOLD_AUX = 45                                            # 保持の対象に入れる pmem 以外の分 mA（order/retention_check.md）
 BUCK_A, BUCK_V, EFF, PS1_W = 6.0, 5.141, 0.88, 3.75      # PTN78020W の 25 ℃ 自然空冷の上限、設定例、仮の効率、絶縁電源の入力（order/buck.md）
@@ -61,6 +67,18 @@ def drops(l, r, contact, rcore):
     cable = 21*.35 + 2*contact
     j10 = CORE10_MV*rcore/CORE10_A + (r - rcore)*TRUNK
     return j10, l*(cable + LEFTCU_MV/LEFTCU_A)
+
+
+def nodes(case):
+    """シミュレーションの 3 つの節点に流す電流 A。case: 'now' 今の値、'frame' 仮の枠、'alloc' 仮の枠＋仮の割り当て。
+    left = 左の母板と J11 の先、right = 右の母板のうち J10 以外（ローダ・操作部を含む）、j10 = pmem と保持の対象。"""
+    col = 0 if case == 'now' else 1
+    a = ALLOC if case == 'alloc' else dict.fromkeys(ALLOC, 0)
+    dl, dr = dynamic(LEFT, 4e5), dynamic(RIGHT, 4e5)
+    left = sum(AMPS[c][col] for c in LEFT) + OUTSIDE['J11 の先の操作・表示基板'][col] + a['左の表示の追加'] + a['動的な消費']*dl/(dl + dr)
+    right = sum(AMPS[c][col] for c in RIGHT if c != 'pmem') + OUTSIDE['J12・J13（ローダ・操作部）'][col] + a['動的な消費']*dr/(dl + dr)
+    j10 = AMPS['pmem'][col] + HOLD_AUX + a['保護の最終段・保持・照合']
+    return {'left': left/1000, 'right': right/1000, 'j10': j10/1000}
 
 
 def warning_us(load_a):
@@ -124,6 +142,13 @@ def main():
         sig = (ports[conn['port']] if 'port' in conn else conn)['signals']
         v = list(sig if isinstance(sig, list) else sig.values()).count('VCC')
         print(f'| {c} | {v} | {AMPS[c][1]/v:.0f} | {AMPS[c][1]} |')
+
+    print('\n## 6. シミュレーションに渡す電流（A。power_sim.py が使う）')
+    print('| 場合 | 左 | 右（J10 以外） | J10 | 計 |\n|---|---:|---:|---:|---:|')
+    for case, n in (('now', '今の値'), ('frame', '仮の枠'), ('alloc', '仮の枠＋仮の割り当て')):
+        d = nodes(case); print(f'| {n} | {d["left"]:.3f} | {d["right"]:.3f} | {d["j10"]:.3f} | {sum(d.values()):.3f} |')
+        if sum(d.values()) > BUCK_A: bad.append(f'降圧器 {n}')
+    print('仮の割り当て: ' + '、'.join(f'{k} {v} mA' for k, v in ALLOC.items()) + f'、保持回路 {HOLD_AUX} mA（どの場合にも入れる）')
 
     print(f'\n外れ {len(bad)} 件'); [print('-', b) for b in bad]
     return bool(bad)
