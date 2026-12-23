@@ -29,7 +29,7 @@ ALLOC = {
 # スロットの外の中身。ICC の最大 mA と出典（TI の資料の PDF の頁。2026-12-23 に頁を目で見た。True = 見た、False = 見ていない）
 # 実型番が TI でないもの（HD74LS…、MC74F…、74F…）は、同じ番号の TI の資料を当てた値で、そのメーカーの資料は未照合
 SCAN = {  # 2026-12-22_panel の nixie_scan。HC・HCT の U8・U9・U12・U15 は静的な電流が µA 台なので入れない
-    'U1 74F139PC': (20, '見込み。Fairchild の資料に届かない', False), 'U2 SN74LS170N': (40, 'SDLS065 p.7', True),
+    'U1 74F139PC': (20, 'Fairchild 74F139 の資料の写し p.3（Codex が 2026-12-23 に目視。こちらは未見）', False), 'U2 SN74LS170N': (40, 'SDLS065 p.7', True),
     'U3 HD74LS670N': (50, 'SDLS193 p.5（panel/DESIGN.md）', False), 'U4 74LS273N': (27, 'SDLS090 p.5', True),
     'U5 HD74LS175P': (18, 'SDLS068A p.5', True), 'U6 74F151': (21, 'SDFS023A p.4（SN74F151B）', True),
     'U7 SN74LS251N': (12, 'SDLS085 p.5（panel/DESIGN.md）', False), 'U10 SN74LS155AN': (10, 'SDLS057 p.6（panel/DESIGN.md）', False),
