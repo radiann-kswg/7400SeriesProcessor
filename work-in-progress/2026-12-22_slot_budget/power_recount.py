@@ -45,7 +45,7 @@ LOADER_LS = {  # 番号: (個数, ICC の最大 mA, 出典)
 CMOS245 = 2*.06 + 16*2.9 + 16*1.5                        # LBUF を SN74HCT245N ＋ SN74AHCT245N にしたときの 2 個の最大 mA。解放中に両側 16 本へ TTL の電圧が来るとみなす（ΔICC。SCLS020H p.5、SCLS233S p.5）
 HEX_VIEW = 41 + 8*4                                      # hex_view2: CDB417E を SN7417 の ICCH 41 mA（SDLS032H p.5）とみなす ＋ 7 セグ 1 桁 8 本 × 約 4 mA（panel/DESIGN.md 3 章）
 LD_LED = 16*(5.25 - 1.6)/1.235                           # LD の黄 LED 16 灯。1.3 kΩ −5 %・VF 1.6 V（2026-12-23_loader/README.md。pmem の番地の LED と同じ付け方）
-CMOS_BOTH = (2*.06 + 8*2.9 + 8*1.5) + (2*.08 + 8*2.9)    # 273 も HCT 級にした組（所有者 2026-12-23 16:01）。LBUF は PD 側の 8 本ずつ、273 は入力 8 本に TTL の電圧（check_lbuf.py と同じ数え方）
+CMOS_BOTH = (.08 + .02) + (2*.08 + 8*2.9)                # 採用の組（所有者 2026-12-23 16:01・16:33）。LBUF は片方向の SN74HCT541N ＋ SN74AHCT541N で静止の電流だけ、LD の 273 は HCT 級で入力 8 本に TTL の電圧（check_lbuf.py と同じ数え方）
 RUN_SW = 5.25/.2565                                      # RUN_SW の出力に流れ続ける分（LOADER.md 4.3 節の 20.5 mA）
 PROTECT = [0, 36, 50, 100, 144, 200]                     # 保護の最終段・保持・照合（案 A、pmem と同じ板）の電流 X mA
 HOLD_AUX = 45                                            # 保持の対象に入れる pmem 以外の分 mA（order/retention_check.md）
@@ -188,7 +188,7 @@ def main():
     print('| 組み方 | 最大 mA | 仮の値 500 mA |\n|---|---:|---|')
     both = ls - 2*LOADER_LS['245'][1] - 2*LOADER_LS['273'][1] + CMOS_BOTH
     for name, base in (('全部 LS', ls), ('LBUF の 245 を SN74HCT245N ＋ SN74AHCT245N', cmos),
-                       ('採用: 245 と 273 を HCT・AHCT（所有者 2026-12-23 16:01）', both)):
+                       ('採用: LBUF を SN74HCT541N ＋ SN74AHCT541N、273 も HCT・AHCT（所有者 2026-12-23 16:01・16:33）', both)):
         t = base + HEX_VIEW + LD_LED + RUN_SW
         print(f'| {name} | {t:.0f} | {"入る" if t <= cap else "超える"} |')
     assert max(cmos, both) + HEX_VIEW + LD_LED + RUN_SW <= cap
