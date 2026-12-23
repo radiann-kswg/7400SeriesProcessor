@@ -42,9 +42,10 @@ LOADER_LS = {  # 番号: (個数, ICC の最大 mA, 出典)
     '153': (1, 10, 'SDLS055A p.5 ICCL'), '221': (1, 27, 'SDLS213B p.8 トリガ中'), '273': (2, 27, 'SDLS090 p.5'),
     '193': (2, 34, 'SDLS074 p.8'), '245': (2, 95, 'SDLS146B p.5 出力 Hi-Z'), '00': (1, 4.4, 'SDLS025D p.6 ICCL'),
     '10': (1, 3.3, 'SDLS035 p.4 ICCL')}
-LOADER_174 = 26                                          # LOADER.md 4.1 節で足す案の 174（SDLS068A p.5）
+CMOS245 = 2*.06 + 16*2.9 + 16*1.5                        # LBUF を SN74HCT245N ＋ SN74AHCT245N にしたときの 2 個の最大 mA。解放中に両側 16 本へ TTL の電圧が来るとみなす（ΔICC。SCLS020H p.5、SCLS233S p.5）
 HEX_VIEW = 41 + 8*4                                      # hex_view2: CDB417E を SN7417 の ICCH 41 mA（SDLS032H p.5）とみなす ＋ 7 セグ 1 桁 8 本 × 約 4 mA（panel/DESIGN.md 3 章）
-LD_LED = (2, 4)                                          # LD の黄 LED 16 灯の 1 灯あたり mA。設計に値が無いので、幅で置いた仮定
+LD_LED = 16*(5.25 - 1.6)/1.235                           # LD の黄 LED 16 灯。1.3 kΩ −5 %・VF 1.6 V（2026-12-23_loader/README.md。pmem の番地の LED と同じ付け方）
+RUN_SW = 5.25/.2565                                      # RUN_SW の出力に流れ続ける分（LOADER.md 4.3 節の 20.5 mA）
 PROTECT = [0, 36, 50, 100, 144, 200]                     # 保護の最終段・保持・照合（案 A、pmem と同じ板）の電流 X mA
 HOLD_AUX = 45                                            # 保持の対象に入れる pmem 以外の分 mA（order/retention_check.md）
 BUCK_A, BUCK_V, EFF, PS1_W = 6.0, 5.141, 0.88, 3.75      # PTN78020W の 25 ℃ 自然空冷の上限、設定例、仮の効率、絶縁電源の入力（order/buck.md）
@@ -179,16 +180,16 @@ def main():
     assert j11 <= OUTSIDE['J11 の先の操作・表示基板'][0]
     print('\n| ローダの候補（全部 LS） | 個数 | 1 個の最大 mA | 小計 mA | 出典 |\n|---|---:|---:|---:|---|')
     for k, (n, ma, src) in LOADER_LS.items(): print(f'| 74LS{k} | {n} | {ma} | {n*ma:g} | {src} |')
-    ls = sum(n*ma for n, ma, _ in LOADER_LS.values()); cmos = ls - 2*LOADER_LS['245'][1]
+    ls = sum(n*ma for n, ma, _ in LOADER_LS.values()); cmos = ls - 2*LOADER_LS['245'][1] + CMOS245
     cap = OUTSIDE['J12・J13（ローダ・操作部）'][1]
-    print(f'IC の小計 {ls:.1f} mA、174 を足す案で {ls + LOADER_174:.1f} mA。hex_view2 の {HEX_VIEW} mA と、'
-          f'LD の LED 16 灯（1 灯 {LD_LED[0]}〜{LD_LED[1]} mA の仮定）を足す。')
-    print('| 組み方 | 174 無し mA | 174 あり mA | 仮の値 500 mA |\n|---|---|---|---|')
-    for name, base in (('全部 LS', ls), ('245 の 2 個だけ TTL 入力の CMOS', cmos)):
-        lo, hi = (base + HEX_VIEW + 16*i for i in LD_LED)
-        print(f'| {name} | {lo:.0f}〜{hi:.0f} | {lo + LOADER_174:.0f}〜{hi + LOADER_174:.0f} | '
-              f'{"入る" if hi + LOADER_174 <= cap else "超える" if lo > cap else "境目"} |')
-    print('最大値の単純和で、動的な消費は含まない。型番・LED の電流・回路が決まれば数え直す。')
+    print(f'IC の小計 {ls:.1f} mA（174 は HC の案なので 0 とみなす。LOADER.md 4.1 節）。hex_view2 の {HEX_VIEW} mA、'
+          f'LD の LED 16 灯 {LD_LED:.1f} mA、RUN_SW の出力 {RUN_SW:.1f} mA を足す。')
+    print('| 組み方 | 最大 mA | 仮の値 500 mA |\n|---|---:|---|')
+    for name, base in (('全部 LS', ls), ('LBUF の 245 を SN74HCT245N ＋ SN74AHCT245N', cmos)):
+        t = base + HEX_VIEW + LD_LED + RUN_SW
+        print(f'| {name} | {t:.0f} | {"入る" if t <= cap else "超える"} |')
+    assert cmos + HEX_VIEW + LD_LED + RUN_SW <= cap
+    print('最大値の単純和で、動的な消費は含まない。273 も HCT 級にした場合と受け渡しの検査は 2026-12-23_loader/check_lbuf.py。')
 
     print(f'\n外れ {len(bad)} 件'); [print('-', b) for b in bad]
     return bool(bad)
