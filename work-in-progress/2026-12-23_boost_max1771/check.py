@@ -120,7 +120,7 @@ if __name__ == "__main__":
     print("33 Ω ±5%: 急な接続 mA", round(1e3 * (base.MAX12 / lo + LOGIC)), "定常", [steady(hi, w) for w in watts],
           "負荷側の短絡で抵抗の損失 W", round(base.MAX12 ** 2 / lo, 1))
     for m, name in zip(base.models(), ("15 kΩ", "22 kΩ")):
-        out = (m["mA"] / 1e3 * base.MIN12) * EFF / HV - HV / 446500 / HV
+        out = (m["mA"] / 1e3 * base.MIN12) * EFF / HV - HV / 446500
         for l in (0., out):
             print(name, "33 Ω +5% の起動、負荷 mA", round(1e3 * l, 2), start(hi, lim=.75, load=l), start(hi, lim=.75, load=l, gate=5))
     print("--- 案 B: THM 3-1212 のまま、定電流（1.25 V ±4% ÷ 抵抗）を挟み、入力が 8.7 V を超えたら動かし 7.0 V を切ったら止める")
@@ -132,13 +132,13 @@ if __name__ == "__main__":
                 w = m["mA"] / 1e3 * base.MIN12 * EFF / eff
                 b_ = base.MIN12 - 2.25
                 vi = (b_ + (b_ * b_ - 4 * r * w) ** .5) / 2
-                out = w * eff / HV - HV / 446500 / HV
+                out = w * eff / HV - HV / 446500
                 print(" ", name, "効率", eff, "定常: 入力 V", round(vi, 2), "mA", round(1e3 * w / vi), "定電流までの余り %", round(100 * (cc[0] * vi / w - 1)),
                       "起動（負荷あり）", start_cc(cc[0], r, load=out, eff=eff), "止める回路なし", start_cc(cc[0], r, load=out, eff=eff, gated=False))
         print("  無負荷の起動", start_cc(cc[0], r), start_cc(cc[1], r), "急な接続", start_cc(cc[1], r, hot=True))
     print("案 A の 33 Ω +5% で定常の解がある効率の下限（15 kΩ / 22 kΩ）", [round(EFF * w / (base.MIN12 ** 2 / (4 * hi)), 2) for w in watts])
     for m, name in zip(base.models(), ("15 kΩ", "22 kΩ")):
-        out = (m["mA"] / 1e3 * base.MIN12) * EFF / HV - HV / 446500 / HV
+        out = (m["mA"] / 1e3 * base.MIN12) * EFF / HV - HV / 446500
         print("案 A", name, "33 Ω +5%、効率 0.6、負荷ありの起動", start(hi, lim=.75, load=out, eff=.6))
     for r in (8.2, 7.5):                                 # 定電流の素子だけの損失（抵抗の 1.3 V の分は除く）。電源は高い側、定電流は大きい側
         ihi = 1.3 / r / .99
@@ -149,5 +149,5 @@ if __name__ == "__main__":
     print("案 A を 30 Ω ±1% にした場合: 急な接続 mA", round(1e3 * (base.MAX12 / lo + LOGIC)), "定常", [steady(hi, w) for w in watts],
           "効率の下限", [round(EFF * w / (base.MIN12 ** 2 / (4 * hi)), 2) for w in watts], "負荷側の短絡で抵抗の損失 W", round(base.MAX12 ** 2 / lo, 1))
     for m, name in zip(base.models(), ("15 kΩ", "22 kΩ")):
-        out = (m["mA"] / 1e3 * base.MIN12) * EFF / HV - HV / 446500 / HV
+        out = (m["mA"] / 1e3 * base.MIN12) * EFF / HV - HV / 446500
         print("案 A", name, "30 Ω +1% の起動: 無負荷", start(hi, lim=.75), "負荷あり", start(hi, lim=.75, load=out), "同、効率 0.65", start(hi, lim=.75, load=out, eff=.65))
