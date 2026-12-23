@@ -67,7 +67,8 @@
   "WRSEL": "保持した選択。H で入力語",
   "RDSEL": "WRSEL の反転",
   "INIT_n": "投入時とローダの初期化で L",
-  "BLANK": "最初の SHOW までは H で消灯"
+  "BLANK": "最初の SHOW までは H で消灯",
+  "HX1B_n": "HX1_n の写し（U5 の 8 回路目）。1 の字形の e・f を消す"
  },
  "connector": {
   "ref": "J1",
@@ -418,7 +419,7 @@
    "ref": "U5",
    "part": "74x541",
    "device": "74HC541AP",
-   "role": "セグメントの駆動",
+   "role": "セグメントの駆動。8 回路目は HX1_n の写し",
    "pins": {
     "1": "GND",
     "2": "SA",
@@ -428,9 +429,9 @@
     "6": "SE",
     "7": "SF",
     "8": "SG",
-    "9": "GND",
+    "9": "HX1_n",
     "10": "GND",
-    "11": "NC",
+    "11": "HX1B_n",
     "12": "QG",
     "13": "QF",
     "14": "QE",
@@ -441,9 +442,7 @@
     "19": "GND",
     "20": "VCC"
    },
-   "nc": {
-    "11": "8 回路目は使わない。入力は GND"
-   }
+   "nc": {}
   },
   {
    "ref": "U6",
@@ -702,7 +701,7 @@
   {
    "ref": "RN1",
    "kind": "RN",
-   "value": "1.5k x4",
+   "value": "1.2k x4",
    "role": "消灯中の入力を決める",
    "pins": {
     "1": "VCC",
@@ -715,7 +714,7 @@
   {
    "ref": "RN2",
    "kind": "RN",
-   "value": "6.8k x7",
+   "value": "5.6k x7 ±2%",
    "role": "点灯側へ引き上げる",
    "pins": {
     "1": "VCC",
@@ -731,7 +730,7 @@
   {
    "ref": "R11",
    "kind": "R",
-   "value": "680",
+   "value": "750",
    "role": "セグメントの電流",
    "pins": {
     "1": "QA",
@@ -741,7 +740,7 @@
   {
    "ref": "R12",
    "kind": "R",
-   "value": "680",
+   "value": "750",
    "role": "セグメントの電流",
    "pins": {
     "1": "QB",
@@ -751,7 +750,7 @@
   {
    "ref": "R13",
    "kind": "R",
-   "value": "680",
+   "value": "750",
    "role": "セグメントの電流",
    "pins": {
     "1": "QC",
@@ -761,7 +760,7 @@
   {
    "ref": "R14",
    "kind": "R",
-   "value": "680",
+   "value": "750",
    "role": "セグメントの電流",
    "pins": {
     "1": "QD",
@@ -771,7 +770,7 @@
   {
    "ref": "R15",
    "kind": "R",
-   "value": "680",
+   "value": "750",
    "role": "セグメントの電流",
    "pins": {
     "1": "QE",
@@ -781,7 +780,7 @@
   {
    "ref": "R16",
    "kind": "R",
-   "value": "680",
+   "value": "750",
    "role": "セグメントの電流",
    "pins": {
     "1": "QF",
@@ -791,7 +790,7 @@
   {
    "ref": "R17",
    "kind": "R",
-   "value": "680",
+   "value": "750",
    "role": "セグメントの電流",
    "pins": {
     "1": "QG",
@@ -801,7 +800,7 @@
   {
    "ref": "D1",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "1 で a を消す",
    "pins": {
     "1": "HX1_n",
@@ -811,7 +810,7 @@
   {
    "ref": "D2",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "4 で a を消す",
    "pins": {
     "1": "HX4_n",
@@ -821,7 +820,7 @@
   {
    "ref": "D3",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "B で a を消す",
    "pins": {
     "1": "HXB_n",
@@ -831,7 +830,7 @@
   {
    "ref": "D4",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "D で a を消す",
    "pins": {
     "1": "HXD_n",
@@ -841,7 +840,7 @@
   {
    "ref": "D5",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "5 で b を消す",
    "pins": {
     "1": "HX5_n",
@@ -851,7 +850,7 @@
   {
    "ref": "D6",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "6 で b を消す",
    "pins": {
     "1": "HX6_n",
@@ -861,7 +860,7 @@
   {
    "ref": "D7",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "B で b を消す",
    "pins": {
     "1": "HXB_n",
@@ -871,7 +870,7 @@
   {
    "ref": "D8",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "C で b を消す",
    "pins": {
     "1": "HXC_n",
@@ -881,7 +880,7 @@
   {
    "ref": "D9",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "E で b を消す",
    "pins": {
     "1": "HXE_n",
@@ -891,7 +890,7 @@
   {
    "ref": "D10",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "F で b を消す",
    "pins": {
     "1": "HXF_n",
@@ -901,7 +900,7 @@
   {
    "ref": "D11",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "2 で c を消す",
    "pins": {
     "1": "HX2_n",
@@ -911,7 +910,7 @@
   {
    "ref": "D12",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "C で c を消す",
    "pins": {
     "1": "HXC_n",
@@ -921,7 +920,7 @@
   {
    "ref": "D13",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "E で c を消す",
    "pins": {
     "1": "HXE_n",
@@ -931,7 +930,7 @@
   {
    "ref": "D14",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "F で c を消す",
    "pins": {
     "1": "HXF_n",
@@ -941,7 +940,7 @@
   {
    "ref": "D15",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "1 で d を消す",
    "pins": {
     "1": "HX1_n",
@@ -951,7 +950,7 @@
   {
    "ref": "D16",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "4 で d を消す",
    "pins": {
     "1": "HX4_n",
@@ -961,7 +960,7 @@
   {
    "ref": "D17",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "7 で d を消す",
    "pins": {
     "1": "HX7_n",
@@ -971,7 +970,7 @@
   {
    "ref": "D18",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "A で d を消す",
    "pins": {
     "1": "HXA_n",
@@ -981,7 +980,7 @@
   {
    "ref": "D19",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "F で d を消す",
    "pins": {
     "1": "HXF_n",
@@ -991,17 +990,17 @@
   {
    "ref": "D20",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "1 で e を消す",
    "pins": {
-    "1": "HX1_n",
+    "1": "HX1B_n",
     "2": "SE"
    }
   },
   {
    "ref": "D21",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "3 で e を消す",
    "pins": {
     "1": "HX3_n",
@@ -1011,7 +1010,7 @@
   {
    "ref": "D22",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "4 で e を消す",
    "pins": {
     "1": "HX4_n",
@@ -1021,7 +1020,7 @@
   {
    "ref": "D23",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "5 で e を消す",
    "pins": {
     "1": "HX5_n",
@@ -1031,7 +1030,7 @@
   {
    "ref": "D24",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "7 で e を消す",
    "pins": {
     "1": "HX7_n",
@@ -1041,7 +1040,7 @@
   {
    "ref": "D25",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "9 で e を消す",
    "pins": {
     "1": "HX9_n",
@@ -1051,17 +1050,17 @@
   {
    "ref": "D26",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "1 で f を消す",
    "pins": {
-    "1": "HX1_n",
+    "1": "HX1B_n",
     "2": "SF"
    }
   },
   {
    "ref": "D27",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "2 で f を消す",
    "pins": {
     "1": "HX2_n",
@@ -1071,7 +1070,7 @@
   {
    "ref": "D28",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "3 で f を消す",
    "pins": {
     "1": "HX3_n",
@@ -1081,7 +1080,7 @@
   {
    "ref": "D29",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "7 で f を消す",
    "pins": {
     "1": "HX7_n",
@@ -1091,7 +1090,7 @@
   {
    "ref": "D30",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "D で f を消す",
    "pins": {
     "1": "HXD_n",
@@ -1101,7 +1100,7 @@
   {
    "ref": "D31",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "0 で g を消す",
    "pins": {
     "1": "HX0_n",
@@ -1111,7 +1110,7 @@
   {
    "ref": "D32",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "1 で g を消す",
    "pins": {
     "1": "HX1_n",
@@ -1121,7 +1120,7 @@
   {
    "ref": "D33",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "7 で g を消す",
    "pins": {
     "1": "HX7_n",
@@ -1131,7 +1130,7 @@
   {
    "ref": "D34",
    "kind": "DIODE",
-   "value": "1N4148",
+   "value": "小信号 Si（容量 2 pF 以下、型番未定）",
    "role": "C で g を消す",
    "pins": {
     "1": "HXC_n",

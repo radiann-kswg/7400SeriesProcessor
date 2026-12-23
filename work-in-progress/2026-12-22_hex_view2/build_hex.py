@@ -30,8 +30,22 @@ def card():
     parts["U8"]["pins"]["5"] = "BLANK"
     # 引上げた線の立上りを、受ける IC（U4・U5）の入力の遷移時間の上限 500 ns に近づける。前の下書きは 10 kΩ。
     # RN2 は、HX の線 1 本（最多 5 本のダイオード）の電流が U4 の試験の電流 4 mA に収まる最小の値。check_drive.py
-    for ref, v in (("RN1", "1.5k x4"), ("RN2", "6.8k x7")):
+    for ref, v in (("RN1", "1.2k x4"), ("RN2", "5.6k x7 ±2%")):
         assert parts[ref]["value"].startswith("10k"); parts[ref]["value"] = v
+    # Codex の照合（2026-12-23 21:59）を受けた見直し。合否は抵抗の誤差の上側と容量の最大で見る。check_drive.py
+    #  1 の字形は 5 本を消す。U4 の出力 1 本では、4 mA に収まる抵抗と 500 ns に収まる抵抗が両立しない。
+    #  U5 の余りの 8 回路目で HX1_n の写し（HX1B_n）を作り、5 本のうち 2 本（e・f）をそちらへ移す。U4 の出力 1 本が引くのは 4 本まで。
+    #  g は消灯中の形（0）でも 1 でも L なので、引き手の切れ目ができないよう U4 の側に残す
+    u5 = parts["U5"]; assert (u5["pins"]["9"], u5["pins"]["11"]) == ("GND", "NC")
+    u5["pins"].update({"9": "HX1_n", "11": "HX1B_n"}); u5["nc"].pop("11"); u5["role"] = "セグメントの駆動。8 回路目は HX1_n の写し"
+    #  字形のダイオード 34 本は容量 2 pF 以下の型に限る（型番は未定）。セグメントの抵抗は 680 → 750 Ω（LED の順電圧が 1.18 V まで下がっても桁の 7 本が U6 の 40 mA に収まる）
+    n = 0
+    for p in c["components"]:
+        if p.get("kind") == "DIODE" and p["pins"]["1"].startswith("HX"):
+            assert p["value"] == "1N4148"; p["value"] = "小信号 Si（容量 2 pF 以下、型番未定）"; n += 1
+            if p["pins"] in ({"1": "HX1_n", "2": "SE"}, {"1": "HX1_n", "2": "SF"}): p["pins"]["1"] = "HX1B_n"; n += 100
+        if p["ref"] in {f"R{i}" for i in range(11, 18)}: assert p["value"] == "680"; p["value"] = "750"; n += 1
+    assert n == 241
     c["components"] += [
         ic("U10", "74x273", "HCT273（TTL 入力の CMOS）", "番地の保持",
            "INIT_n HA0 LA0 LA1 HA1 HA2 LA2 LA3 HA3 GND SHOW_B HA4 LA4 LA5 HA5 HA6 LA6 LA7 HA7 VCC"),
@@ -49,7 +63,7 @@ def card():
                   "SHOW の立上りでだけ表示が変わる。保護処理の間は SHOW を出さない。"]
     c["nets"].update({"LD0..15": "ローダの入力語（桁送りの後）", "HA0..7": "保持した番地", "HD0..15": "保持した 16 bit。読出語か入力語", "XD0..15": "入力語の保持の出力。直列抵抗の手前", "SHOW": "確定の合図。立上りで取り込む",
         "SHOW_n": "整形の途中", "SHOW_B": "整形した確定の合図", "WR": "H で入力語、L で読出語を選ぶ", "WRSEL": "保持した選択。H で入力語", "RDSEL": "WRSEL の反転",
-        "INIT_n": "投入時とローダの初期化で L", "BLANK": "最初の SHOW までは H で消灯"})
+        "INIT_n": "投入時とローダの初期化で L", "BLANK": "最初の SHOW までは H で消灯", "HX1B_n": "HX1_n の写し（U5 の 8 回路目）。1 の字形の e・f を消す"})
     c["nets"]["LA0..7"] = "J12 の番地。保護処理中は通信に使われる"; c["nets"]["PD0..15"] = "J12 のデータ。保護処理中は通信に使われる"
     j2 = [x for b in range(16) for x in ([f"LD{b}"] + (["GND"] if b % 4 == 3 else []))] + ["SHOW", "GND", "WR", "INIT_n", "GND", "GND"]
     c["extra_connectors"].insert(0, dict(ref="J2", note="ローダから。26 極のリボン", signals=j2))
