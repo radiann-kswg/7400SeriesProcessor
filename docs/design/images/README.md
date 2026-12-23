@@ -67,6 +67,7 @@
 | `ccp16_extensions.png` | 16 初版の演算。標準 MUL（R0 × R2 → R1:R0）と、拡張 DIV・POW の実行順（呼出し先の表 → 本体のルーチン → 復帰、DIV は値・POW は番地を渡す、算術エラーは C＝1、実行手段なしは書込み前に停止）。専用カードは第 2 版以降の任意経路 | `docs/design/7400sCCP16.md` 3 章・5 章 |
 | `ccp16_calculator.png` | 16 初版の電卓の表示。`−1.2345678e−03`（ニキシー管 8＋2 桁、仮数符号・小数点・e・指数符号は別枠）と、√2（近似、Z＝0）と √4（正確、Z＝1）の比較 | `docs/design/7400sCCP16.md` 4 章 |
 | `ccp16_inherit.png` | 設計案（数量は未確定）。16 初版で 8 の役割を受け継ぐカード案。45 種（継承 41・別枠の 141・追加の 169・299・670）を 5 群の IC の札で示し、最初に試す 3 例（下位 8 bit の入出力、左右シフト、部分積の読戻し）を添える | `docs/design/INHERIT16.md` |
+| `ccp16_boards.png` | 提案（審査待ち）。16 の母板 4 枚（計算板 2・制御・主記憶、どれも B5）の分け方、8 の先行 6 枚のカードの置き場所（カードと母板は同じ縮尺）、下位から上位への桁上げの電流、1 位相の長さ 2.5・5・10 µs と最長の経路の比較 | `docs/design/REQUIREMENTS16.md` 3・4 章、`work-in-progress/2026-12-23_ccp16_requirements/req16.py` |
 | `ccp16_datapath.png` | 比較モデル v0.1 専用。SN74S181 × 4 と SN74S182 × 1 の 16 bit 演算部（C4・C8・C12 の並列生成、C16 から C） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章 |
 | `ccp16_mul.png` | 比較モデル v0.1 専用。FFh × FFh を 4 bit の部分積 4 個で合成し、`00065025` を表示する（初版の MUL でも実測でもない） | `docs/design/7400sCCP16_PROPOSAL.md` 4 章、`sim/programs/ccp16_mul.asm` |
 
@@ -156,3 +157,5 @@
 `manual_parts.png`・`manual_step.png`・`manual_word.png`・`manual_loop.png` は 2026-12-22 に、操作マニュアル（`docs/handouts/7400sCCP8_manual/`、基準 `e1aa1a0`）のために描いた。プログラムの値は `sim/asm.py`・`sim/run.py`、STEP の順は `sim/clock.py` で確かめた。準備の合図（READY・INIT ERR）と再試行は本体、照合のキーはローダに置く（D75・D78・D79・D105）。解除の場所と細かな並びは決まっていない。`manual_parts.png` は同日にこの区別を入れて描き直した（版 1797898272-32d0）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「操作マニュアル」に ManualParts・ManualStep・ManualWord・ManualLoop を置いた（版 1797896073-be01）。
 
 `slot_frame.png` は 2026-12-23 に、スロットの枠の案（`work-in-progress/2026-12-22_slot_budget/README.md`、枠の数字は `235f8eb` の版、電源電流の数え直しは `f9ff9d6`・`a1487f4`）から描いた。札は「一部採用　電源電流は未確定」。遅れ・信号の電流・大きさの枠は所有者が採用し（2026-12-23）、設計側の要件 D156・D157 に記入済みだが、main の要件へは取り込み前。Muse の審査と三者の新しい独立審査は済んでいない。今の値は各カードの設計資料の表の値と見積もりで、実測ではない。換装のしやすさは見込みで、型番の採用ではない。電源電流の枠が決まったら、3 の表と赤い点線の箱を直す。キャンバス「7400sCCP8 アーキテクチャ図」の頁「全体像とデータ・制御の流れ」に SlotFrame を置いた。
+
+`ccp16_boards.png` は 2026-12-23 に、`docs/design/REQUIREMENTS16.md` 第 0.1 版と 16-D11〜D14 から作図し、書き出した（キャンバス「7400sCCP16 図解」の頁「母板の分け方（要件 v0.1）」の Boards16）。面積の割合と電流は `req16.py` の出力。母板の分け方か先行 6 枚の外形が変わったら直す。
