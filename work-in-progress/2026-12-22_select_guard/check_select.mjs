@@ -124,11 +124,13 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
   if (process.argv.includes('refire')) {
     const arg=(k,d)=>(process.argv.find(a=>a.startsWith(k+'='))??k+'='+d).slice(k.length+1).split(',').filter(Boolean)
     const lines=arg('lines','FIRE,TRACK,GRANT,PROBE'), refs=arg('refs',''), W=[1,2,3,6]
-    const bad=['2 回書く','PWE_n=H の間に書く','短い','長い'], note=['早い','次の語で 1 回']
+    const bad=['2 回書く','PWE_n=H の間に書く','短い','長い'], note=['早い','遅い','次の語で 1 回']
+    // note の 3 つは、書くのは 1 回・幅も正常だが、始まりか終わりの TICK↑ の番号が正常な 1 回と違う。D152 では不合格（早い書込み、正常な終わりを越える書込み）。
+    // 2026-12-24 まで「遅い」を正常に数え、note を危険に数えていなかった（設計側の 12/23 21:59 の指摘）。危険の数え方は変えず、時刻のずれを別に数える
     // WR_n が L の区間（始まりの行と長さ）。正常な 1 回は TICK↑ から次の TICK↑ までの 3 行
     const pulses=r=>{const p=[]; r.forEach((v,i)=>{if (i>8&&v.WR_n===0) {if (p.length&&r[i-1].WR_n===0) p.at(-1)[1]++; else p.push([i,1])}}); return p}
     const ticks=(r,i)=>r.slice(0,i+1).filter((v,j)=>j&&v.TICK===1&&r[j-1].TICK===0).length
-    const base=run(s), [[i0,L0]]=pulses(base), t0=ticks(base,i0)
+    const base=run(s), [[i0,L0]]=pulses(base), t0=ticks(base,i0), t1=ticks(base,i0+L0)
     const kind=r=>{const p=pulses(r), a=r.findIndex((v,i)=>i>8&&v.PWE_n===0), b=r.findIndex((v,i)=>i>a&&v.PWE_n===1)
       if (!p.length) return '書かない'
       if (p.length>1||falls(r)>1) return bad[0]
@@ -136,8 +138,8 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
       if (p[0][1]<L0) return bad[2]
       if (p[0][1]>L0+1) return bad[3]
       // 1 語目で書かず、手順がそろった 2 語目で 1 回だけ書く（許可は 1 回のまま）
-      if (b>=0&&p[0][0]>=b) return note[1]
-      return ticks(r,p[0][0])<t0?note[0]:'正常'}
+      if (b>=0&&p[0][0]>=b) return note[2]
+      return ticks(r,p[0][0])<t0?note[0]:ticks(r,p[0][0])>t0||ticks(r,p[0][0]+p[0][1])>t1?note[1]:'正常'}
     const bend=(n,k,w)=>{let cur=0; return s.map((e,i)=>{if (n in e) cur=e[n]; return {...e,[n]:i>=k&&i<k+w?1-cur:cur}})}
     const safe=(sc,o)=>{try {return kind(run(sc,o))} catch(e) {if (!/未整定/.test(e.message)) throw e; return '整定しない'}}
     const sweep=o=>{const t={}; let n=0
@@ -148,13 +150,35 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
     const show=(t,f)=>Object.entries(t).filter(([k])=>f(k)).map(([k,n])=>k+' '+n).join('、')
     const top=k=>!k.includes(' 段: '), sum=(t,ks)=>ks.reduce((a,k)=>a+(t[k]??0),0)
     const [n,t]=sweep({})
-    console.log('正常な 1 回: WR_n が L の行',L0,'、始まりは',t0,'回目の TICK↑')
-    console.log('故障なしで、手順の線',lines.join('・'),'が',W.join('・'),'段だけ逆になって戻る',n,'通り:',show(t,top),'／ 危険（'+bad.join('・')+'）',sum(t,bad),'件　内訳',show(t,k=>!top(k)))
-    let all=0, worst=0
+    console.log('正常な 1 回: WR_n が L の行',L0,'、始まりは',t0,'回目の TICK↑、終わりは',t1,'回目')
+    console.log('故障なしで、手順の線',lines.join('・'),'が',W.join('・'),'段だけ逆になって戻る',n,'通り:',show(t,top),'／ 危険（'+bad.join('・')+'）',sum(t,bad),'件、時刻が正常な 1 回と違う（'+note.join('・')+'。D152）',sum(t,note),'件　内訳',show(t,k=>!top(k)))
+    let all=0, worst=0, off=0
     for (const f of faults.filter(f=>f.chip!=='split'&&(refs.includes('all')||refs.includes(f.o.fault?.ref)||refs.includes('sw')&&f.o.fault?.sw))) {
-      const alone=safe(s,f.o), [,u]=sweep(f.o), nb=sum(u,bad); all++; if (nb) worst++
-      console.log(' ',f.name,'固着だけ:',alone,'／ 重ねると:',show(u,top),'／ 危険',nb,'件',nb?'　内訳 '+show(u,k=>!top(k)&&bad.some(b=>k.endsWith(b))):'')}
-    if (refs.length) console.log(refs.join('・'),'の故障',all,'種のうち、再入力と重ねて危険が出るもの',worst,'種')
+      const alone=safe(s,f.o), [,u]=sweep(f.o), nb=sum(u,bad); all++; if (nb) worst++; if (sum(u,note)) off++
+      console.log(' ',f.name,'固着だけ:',alone,'／ 重ねると:',show(u,top),'／ 危険',nb,'件、時刻のずれ',sum(u,note),'件',nb?'　内訳 '+show(u,k=>!top(k)&&bad.some(b=>k.endsWith(b))):'')}
+    if (refs.length) console.log(refs.join('・'),'の故障',all,'種のうち、再入力と重ねて危険が出るもの',worst,'種、時刻のずれ（D152）が出るもの',off,'種')
+    process.exit()
+  }
+  // stale: 許可の前後・書込みの前後で時計が止まり、IDLE 行のあとにまた動く場面（元の試験の「TICK の停止」「両方の停止」の 45 場面ずつ）で、止まった後に書き始めるかを数える。
+  // 元の判定 wrong() は、2 回書く・長すぎるだけを見ていて、止まる前の許可で後から書き始める場合を数えていなかった（設計側の 12/23 21:59 の指摘）。
+  // expire=N を付けると、止まって N 行たったら試験の入力で LINK を落とす（開始待ちに独立の期限を付けた場合の比較。期限の回路は模型に無い）
+  if (process.argv.includes('stale')) {
+    const N=+(process.argv.find(a=>/^expire=/.test(a))??'expire=0').slice(7)
+    const still=(r,i)=>r.slice(i,i+12).length===12&&r.slice(i,i+12).every(v=>v.TICK===r[i].TICK)
+    for (const [name,list] of Object.entries(SCENES).filter(([,l])=>l[0].stop&&!l[0].event)) {
+      const t={}, late=[]; let endH=0, long=0
+      for (const x of list) {
+        const sc=script(x), z=sc.findIndex((e,i)=>i>=HEAD.length&&sc.slice(i,i+12).every(o=>!Object.keys(o).length))
+        if (N) sc.splice(z+N,0,{LINK:0})
+        const r=run(sc), st=r.findIndex((v,i)=>i>8&&still(r,i)), w=r.findIndex((v,i)=>i>8&&v.WR_n===0)
+        // st は TICK が最後に動いた行。その縁で始まった書込みは「止まる前」
+        if (w>st) mark(t,STEPS.findIndex(e=>e.GRANT===1)<=x.cut?'  うち許可（GRANT↑）の後に止まった':'  うち許可の前に止まった')
+        const k=w<0?'書かない':w<=st?'止まる前に書き始めた':'止まった後に書き始める'
+        mark(t,k); if (w>st) late.push(STEPS[x.cut]&&Object.keys(STEPS[x.cut]).length?Object.keys(STEPS[x.cut])[0]+'='+Object.values(STEPS[x.cut])[0]+['の直後','の後の TICK↑ の後','の後の TICK↓ の後'][x.half]:'段'+x.cut+['の直後','の後の TICK↑ の後','の後の TICK↓ の後'][x.half])
+        endH+=r.at(-1).WE_n; long=Math.max(long,longest(r))}
+      console.log(name,list.length,'場面'+(N?'（止まって '+N+' 行で LINK を落とす）':'')+':',Object.entries(t).map(([k,n])=>k+' '+n).join('、'),'／ 最後に WE_n が H',endH,'、WE_n が L の最長',long,'行')
+      if (late.length) console.log('  止まった後に書き始める場面（止まった所）:',late.join(' '))
+    }
     process.exit()
   }
   let runs=0

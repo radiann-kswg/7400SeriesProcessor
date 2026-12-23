@@ -239,4 +239,6 @@ node <このフォルダ>/check_select.mjs <Codex の 2026-12-22_order の場所
 
 `none` で禁止なし、`tick_live` で改良形、`seen`・`gate` で Z1・R1 と V1 を足す（`tick_live` と一緒に使う）、`done` で完了の条件、`read` で読出し中の故障と電源の予告、`series` で直列案（`seen`・`gate` と一緒に使う。`gate` は G3 の余りのゲートを使う）、`hidden` で気づけない故障の上に重なる 2 つ目、`stopmem` で STOP の途切れ、`cross` で基板をまたぐ線の途切れ、`split` で SRAM の隣に残す回路の探索（`series seen gate stopmem split` と一緒に。`tries=` と `seed=` で探す回数と順番、`dark` で気づけない途切れを許す。8 回で約 20 分）、`refire` で手順の線の再入力（`refs=U2,U1,sw` で挙げた IC やスイッチの固着と重ねる。`all` は全部で約 20 分。`show` で危険な場合の波形。結果は [案 A の集計](../2026-12-23_pmem_sdp/README.md)）、`pwewin` で 2 本目の経路に PWE_n の条件を足した形、`parts` で試験に使った IC の表、`wire:Y1.4=VCC` の形で 1 本だけ繋ぎ替え、`live` で OPEN を LIVE で消す形、`late` で途中で壊れる場合だけになる。`check_fault.mjs`（d6370a8）は書き換えず、SHA-256 を確かめてから読み込んだ写しに差し込む。Digital v0.31 の DIL（74132 は 7400 で代用）で 8,017 行が一致し、誤配線 3 種を検出した。
 
+`refire` は手順の線の再入力（始まりと終わりの TICK↑ の番号も正常な 1 回と比べる。2026-12-24 に足した）、`stale` は時計が止まって動く 45 場面で止まった後に書き始めるかを数える（`expire=N` で、止まって N 行で LINK を落とす）。結果は [案 A の集計](../2026-12-23_pmem_sdp/README.md) の 2 章。
+
 番地とデータの線は `python -B check_bus.py`（1 秒。Codex の別の版の `guard.py` を使うときは、そのフォルダを引数に渡す。19af8c0 でも同じ結果）。
