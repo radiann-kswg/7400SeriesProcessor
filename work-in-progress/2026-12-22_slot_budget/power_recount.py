@@ -267,6 +267,7 @@ def main():
         for how, (b, h, f) in hows.items():
             print(f'| {name} | {how} | {b} | {h} | {f} | {cap - f} |')
             if f > cap: bad.append(f'ローダが仮の値を超える {name} {how}')
+    print('EEPROM の案の残りは「足りる」という判定ではない。4060 の発振の段ほかと、PD がぶつかり続ける故障の電流が表に入っていないので、設計側の照合（2026-12-24 03:58）でも合格と扱わない。仮の値は維持。')
 
     print('\n## 8. スロット別の銅箔の降下（mV。母板 T5d の写し、5 V は左右とも J21 で受ける。VCC 側＋GND 側）')
     cases = (('now', '今'), ('frame', '仮の枠'), ('alloc', '仮の枠＋仮の割り当て'))
