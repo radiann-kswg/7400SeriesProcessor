@@ -17,7 +17,7 @@ SPECS = [
     spec("LM339", "TI SLCS006Z", [("1OUT", "open_collector"), ("2OUT", "open_collector"), ("VCC", "power"), ("2IN-", "input"), ("2IN+", "input"), ("1IN-", "input"), ("1IN+", "input"),
                                  ("3IN-", "input"), ("3IN+", "input"), ("4IN-", "input"), ("4IN+", "input"), ("GND", "ground"), ("4OUT", "open_collector"), ("3OUT", "open_collector")], 90, "資料の文字と KiCad 10 の記号が一致。頁の図は未目視"),
     spec("LM4040-LP", "TI SLOS456Q", [("NC/A", P), ("K", P), ("A", P)]),
-    spec("TL431-LP", "TI SLVS543S", [("K", P), ("A", P), ("REF", P)], 95, "p.4 の LP（TO-92）の図と Table 5-1 を目視（1 CATHODE、2 ANODE、3 REF）。12-22 の版は 1 と 3 が逆だった", "2026-12-23"),
+    spec("TL431-LP", "TI SLVS543S", [("REF", P), ("A", P), ("K", P)], 90, "平らな面を手前に置いて上から見ると左から REF・A・K（p.4 の LP の上面図を目視）。番号は KiCad 10 の Package_TO_SOT_THT:TO-92_Inline の穴（平らな面を手前にして左から 1・2・3）と記号 TL431LP に合わせた。同じ資料の Table 5-1 は LP の CATHODE を 1、REF を 3 と数えていて、穴の番号と向きが逆なので、表の番号では配線しない。実物の足での照合はまだ", "2026-12-23"),
     spec("BT152", "WeEn BT152-600R, 2018-09-05, p.2", [("K", P), ("A", P), ("G", P)]),
     spec("NPN-EBC", "KiCad 10 の 2N3904", [("E", P), ("B", P), ("C", P)], 70, "KiCad の記号だけが根拠"),
     spec("PNP-EBC", "KiCad 10 の 2N3906", [("E", P), ("B", P), ("C", P)], 70, "KiCad の記号だけが根拠"),
@@ -74,7 +74,7 @@ def card():
         two("R", "R23", "1k", "許可の表示", "PWR_LED", "LEDOK"), two("LED", "D5", "緑", "電源の許可", "GND", "LEDOK"),
         # 過電圧（監視とは別の部品で閉じる）
         two("R", "R24", "11.8k 0.1%", "過電圧の分圧（上）", "VCC", "OVR"), two("R", "R25", "10k 0.1%", "過電圧の分圧（下）", "OVR", "GND"), two("C", "C12", "220p", "過電圧の雑音除け", "OVR", "GND"),
-        ic("U4", "TL431-LP", "TL431BCLP", "過電圧の判定", "OVK GND OVR"),
+        ic("U4", "TL431-LP", "TL431BCLP", "過電圧の判定", "OVR GND OVK"),
         two("R", "R26", "1k", "U4 が働くまで Q3 を切る", "VCC", "OVB"), two("R", "R27", "220", "Q3 のベース", "OVB", "OVK"),
         ic("Q3", "PNP-EBC", "2N3906", "サイリスタのゲートを押す", "VCC OVB OVG"),
         two("R", "R28", "47", "ゲートの電流", "OVG", "SCRG"), two("R", "R29", "220", "漏れで点弧させない", "SCRG", "GND"), two("C", "C13", "22n", "雑音で点弧させない", "SCRG", "GND"),

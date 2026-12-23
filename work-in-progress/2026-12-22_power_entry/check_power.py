@@ -123,7 +123,7 @@ def netlist(setup, stop, measures, contact=None, wiper=W, closed=True):
         elif part == "LM339":
             for i, (a, b, o) in enumerate(((6, 7, 1), (4, 5, 2), (8, 9, 14), (10, 11, 13))): out.append(f"X{r}{i} {p[str(a)]} {p[str(b)]} {p[str(o)]} {p['3']} CMP")
         elif part == "LM4040-LP": out.append(f"X{r} {p['2']} {p['3']} REF25")
-        elif part == "TL431-LP": out.append(f"X{r} {p['3']} {p['2']} {p['1']} T431")   # LP: 1 K、2 A、3 REF
+        elif part == "TL431-LP": out.append(f"X{r} {p['1']} {p['2']} {p['3']} T431")   # LP: 1 REF、2 A、3 K（KiCad の TO-92_Inline の穴の番号）
         elif part == "BT152": out.append(f"X{r} {p['1']} {p['2']} {p['3']} SCR")
         elif part in ("NPN-EBC", "PNP-EBC"): out.append(f"Q{r} {p['3']} {p['2']} {p['1']} {'QN' if part[0]=='N' else 'QP'}")
         elif part == "74x11":

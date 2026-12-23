@@ -4,12 +4,12 @@
  "source": {
   "doc_id": "TI SLVS543S",
   "checked": "2026-12-23",
-  "method": "p.4 の LP（TO-92）の図と Table 5-1 を目視（1 CATHODE、2 ANODE、3 REF）。12-22 の版は 1 と 3 が逆だった",
-  "confidence": 95
+  "method": "平らな面を手前に置いて上から見ると左から REF・A・K（p.4 の LP の上面図を目視）。番号は KiCad 10 の Package_TO_SOT_THT:TO-92_Inline の穴（平らな面を手前にして左から 1・2・3）と記号 TL431LP に合わせた。同じ資料の Table 5-1 は LP の CATHODE を 1、REF を 3 と数えていて、穴の番号と向きが逆なので、表の番号では配線しない。実物の足での照合はまだ",
+  "confidence": 90
  },
  "pins": {
   "1": {
-   "name": "K",
+   "name": "REF",
    "dir": "passive"
   },
   "2": {
@@ -17,7 +17,7 @@
    "dir": "passive"
   },
   "3": {
-   "name": "REF",
+   "name": "K",
    "dir": "passive"
   }
  }
