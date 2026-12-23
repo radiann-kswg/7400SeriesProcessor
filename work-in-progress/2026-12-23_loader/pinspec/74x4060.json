@@ -1,0 +1,80 @@
+{
+ "part": "74x4060",
+ "package_pins": 16,
+ "source": {
+  "file": "SCLS161D · 2003-09",
+  "url": "https://www.ti.com/lit/gpn/sn74hc4060",
+  "page": "PDF p.1–2",
+  "checked": "2026-12-15",
+  "confidence": 95,
+  "device": "SN74HC4060N",
+  "package": "PDIP-16",
+  "method": "7400SeriesCollection docs/design/pinouts.json から写した"
+ },
+ "pins": {
+  "1": {
+   "name": "QL",
+   "dir": "output"
+  },
+  "2": {
+   "name": "QM",
+   "dir": "output"
+  },
+  "3": {
+   "name": "QN",
+   "dir": "output"
+  },
+  "4": {
+   "name": "QF",
+   "dir": "output"
+  },
+  "5": {
+   "name": "QE",
+   "dir": "output"
+  },
+  "6": {
+   "name": "QG",
+   "dir": "output"
+  },
+  "7": {
+   "name": "QD",
+   "dir": "output"
+  },
+  "8": {
+   "name": "GND",
+   "dir": "ground"
+  },
+  "9": {
+   "name": "CLKO",
+   "dir": "output"
+  },
+  "10": {
+   "name": "/CLKO",
+   "dir": "output"
+  },
+  "11": {
+   "name": "CLKI",
+   "dir": "input"
+  },
+  "12": {
+   "name": "CLR",
+   "dir": "input"
+  },
+  "13": {
+   "name": "QI",
+   "dir": "output"
+  },
+  "14": {
+   "name": "QH",
+   "dir": "output"
+  },
+  "15": {
+   "name": "QJ",
+   "dir": "output"
+  },
+  "16": {
+   "name": "VCC",
+   "dir": "power"
+  }
+ }
+}
