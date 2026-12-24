@@ -57,7 +57,7 @@ LOADER_EST = {
     'SRAM の案（IC 39〜41 個）': (204, 250),
     'EEPROM の案＋所有者 2026-12-24 の条件と 36 通りの見張り（IC 50〜52 個）': (321, 321),
 }
-PD_CLASH = 130                                           # 同 README「直列抵抗の値」。PD の直列抵抗を 680 Ω ±5 % にして 16 本がぶつかり続ける故障の上乗せ mA（1 kΩ ±5 % なら 88）。抵抗は未採用
+PD_CLASH = {'680 Ω': 130, '1 kΩ': 88}                     # 同 README「直列抵抗の値」（main 05c2688）。PD の直列抵抗（±5 %）ごとの、16 本がぶつかり続ける故障の上乗せ mA。値は未採用で、判定の条件しだいで変わる
 HEX_DICC = 24*2.9                                        # hex_view2 の保持の段（HCT574・HCT273）に TTL の H が来て増える分。PD 16 本＋LA 8 本 × 2.9 mA（SCLS177H p.5、SCLS068H p.5。2026-12-23 に頁を目視。hex_view2/DESIGN.md 6 章）
 HEX_FAULT = 59                                           # 同 6 章。U15 の出力が固まり、2 組の 574 が逆の値を出し続けたときの 16 本の合計の上限 mA（直列 1.5 kΩ）。故障のときだけ
 LD_LED = 16*(5.25 - 1.6)/1.235                           # LD の黄 LED 16 灯。1.3 kΩ −5 %・VF 1.6 V（2026-12-23_loader/README.md。pmem の番地の LED と同じ付け方）
@@ -277,9 +277,9 @@ def main():
     hexadd = LOADER_NOW['共通部だけ（U1〜U20、SRAM のまま）']['単純な和'][1] - LOADER_NOW['共通部だけ（U1〜U20、SRAM のまま）']['単純な和'][0]   # 16 進表示の上限と入力の増分
     est = [(f'{n}{"" if lo == hi else "・" + w}', x + hexadd) for n, (lo, hi) in LOADER_EST.items() for w, x in (('下', lo), ('上', hi)) if w == '下' or lo != hi]
     est.append(('EEPROM の案（いまの配線の 37 個）', LOADER_NOW['共通部＋書込みの手順（EEPROM の案、U21〜U37）']['単純な和'][1]))
-    print(f'\n見積もりの値（回路の担当、2026-12-24。配線していない。判定には入れない）。故障は 1 つと数える（表示の故障 {HEX_FAULT} mA か、PD がぶつかり続ける故障 {PD_CLASH} mA）')
-    print(f'| 見積もり | ＋16 進表示 | ＋表示の故障 | 仮の値 {cap} mA の残り | ＋PD のぶつかり | 仮の値 {cap} mA の残り |\n|---|---:|---:|---:|---:|---:|')
-    for n, h in est: print(f'| {n} | {h} | {h + HEX_FAULT} | {cap - h - HEX_FAULT:+d} | {h + PD_CLASH} | {cap - h - PD_CLASH:+d} |')
+    print(f'\n見積もりの値（回路の担当、2026-12-24。配線していない。判定には入れない）。故障は 1 つと数える（表示の故障 {HEX_FAULT} mA か、PD がぶつかり続ける故障 {"・".join(f"{r} で {x} mA" for r, x in PD_CLASH.items())}）')
+    print(f'| 見積もり | ＋16 進表示 | ＋表示の故障 | 仮の値 {cap} mA の残り |' + ''.join(f' ＋PD のぶつかり（{r}） | 仮の値 {cap} mA の残り |' for r in PD_CLASH) + '\n|---|---:|---:|---:|' + '---:|---:|'*len(PD_CLASH))
+    for n, h in est: print(f'| {n} | {h} | {h + HEX_FAULT} | {cap - h - HEX_FAULT:+d} |' + ''.join(f' {h + x} | {cap - h - x:+d} |' for x in PD_CLASH.values()))
     print('EEPROM の案の残りは「足りる」という判定ではない。4060 の発振の段ほかと、PD がぶつかり続ける故障の電流が表に入っていないので、設計側の照合（2026-12-24 03:58）でも合格と扱わない。仮の値は維持。')
 
     print('\n## 8. スロット別の銅箔の降下（mV。母板 T5d の写し、5 V は左右とも J21 で受ける。VCC 側＋GND 側）')
@@ -370,7 +370,7 @@ def main():
         print(f'| {n} | {d:.2f} | {"—" if hm is None else f"{hm:.2f}"} | {mg:+.2f} |')
         if mg < 0: bad.append(f'J10 の谷 {n}')
     print(f'\n見積もりの値を J13 に片寄せしたとき（ほかは仮の枠＋仮の割り当てのまま。判定には入れない）\n| J13 の電流 mA | 5 V の合計 A | 降圧器 6 A の % | J10 の一番悪い極 mV | 谷の余り mV（コイル無し） | 降圧器の損失 W |\n|---|---:|---:|---:|---:|---:|')
-    for n, x in [('仮の値', cap)] + [(f'{n}＋{w}', h + f) for n, h in est for w, f in (('表示の故障', HEX_FAULT), ('PD のぶつかり', PD_CLASH)) if h + f > cap]:
+    for n, x in [('仮の値', cap)] + [(f'{n}＋{w}', h + f) for n, h in est for w, f in (('表示の故障', HEX_FAULT), *((f'PD のぶつかり（{r}）', x) for r, x in PD_CLASH.items())) if h + f > cap]:
         amps = dict(base, J13=x/1000); d = sum(copper(amps)['J10']); t = sum(amps.values())
         print(f'| {x}（{n}） | {t:.2f} | {t/6*100:.0f} | {d:.2f} | {valley - 27.5 - d - 5000:+.2f} | {ptn(t)[0]:.2f} |')
     print(f'極の平均は、カードの中で J10 の VCC 2 極（1・72 番）と GND 18 極がつながっているときにカードが見る値の目安（接点の抵抗が銅箔の差より大きく、電流が等分に近いとき）。'
