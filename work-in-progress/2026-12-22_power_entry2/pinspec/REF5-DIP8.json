@@ -2,10 +2,10 @@
  "part": "REF5-DIP8",
  "package_pins": 8,
  "source": {
-  "doc_id": "Linear Technology LT1236（1995 年版の複写）",
-  "checked": "2026-12-22",
-  "method": "複写の文字だけ。現行版の図で確かめるまで使わない",
-  "confidence": 75
+  "doc_id": "Linear Technology LT1236 データシート（LT/GP 0695、© 1995）p.2",
+  "checked": "2026-12-24",
+  "method": "p.2 の N8（8-Lead PDIP）の上面図を目視（8 本とも一致）。1・3・7・8 番の NC は中でつながっていて、外に何もつながない。5 番の TRIM は開放で使う。2026-12-24 にメーカー（Analog Devices）の製品の頁から取った版で、1995 年の版のまま",
+  "confidence": 95
  },
  "pins": {
   "1": {

@@ -23,7 +23,7 @@ SPECS = [
     spec("PNP-EBC", "onsemi 2N3906/D Rev. 4 (2010-02), p.1", [("E", P), ("B", P), ("C", P)], 90, "2N3906。p.1 の記号と外形の図（TO-92、CASE 29 STYLE 1）を目視: 1 = EMITTER、2 = BASE、3 = COLLECTOR。印字の面を手前、足を下にして左から 1・2・3", "2026-12-24"),
     spec("SCHOTTKY-SUPPLY", "onsemi 1N5820/D Rev. 11 (2023-11), p.1", [("K", "power_out"), ("A", P)], 90, "1N5822。p.1 を目視: 軸リード（DO-201AD、CASE 267-05 STYLE 1）、帯のある側が陰極（K）。VBULK の唯一の供給元として扱うため、2 端子の DIODE と別に置く", "2026-12-24"),
     spec("INDUCTOR", "10 µH・直流 6 A 以上（型番未選定）", [("1", P), ("2", "power_out")], 80, "極性なし。VIN_U1 の唯一の供給元として扱うため、2 番を供給側に置く"),
-    spec("REF5-DIP8", "Linear Technology LT1236（1995 年版の複写）", [("NC", "nc"), ("VIN", "power"), ("NC", "nc"), ("GND", "ground"), ("TRIM", P), ("VOUT", P), ("NC", "nc"), ("NC", "nc")], 75, "複写の文字だけ。現行版の図で確かめるまで使わない"),
+    spec("REF5-DIP8", "Linear Technology LT1236 データシート（LT/GP 0695、© 1995）p.2", [("NC", "nc"), ("VIN", "power"), ("NC", "nc"), ("GND", "ground"), ("TRIM", P), ("VOUT", P), ("NC", "nc"), ("NC", "nc")], 95, "p.2 の N8（8-Lead PDIP）の上面図を目視（8 本とも一致）。1・3・7・8 番の NC は中でつながっていて、外に何もつながない。5 番の TRIM は開放で使う。2026-12-24 にメーカー（Analog Devices）の製品の頁から取った版で、1995 年の版のまま", "2026-12-24"),
     spec("FUSE", "5×20 mm の管ヒューズ", [("1", P), ("2", P)], 95, "極性なし"),
 ]
 
