@@ -219,13 +219,13 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
     console.log('故障なし',list.length,'場面: 最後に WE_n が L',base.filter(r=>r.at(-1).WE_n===0).length,'、素の WE_n が L の最長',lim,'行')
     let all=0; const hit=[]
     for (const f of faults.filter(f=>f.chip!=='split'&&(refs.includes('all')||refs.includes('chips')&&f.chip===true||refs.includes(f.o.fault?.ref)||refs.includes('sw')&&f.o.fault?.sw))) {
-      all++; let end=0,long=0,mx=0,loose=0,only=0; const where={}
+      all++; let end=0,long=0,mx=0,loose=0,only=0; const where={}, len={}
       for (const [k,x] of list) {
         let r; try {r=run(script(x),f.o)} catch(e) {if (!/未整定/.test(e.message)) throw e; loose++; continue}
         const m=rawLong(r), e=r.at(-1).WE_n===0; mx=Math.max(mx,m); if (e) end++; if (m>lim) long++
         // only: 素の WE_n では長い・残るが、SRAM に届く書込みの判定（元の wrong）では誤りにならない場面
-        if ((e||m>lim)&&!wrong(r,x)) {only++; mark(where,k)}}
-      if (end||long) hit.push(f.name+': '+lim+' 行より長い '+long+' 場面（最長 '+mx+' 行）、最後まで L '+end+' 場面、そのうち元の判定では誤りにならない '+only+' 場面'+(only?'（'+Object.entries(where).map(([k,n])=>k+' '+n).join('、')+'）':'')+(loose?'、整定しない '+loose:''))}
+        if ((e||m>lim)&&!wrong(r,x)) {only++; mark(where,k); len[k]=Math.max(len[k]??0,m)}}
+      if (end||long) hit.push(f.name+': '+lim+' 行より長い '+long+' 場面（最長 '+mx+' 行）、最後まで L '+end+' 場面、そのうち元の判定では誤りにならない '+only+' 場面'+(only?'（'+Object.entries(where).map(([k,n])=>k+' '+n+'・最長 '+len[k]+' 行').join('、')+'）':'')+(loose?'、整定しない '+loose:''))}
     console.log(refs.join('・'),'の故障',all,'種 ×',list.length,'場面: 素の WE_n が長く L になる・L のまま残る故障',hit.length,'種')
     for (const h of hit) console.log('  ',h)
     process.exit()
