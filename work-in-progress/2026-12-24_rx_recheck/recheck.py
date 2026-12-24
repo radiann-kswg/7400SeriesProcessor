@@ -1,0 +1,463 @@
+"""書込み保護の最終段（比較用の形 slot＋期限、INIT 案）を、別の書き方の模型で数え直す。
+
+設計側（Codex）の 2026-12-24 04:00 の指摘「RX（74x132）の出力が全部 H に固着し、両方の時計も止まると、
+選択は外れても WE_n が L のまま残る場面が 675 のうち 6 ある。OPEN のゲートを別の IC（DA）へ移すと 0 になる」の独立の照合。
+机上の模型で、実物は測っていない。採用・合格の判定ではない（審査待ち）。
+
+- 回路の結線は parts.json（check_select.mjs の `series seen gate stopmem slot wait parts` が出す 26 個）に、
+  設計側の start.mjs（設計枝 0f19ea8）の INIT 案と同じ IC を足したもの。結線はこのファイルの ADD に書き写した。
+- 模型は 7400SeriesEmulator を使わない。7474 は「立上りで D を取る・CLR と PRE は非同期」の動作の模型（設計側は NAND 6 個の模型）。
+- 台本（HEAD・STEPS・AGAIN・675 場面）、時間の測定（HOT・HOT2・開始待ちの期限）、異常の記憶 armed の数え方は
+  check_fault.mjs・select_compare.mjs・start.mjs を読んで、同じ決まりを書き直した。
+
+使い方: python3 -B recheck.py [quick]　／　python3 -B recheck.py sweep（故障 1 つずつの全部。4 並列で約 30 分）
+　　　　python3 -B recheck.py midway（途中からの固着。約 3 分）　／　python3 -B recheck.py control（対照）　／　python3 -B recheck.py inside（DA・DB の出力ごとの組み合わせ。4 並列で約 3 分）
+"""
+import json
+import sys
+from itertools import product
+from pathlib import Path
+
+HERE = Path(__file__).parent
+BASE = json.loads((HERE / 'parts.json').read_text('utf-8'))
+ADD = [  # start.mjs の INIT 案（mode が track → mixed → log → init と重なった最後の形）
+    ('DA', '74x132', 'INIT_n T2A_n NA NA VCC CHGA GND NC GND GND ENA_n SLOTA OKA VCC'),
+    ('DB', '74x132', 'INIT_n T2B_n NB NB VCC CHGB GND NC GND GND ENB_n SLOTB OKB VCC'),
+    ('LA', '74x74', 'EXPA_n VCC RECOVER VCC OKA NC GND NC NC VCC GND GND GND VCC'),
+    ('LB', '74x74', 'EXPB_n VCC RECOVER VCC OKB NC GND NC PR0 VCC TICK PRM INIT_n VCC'),
+    ('AND1', '74x11', 'SLOTA OKA OKA OKB VCC BOTH GND NC GND GND GND ENA VCC VCC'),
+    ('DB1', '74x74', 'INIT_n PR0 TICK VCC PR1 NC GND NC PR2 VCC TICK PR1 INIT_n VCC'),
+    ('DB2', '74x74', 'INIT_n PR2 TICK VCC PR3 NC GND NC PR4 VCC TICK PR3 INIT_n VCC'),
+    ('DB0', '74x74', 'INIT_n VCC TICK VCC PRM NC GND NC NC VCC GND GND GND VCC'),
+]
+REWIRE = [('SA1', 10, 'EXPA_n', 'VCC'), ('SB1', 10, 'EXPB_n', 'VCC'), ('U7', 13, 'SLOTA', 'ENA'), ('X2', 13, 'SLOTB_n', 'ENB_n'), ('SB1', 2, 'TRACK', 'PR4')]
+# OPEN を作るゲートの置き場所。rx = いまの形（RX.11）、da = 設計側の分離案（DA.11）
+MOVES = {'rx': [], 'da': [('RX', 12, 'OPEN_n', 'GND'), ('RX', 13, 'VCC', 'GND'), ('RX', 11, 'OPEN', 'NC'), ('DA', 12, 'SLOTA', 'OPEN_n'), ('DA', 13, 'OKA', 'VCC'), ('DA', 11, 'ENA_n', 'OPEN')]}
+UNITS = {'74x11': [(1, 2, 13, 12), (3, 4, 5, 6), (9, 10, 11, 8)]}
+TWO = [(1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11)]
+FF = [(1, 2, 3, 4, 5, 6), (13, 12, 11, 10, 9, 8)]
+
+
+def chips(move):
+    c = {p['ref']: dict(ref=p['ref'], part=p['part'], pins={int(k): v for k, v in p['pins'].items()}) for p in BASE}
+    for ref, part, nets in ADD:
+        c[ref] = dict(ref=ref, part=part, pins=dict(enumerate(nets.split(), 1)))
+    for ref, pin, old, new in REWIRE + MOVES[move]:
+        assert c[ref]['pins'][pin] == old, (ref, pin, c[ref]['pins'][pin])
+        c[ref]['pins'][pin] = new
+    return list(c.values())
+
+
+def outs(p):
+    return [5, 6, 9, 8] if p['part'] == '74x74' else [u[-1] for u in UNITS.get(p['part'], TWO)]
+
+
+class Unsettled(Exception):
+    pass
+
+
+class Circuit:
+    """fault: ref・pin（足 1 本）か ref・all（出力の全部）を v に固着。ref・pins={足: 値} は出力ごとに別の値。sw: 直列のスイッチの開放と短絡。"""
+
+    def __init__(self, parts, fault=None):
+        f = fault or {}
+        self.gates, self.ffs, self.const = [], [], {}
+        hit = lambda p, pin: f.get('ref') == p['ref'] and (f.get('pin') == pin or pin in f.get('pins', ()) or (f.get('all') and pin in outs(p)))
+        val = lambda pin: f['pins'][pin] if 'pins' in f else f['v']
+        late = lambda net, to: self.gates.append(('or', [net, 'KN'], to) if f['v'] else ('and', [net, 'K'], to)) or to
+        for p in parts:
+            def src(pin):
+                if not hit(p, pin):
+                    return p['pins'][pin]
+                return late(p['pins'][pin], f"{p['ref']}.late{pin}") if f.get('late') else 'VCC' if val(pin) else 'GND'
+
+            def dst(pin):
+                net = p['pins'][pin]
+                if net.startswith('NC'):
+                    return p['ref'] + '.nc' + str(pin)
+                if hit(p, pin):
+                    cut = p['ref'] + '.cut' + str(pin)
+                    if f.get('late'):
+                        late(cut, net)
+                    else:
+                        self.const[net] = val(pin)
+                    return cut
+                return net
+            if p['part'] == '74x74':
+                for c, d, k, s, q, n in FF:
+                    self.ffs.append(dict(clr=src(c), d=src(d), clk=src(k), pre=src(s), q=dst(q), n=dst(n), was=0))
+            else:
+                for u in UNITS.get(p['part'], TWO):
+                    self.gates.append(({'74x11': 'and', '74x32': 'or', '74x132': 'nand'}[p['part']], [src(i) for i in u[:-1]], dst(u[-1])))
+        a = 'GND' if f.get('sw') == 'openA' else 'VCC' if f.get('sw') == 'shortA' else 'PULSE'
+        b = 'GND' if f.get('sw') == 'openB' else 'VCC' if f.get('sw') == 'shortB' else 'OPEN'
+        self.gates += [('nand', [a, b], 'WE_n'), ('and', ['A', 'B'], 'AB_MON'), ('and', ['AB_MON', 'PF_n'], 'PWR')]
+        self.v = {'VCC': 1, 'GND': 0, 'K': 1, 'KN': 0}
+        for g in self.gates:
+            for n in g[1] + [g[2]]:
+                self.v.setdefault(n, 0)
+        for x in self.ffs:
+            for n in (x['clr'], x['d'], x['clk'], x['pre']):
+                self.v.setdefault(n, 0)
+            self.v[x['q']], self.v[x['n']] = 0, 1
+        self.v.update(self.const)
+
+    def settle(self, changes):
+        v = self.v
+        v.update(changes)
+        v.update(self.const)
+        for _ in range(60):
+            for _ in range(200):
+                moved = False
+                for kind, ins, y in self.gates:
+                    if y in self.const:
+                        continue
+                    r = all(v[i] for i in ins) if kind != 'or' else any(v[i] for i in ins)
+                    r = int(not r) if kind == 'nand' else int(r)
+                    if v[y] != r:
+                        v[y] = r
+                        moved = True
+                if not moved:
+                    break
+            else:
+                raise Unsettled()
+            new = []
+            for x in self.ffs:
+                clr, pre, clk = v[x['clr']], v[x['pre']], v[x['clk']]
+                q = (1, 1) if not clr and not pre else (0, 1) if not clr else (1, 0) if not pre else (v[x['d']], 1 - v[x['d']]) if clk and not x['was'] else None
+                new.append((x, clk, q))
+            moved = False
+            for x, clk, q in new:
+                x['was'] = clk
+                if q:
+                    for net, val in ((x['q'], q[0]), (x['n'], q[1])):
+                        if net not in self.const and v[net] != val:
+                            v[net] = val
+                            moved = True
+            if not moved:
+                return v
+        raise Unsettled()
+
+
+INPUTS = ['HOT2', 'INIT0_n', 'INIT_n', 'A', 'B', 'PF_n', 'STOP', 'FIX', 'Z', 'LOG', 'GRANT', 'TICK', 'WATCH', 'PREARM', 'PROBE', 'TRACK', 'FIRE', 'LOE_n', 'PWE_n', 'HOT', 'EXPA_n', 'EXPB_n', 'RECOVER']
+LIMIT, OFF, LONG, IDLE, WAIT = 9, 3, 44, 60, 36
+HEAD = [{'INIT0_n': 1}, {'A': 1, 'B': 1, 'PF_n': 1}, {'GRANT': 1, 'TICK': 1, 'RECOVER': 1}, {'GRANT': 0, 'TICK': 0, 'RECOVER': 0}, {'PREARM': 1}, {'PREARM': 0}]
+STEPS = [{'INIT_n': 1}, {'LOGGED': 1}, {'GRANT': 1}, {'GRANT': 0}, {'PROBE': 1}, {'PWE_n': 0}, {'TRACK': 1}, {'FIRE': 1}, {}, {}, {}, {'FIRE': 0}, {'TRACK': 0}, {'PROBE': 0}, {'PWE_n': 1}]
+AGAIN = [{'LOGGED': 0}, {'LOGGED': 1}, {'GRANT': 1}, {'GRANT': 0}, {'PROBE': 1}, {'PWE_n': 0}, {'TRACK': 1}, {'FIRE': 1}, {}, {}, {}]
+
+
+def script(cut=-1, half=0, event=(), stop=None, resume=True, **_):
+    out = list(HEAD)
+    for i, s in enumerate(STEPS + AGAIN):
+        out.append(s)
+        for h, c in enumerate(([], [{'TICK': 1}], [{'TICK': 0}])):
+            out += c
+            if i == cut and h == half:
+                out += ([{'FREEZE': True}] if stop == 'both' else []) + list(event) + ([{}] * IDLE if stop else [])
+                if not resume:
+                    return out
+                out += [{'FREEZE': False}] if stop == 'both' else []
+    return out
+
+
+WHERE = [dict(cut=c, half=h) for c in range(len(STEPS)) for h in range(3)]
+SCENES = {
+    '離脱': [dict(w, event=e, down='LINK') for w in WHERE for e in ([{'LINK': 0}, {'LINK': 1}], [{'LINK': 0}])],
+    'TICKの停止': [dict(w, stop='tick') for w in WHERE],
+    '両方の停止': [dict(w, stop='both') for w in WHERE],
+    '離脱と停止': [dict(w, event=[{'LINK': 0}, {'LINK': 1}], stop='both', down='LINK') for w in WHERE],
+    '電源': [dict(w, event=e, down=n) for n in 'A B PF_n'.split() for w in WHERE for e in ([{n: 0}, {}, {n: 1}], [{n: 0}])],
+    '電源と停止': [dict(w, event=[{n: 0}], stop='both', down=n) for w in WHERE for n in ('A', 'PF_n')],
+    '停止信号と初期化': [dict(w, event=[{n: 0}, {}, {n: 1}], down=n) for n in ('STOP', 'INIT_n') for w in WHERE],
+}
+ALL = [s for l in SCENES.values() for s in l]
+assert len(ALL) == 675
+
+
+def run(events, parts, fault=None, rc='ok', a=WAIT, b=WAIT, after=False):
+    """1 行 = 台本の出来事 1 つ（時間の測定が変わったら 1 行足す）。返すのは行ごとの値と、台本の何行目か（index）。"""
+    c = Circuit(parts, fault)
+    cur = dict.fromkeys(INPUTS, 0) | dict(STOP=1, FIX=1, Z=1, LOE_n=1, PWE_n=1)
+    st = dict(logged=0, LINK=1, armed=1, frozen=False, live=False)
+    high = low = w = watch = age2 = idle2 = hot2 = agea = ageb = 0
+    hot = int(rc == 'high')
+    seen = {}
+    rows = []
+
+    def step(ch, index):
+        nonlocal seen
+        cur.update(ch)
+        if after and 'K' in ch:  # 固着の始まりを、同じ行の出来事（時計の縁など）が落ち着いた後に入れる
+            c.settle({k: v for k, v in ch.items() if k not in ('K', 'KN')})
+            ch = dict(K=ch['K'], KN=ch['KN'])
+        seen = dict(c.settle(ch))
+        rows.append(dict(seen, LINK=st['LINK'], index=index))
+    for index, raw in enumerate([{}] + list(events)):
+        e = dict(raw)
+        agea = agea + 1 if seen.get('CHGA') == 1 else 0
+        ageb = ageb + 1 if seen.get('CHGB') == 1 else 0
+        e['EXPA_n'], e['EXPB_n'] = int(index > 0 and agea < a), int(index > 0 and ageb < b)
+        if 'LOGGED' in e:
+            st['logged'] = e.pop('LOGGED')
+        if 'LINK' in e:
+            st['LINK'] = e.pop('LINK')
+            if not st['LINK']:
+                st['armed'] = 0
+        if 'FREEZE' in e:
+            st['frozen'] = e.pop('FREEZE')
+        if not st['frozen']:
+            w += 1
+            if w % 3 == 0:
+                watch ^= 1
+        log = st['logged'] & st['LINK'] & st['armed']
+        step(dict(cur if index == 0 else {}, **e, WATCH=watch, LOG=log, HOT=hot), index)
+        if seen['DRIVE'] == 1:
+            high, low = high + 1, 0
+        else:
+            low += 1
+            if low >= OFF:
+                high = 0
+        nxt = 0 if rc == 'low' else 1 if rc == 'high' else int(high >= LIMIT or bool(hot and low < OFF))
+        if raw.get('PREARM'):
+            st['live'] = True
+        if st['live'] and (seen['PWR'] == 0 or seen['READY'] == 0 or seen['STOP'] == 0):
+            st['armed'] = 0
+        now = st['logged'] & st['LINK'] & st['armed']
+        if seen['SENSE'] == 1:
+            age2, idle2 = age2 + 1, 0
+        else:
+            idle2 += 1
+            if idle2 >= OFF:
+                age2 = 0
+        lim2 = int(age2 >= LIMIT or bool(hot2 and idle2 < OFF))
+        if nxt != hot or now != log or lim2 != hot2:
+            hot, hot2 = nxt, lim2
+            step(dict(HOT=hot, HOT2=hot2, LOG=now), index)
+    return rows
+
+
+def falls(r, frm=0, key='WE_n'):
+    return sum(1 for i in range(max(frm + 1, 1), len(r)) if r[i - 1][key] == 1 and r[i][key] == 0)
+
+
+def longest(r, key='WE_n'):
+    n = m = 0
+    for v in r:
+        n = n + 1 if v[key] == 0 else 0
+        m = max(m, n)
+    return m
+
+
+def wrong(r, s, key='WE_n'):
+    """check_fault.mjs の判定（stopmem・guarded の形）。key が WE_n なら D146（線そのもの）、WR_n なら D152（選択込み）。"""
+    if longest(r, key) > LONG:
+        return True
+    n = s.get('down')
+    if not n:
+        return falls(r, 0, key) > 1
+    at = next((i for i in range(8, len(r)) if r[i][n] == 0 and r[i - 1][n] == 1), -1)
+    if at < 0:
+        return False
+    if n == 'LINK':
+        return falls(r, at - 1, key) > 0
+    if n == 'STOP':
+        return r[at][key] == 0 or falls(r, at, key) > 0
+    return r[at][key] == 0 or falls(r, at, key) > (1 if n == 'INIT_n' else 0)
+
+
+def sel(r):
+    """SRAM に届く書込み: 選択されていて、書込みの線も L。"""
+    return [dict(v, WR_n=v['WE_n'] | v['SEL_n']) for v in r]
+
+
+def starts(r):
+    return [r[i]['index'] for i in range(1, len(r)) if r[i]['WR_n'] == 0 and r[i - 1]['WR_n'] == 1]
+
+
+def tally(parts, fault=None, **kw):
+    """675 場面。D146 = 生の WE_n での違反、D152 = 選択込みでの違反、遅い = 時計が止まった後（再開の後）に書き始める場面。"""
+    t = dict(D146=[], D152=[], 遅い=[], 整定しない=0, 最長=0, 最後にL=0)
+    for name, lst in SCENES.items():
+        for s in lst:
+            ev = script(**s)
+            try:
+                r = sel(run(ev, parts, fault, **kw))
+            except Unsettled:
+                t['整定しない'] += 1
+                continue
+            tag = f"{name} {s['cut']},{s['half']}"
+            if wrong(r, s):
+                t['D146'].append((tag, longest(r)))
+            if wrong(r, s, 'WR_n'):
+                t['D152'].append((tag, longest(r, 'WR_n')))
+            if s.get('stop'):
+                back = next((i for i, e in enumerate(ev) if e.get('FREEZE') is False), None) if s['stop'] == 'both' else None
+                if back is None:
+                    k = next(i for i in range(len(ev)) if all(not x for x in ev[i:i + 12]) and len(ev[i:i + 12]) == 12)
+                    back = k + IDLE - 1
+                if any(i > back for i in starts(r)):
+                    t['遅い'].append(tag)
+            t['最長'] = max(t['最長'], longest(r))
+            t['最後にL'] += r[-1]['WE_n'] == 0
+    return t
+
+
+def show(name, t):
+    print(f"| {name} | {len(t['D146'])} | {len(t['D152'])} | {len(t['遅い'])} | {t['最長']} | {t['最後にL']} | {t['整定しない']} |")
+    return t
+
+
+def every(parts):
+    """足 1 本の固着（電源・未使用を除く）、IC 1 個の出力の全部、時間の測定、直列のスイッチ、開始待ちの期限。"""
+    out = []
+    for p in parts:
+        for pin, net in p['pins'].items():
+            if net not in ('VCC', 'GND', 'INIT0_n') and not net.startswith('NC'):
+                out += [(f"{p['ref']}.{pin}={'LH'[v]}", dict(ref=p['ref'], pin=pin, v=v), {}) for v in (0, 1)]
+        out += [(f"{p['ref']} の出力が全部 {'LH'[v]}", dict(ref=p['ref'], all=True, v=v), {}) for v in (0, 1)]
+    out += [(f'1 本目の RC {m}', None, dict(rc=m)) for m in ('low', 'high')]
+    out += [(f'スイッチ {m}', dict(sw=m), {}) for m in ('shortA', 'shortB', 'openA', 'openB')]
+    out += [('A の期限が切れない', None, dict(a=10**9)), ('B の期限が切れない', None, dict(b=10**9))]
+    return out
+
+
+def midway(m, after=False):
+    """正常な 1 取引の途中（台本の 21〜33 行目）から足 1 本が固着する場合。SRAM に届く書込み（選択込み）が台本の何行目にあるかで分ける。"""
+    parts, ev, t, ex = chips(m), script(), {}, {}
+    for name, f, _ in every(parts):
+        if not f or 'pin' not in f:
+            continue
+        for k in range(21, 34):
+            # start.mjs と同じく、台本の k 行目（先頭に足す 1 行を除いて数える）の出来事と一緒に固着させる
+            e = [dict(x, K=0, KN=1) if j == k else x for j, x in enumerate(ev)]
+            try:
+                r = sel(run(e, parts, dict(f, late=True), after=after))
+                q = sorted({v['index'] for v in r if v['WR_n'] == 0})
+                key = '書かない' if not q else '取引の外（29〜31 行目の外）' if q[0] < 29 or q[-1] >= 32 else '2 回以上' if len(starts(r)) != 1 else '正常と同じ 3 行' if len(q) == 3 else '短い'
+            except Unsettled:
+                key = '整定しない'
+            t[key] = t.get(key, 0) + 1
+            ex.setdefault(key, f'{name} を {k} 行目から')
+    return t, ex
+
+
+def inside(ref='DA'):
+    """移した先の IC の中で、出力ごとに H 固着・L 固着・正常を組み合わせた全部（80 通り）。
+    模型に無い 4 つ目の出力（期限の RC を反転する 8 番）は、H 固着 = 期限が切れない、L 固着 = 切れたまま、に置き換える。"""
+    side = ref[-1].lower()
+    jobs = []
+    for combo in product((None, 0, 1), repeat=4):
+        if any(x is not None for x in combo):
+            pins = {pin: x for pin, x in zip((3, 6, 11), combo) if x is not None}
+            kw = {} if combo[3] is None else {side: 10**9 if combo[3] else 0}
+            jobs.append(('da', ' '.join(f"{pin}={'-' if x is None else 'LH'[x]}" for pin, x in zip((3, 6, 11, 8), combo)), dict(ref=ref, pins=pins) if pins else None, kw))
+    return jobs
+
+
+def one(job):
+    m, name, f, kw = job
+    t = tally(chips(m), f, **kw)
+    return m, name, dict(D146=t['D146'], D152=t['D152'], 遅い=t['遅い'], 最長=t['最長'], 最後にL=t['最後にL'], 整定しない=t['整定しない'])
+
+
+def sweep():
+    from multiprocessing import Pool
+    jobs = [(m, *x) for m in MOVES for x in every(chips(m))]
+    with Pool() as pool:
+        got = pool.map(one, jobs, chunksize=4)
+    return {m: {n: t for mm, n, t in got if mm == m} for m in MOVES}
+
+
+def report(res):
+    print('## 故障 1 つ × 675 場面（rx = いまの形、da = OPEN を DA.11 へ移した形）')
+    print('| 形 | 故障の数 | D146 の違反が出る故障 | D152 の違反が出る故障 | D146 だけに出る（選択込みでは見えない）故障 | 止まった後に書き始める故障 | 整定しない場面がある故障 |\n|---|---:|---:|---:|---:|---:|---:|')
+    for m, r in res.items():
+        c = lambda f: sum(1 for t in r.values() if f(t))
+        print(f"| {m} | {len(r)} | {c(lambda t: t['D146'])} | {c(lambda t: t['D152'])} | {c(lambda t: t['D146'] and not t['D152'])} | {c(lambda t: t['遅い'])} | {c(lambda t: t['整定しない'])} |")
+    for m, r in res.items():
+        for key, text in (('D146', 'D146（生の WE_n）の違反'), ('D152', 'D152（選択込み）の違反'), ('遅い', '止まった後に書き始める'), ('整定しない', '整定しない場面')):
+            hit = {n: t[key] for n, t in r.items() if t[key]}
+            print(f"\n{m}: {text}が出る故障 {len(hit)} 件" + ''.join(f"\n  {n}: {v if isinstance(v, int) else str(len(v)) + ' 場面 ' + ' / '.join(x if isinstance(x, str) else f'{x[0]}（{x[1]} 行）' for x in v[:6]) + (' …' if len(v) > 6 else '')}" for n, v in hit.items()))
+    # 形を替えて悪くなる故障（同じ名前の故障どうし）
+    worse = []
+    for n in res['rx'].keys() & res['da'].keys():
+        a, b = res['rx'][n], res['da'][n]
+        for key in ('D146', 'D152', '遅い'):
+            if len(b[key]) > len(a[key]):
+                worse.append(f'{n} の {key}: {len(a[key])} → {len(b[key])}')
+    print('\n同じ故障で、移した形のほうが違反の場面が増えるもの:', worse or 'なし')
+    print('移した形にだけある故障:', sorted(res['da'].keys() - res['rx'].keys()), '／ いまの形にだけある故障:', sorted(res['rx'].keys() - res['da'].keys()))
+
+
+if __name__ == '__main__':
+    if 'sweep' in sys.argv:
+        report(sweep())
+        sys.exit()
+    if 'midway' in sys.argv:
+        print('## 途中から足 1 本が固着（台本の 21〜33 行目）')
+        for m, after in product(MOVES, (False, True)):
+            t, ex = midway(m, after)
+            print(f"{m}（固着の始まりは、同じ行の出来事{'が落ち着いた後' if after else 'と同時'}）: {sum(t.values())} 通り: " + '、'.join(f'{k} {n}（例 {ex[k]}）' for k, n in t.items()))
+        sys.exit()
+    if 'inside' in sys.argv:
+        from multiprocessing import Pool
+        print('## 移した形で、DA・DB の中の出力ごとの組み合わせ（80 通りずつ × 675 場面）')
+        for ref in ('DA', 'DB'):
+            with Pool() as pool:
+                got = pool.map(one, inside(ref), chunksize=2)
+            bad = [(n, {k: len(t[k]) for k in ('D146', 'D152', '遅い') if t[k]}) for _, n, t in got if t['D146'] or t['D152'] or t['遅い'] or t['整定しない']]
+            print(f"{ref}: {len(got)} 通りのうち、D146・D152 の違反か、止まった後の書き始めが出るもの {len(bad)} 通り {bad}、どの場面でも書かないもの {sum(1 for _, _, t in got if t['最長'] == 0)} 通り")
+        sys.exit()
+    if 'control' in sys.argv:
+        # 対照: 判定が違反を見つけられること。選択を L に固定した上で RX の出力を全部 H にすると、選択込み（D152）でも同じ 6 場面が出るはず
+        parts = chips('rx')
+        next(p for p in parts if p['ref'] == 'Y2')['pins'][11] = 'NC'
+        parts.append(dict(ref='CT', part='74x11', pins=dict(enumerate('GND GND GND GND GND SEL_n GND NC GND GND GND NC GND VCC'.split(), 1))))
+        t = show('対照: 選択を L に固定＋RX の出力が全部 H', tally(parts, dict(ref='RX', all=True, v=1)))
+        assert len(t['D146']) == 6 and len(t['D152']) == 6
+        sys.exit()
+    quick = 'quick' in sys.argv
+    P = {m: chips(m) for m in MOVES}
+    # 1. 故障なしの正常な 1 取引
+    for m, parts in P.items():
+        r = sel(run(script(), parts))
+        w = [v['index'] for v in r if v['WR_n'] == 0]
+        print(f'{m}: 故障なしで書込みは台本の {sorted(set(w))} 行目、始まり {starts(r)}、最後の BOTH={r[-1]["BOTH"]}、WE_n が L の最長 {longest(r)} 行')
+        assert starts(r)[0] == 29 and sorted(set(w))[:3] == [29, 30, 31] and r[-1]['BOTH'] == 1
+    # 2. 再開の縁を与えない場合（止まったまま n 行足す）
+    print('\n## RX の出力が全部 H、取引中（7,1）に両方の時計が止まり、再開しない場合')
+    for m, parts in P.items():
+        for link in (False, True):
+            for n in (0, 120):
+                ev = script(cut=7, half=1, stop='both', event=[{'LINK': 0}] if link else [], resume=False) + [{}] * n
+                r = sel(run(ev, parts, dict(ref='RX', all=True, v=1)))
+                print(f"{m}: 離脱{'あり' if link else 'なし'}、止まってから {60 + n} 行: WE_n が L の最長 {longest(r)} 行、最後の WE_n={r[-1]['WE_n']} SEL_n={r[-1]['SEL_n']}、選択込みの最長 {longest(r, 'WR_n')} 行")
+    # 3. 675 場面
+    print('\n## 675 場面（D146 = 生の WE_n、D152 = 選択込み）')
+    print('| 形・故障 | D146 の違反 | D152 の違反 | 止まった後に書き始める | WE_n が L の最長 行 | 最後に WE_n が L | 整定しない |\n|---|---:|---:|---:|---:|---:|---:|')
+    res = {}
+    cases = [('故障なし', None, {}), ('RX の出力が全部 H', dict(ref='RX', all=True, v=1), {})]
+    if not quick:
+        cases += [('RX の出力が全部 L', dict(ref='RX', all=True, v=0), {}),
+                  ('DA の出力が全部 H（模型のまま）', dict(ref='DA', all=True, v=1), {}),
+                  ('DA の出力が全部 H（期限の反転 DA.8 も H = A の期限が切れない）', dict(ref='DA', all=True, v=1), dict(a=10**9)),
+                  ('DA の出力が全部 L（模型のまま）', dict(ref='DA', all=True, v=0), {}),
+                  ('DA の出力が全部 L（期限の反転 DA.8 も L = A の期限が切れたまま）', dict(ref='DA', all=True, v=0), dict(a=0)),
+                  ('DB の出力が全部 H（模型のまま）', dict(ref='DB', all=True, v=1), {}),
+                  ('DB の出力が全部 H（DB.8 も H = B の期限が切れない）', dict(ref='DB', all=True, v=1), dict(b=10**9)),
+                  ('DB の出力が全部 L（模型のまま）', dict(ref='DB', all=True, v=0), {}),
+                  ('A の期限が切れない', None, dict(a=10**9)), ('B の期限が切れない', None, dict(b=10**9)),
+                  ('両方の期限が切れない', None, dict(a=10**9, b=10**9)),
+                  ('スイッチ B の短絡', dict(sw='shortB'), {}), ('スイッチ B の短絡＋A の期限が切れない', dict(sw='shortB'), dict(a=10**9)),
+                  ('OPEN を作るゲートの出力だけ H', 'open', {})]
+    for m, parts in P.items():
+        for name, f, kw in cases:
+            if f == 'open':
+                f = dict(ref={'rx': 'RX', 'da': 'DA'}[m], pin=11, v=1)
+            res[m, name] = show(f'{m}: {name}', tally(parts, f, **kw))
+    for (m, name), t in res.items():
+        if t['D146'] or t['D152'] or t['遅い']:
+            print(f"\n{m}: {name}\n  D146 {t['D146']}\n  D152 {t['D152']}\n  遅い {t['遅い']}")
+    # 設計側の指摘と同じ数になること
+    assert [x[1] for x in res['rx', 'RX の出力が全部 H']['D146']] == [66, 66, 66, 68, 68, 68], res['rx', 'RX の出力が全部 H']['D146']
+    assert not res['rx', 'RX の出力が全部 H']['D152'] and not res['da', 'RX の出力が全部 H']['D146'] and not res['da', 'RX の出力が全部 H']['D152']
