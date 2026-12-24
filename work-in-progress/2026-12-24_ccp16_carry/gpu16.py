@@ -19,8 +19,8 @@ def order(text):
         ready = [r for r in rows if all(i in known or i not in made for i in r[2].split())]; assert ready, rows
         for r in ready: known.add(r[0]); rows.remove(r); out.append((r[0], r[1], r[2].split()))
     return out
-# 前の式（main 0584785）は、区切りの外への書込みを「止める」ことだけで防いでいた。いまの式は、区切り（139 の Y1）を WE_n のゲートにも直に入れる（16-A43）
-BEFORE = ctl16.CLOCK.replace('WE_n = 10 WE q12 DATA', 'WE_n = 00 WE q12'); assert BEFORE != ctl16.CLOCK
+# 前の式（main 0584785）は、区切りの外への書込みを「止める」ことだけで防いでいた。いまの式は、区切り（139 の Y1）を WEQ のゲートにも直に入れる（16-A43）。WEQ は書込みの要求で、主記憶の板の見張りが WE_n にする（2026-12-24_ccp16_drive/watch16.py）。ここでは WEQ が H の間を WE_n の L とみる
+BEFORE = ctl16.CLOCK.replace('WEQ = 11 WE q12 DATA', 'WEQ = 11 WE q12'); assert BEFORE != ctl16.CLOCK
 NET, LATE, CLOCK = order(ctl16.NET), order(ctl16.LATE), {'前': [r for r in order(BEFORE) if r[0] != 'DATA'], '今': order(ctl16.CLOCK)}
 def inj(k, x, bad):
     """線 k を、要素ごとの印に従って 0 か 1 に固める。bad[k] = (固めない要素, 1 に固める要素)"""
@@ -48,7 +48,7 @@ def state(form='今'):
             for i in range(8): v[f'U{i}_n'] = ~(dec(c, i) & v['q0_n'])
             t3 = ~v['U3_n'] & ~(c[6] | c[7])
             for i in range(16): g = dec(w[12:], i) & (w[15] if i & 8 else ~w[15]); v[f'G{i:X}_n'] = ~g; v[f'H{i:X}_n'] = ~(g & t3)
-            v |= dict.fromkeys(('JC_n', 'FFL_n', 'FFH_n', 'COUT_n', 'FILL_n'), full) | {'F0': zero}
+            v |= dict.fromkeys(('JC_n', 'FFL_n', 'FFH_n', 'ZL_n', 'ZH_n', 'COUT_n', 'FILL_n'), full) | {'F0': zero}
             ev(v, NET); ev(v, LATE); ev(v, CLOCK[form])
             def one(*d):                                                          # (2 つ以上が出す, 1 つも出さない)
                 a = b = torch.zeros((4, n), dtype=torch.int64, device=DEV)
@@ -57,8 +57,8 @@ def state(form='今'):
             bus = {'読出し線': (~v['QR_n'], ~v['SB_n'], ~v['U7_n']), '結果の線 下': (~v['RRELL'], ~v['MRD_n'], ~v['PCR_n'], ~v['HC_n']), '結果の線 上': (~v['RRELH'], ~v['MRD_n'], ~v['PCR_n'])}
             for name, d in bus.items():
                 two, none = one(*d); res[name + ' 2 つ以上'] += pop(two); res[name + ' q0 に出る'] += pop(~none[:1]); res[name + ' q1〜q3 に空き'] += pop(none[1:])
-            two, none = one(~v['PCA_n'], ~v['T01'] & v['SPS'], ~v['T01'] & ~v['SPS']); res['番地 1 つでない'] += pop(two) + pop(none); res['読みと書きが重なる'] += pop((~v['MRD_n'] & v['MWR']).expand(4, n))
-            if (a15, a14) != (0, 1): res['区切りの外で WE_n が L'] += pop(~v['WE_n'].expand(4, n)); res['そのうち T4・T5 より前'] += pop((~v['WE_n'] & v['U4_n'] & v['U5_n']).expand(4, n))
+            two, none = one(~v['PCA_n'], ~v['SP_n'], ~v['EA_n']); res['番地 1 つでない'] += pop(two) + pop(none); res['読みと書きが重なる'] += pop((~v['MRD_n'] & v['MWR']).expand(4, n))
+            if (a15, a14) != (0, 1): res['区切りの外で WE_n が L'] += pop(v['WEQ'].expand(4, n)); res['そのうち T4・T5 より前'] += pop((v['WEQ'] & v['U4_n'] & v['U5_n']).expand(4, n))
     total = 1 << 28; print(f'\n## 制御の全状態（{form}の式）: {total:,} 状態（命令語 65,536 × 数え役 256 × 番地の上 2 bit × 4 分の 1 ずつ）、{time.time()-t0:.1f} 秒\n' + '\n'.join(f'{k}: {x:,}' for k, x in res.items()))
     assert not any(x for k, x in res.items() if k != '区切りの外で WE_n が L' or form == '今'), res
 
@@ -120,7 +120,7 @@ def mul(size=1 << 25, pairs=None):
 # ---- 4. 固着。機械（ctl16.Machine と同じ動き）を、1 要素 1 命令で並べて動かす
 WORDS = sorted({isa16.enc(G[g], fn, x, d, (src >> 1 & 1) if g in ('IN', 'OUT', 'EXT') else n, src) for g, fn, n in isa16.OPS.values() for d in range(8) for src in range(8) for x in (0, 1)
                 if not (x and g in ('SHF', 'MUL')) and (g != 'MUL' or (d, src) == (0, 2))})
-STEM = [f'c{i}' for i in range(8)] + [f'g{i}' for i in range(4)] + [f'FN{i}' for i in range(4)] + ['x', 'N', 'd0'] + [f'U{i}_n' for i in range(8)] + [f'G{i:X}_n' for i in range(16)] + [f'H{i:X}_n' for i in range(16)] + ['q0_n', 'q2_n', 'CAP_n', 'q12', 'q2', 'NOPROG', 'NODATA', 'JC_n', 'COUT_n', 'FILL_n', 'FFL_n', 'FFH_n', 'F0', 'A15']
+STEM = [f'c{i}' for i in range(8)] + [f'g{i}' for i in range(4)] + [f'FN{i}' for i in range(4)] + ['x', 'N', 'd0'] + [f'U{i}_n' for i in range(8)] + [f'G{i:X}_n' for i in range(16)] + [f'H{i:X}_n' for i in range(16)] + ['q0_n', 'q2_n', 'CAP_n', 'q12', 'q2', 'NOPROG', 'NODATA', 'JC_n', 'COUT_n', 'FILL_n', 'FFL_n', 'FFH_n', 'ZL_n', 'ZH_n', 'F0', 'A15']
 def SITES(form):
     """固める線。制御の式の入力のうち式が実際に使うものと、ゲートの出力の全部"""
     rows = NET + LATE + CLOCK[form]; made = [r[0] for r in rows]; used = {i for r in rows for i in r[2]} | {'G4_n', 'c4', 'c5'}   # c4・c5 は積の記憶の番地、G4_n は桁上げの元の選択に使う
@@ -171,29 +171,29 @@ def go(st, fix={}, form='今', limit=9):
         dig = row(v['c2'], 2).to(I) << 1 | row(v['c3'], 2).to(I); prod = (Q >> 4*dig & 15)*(b & 15); adr = (cb[2].to(I) << 3 | cb[3].to(I) << 2 | cb[5].to(I) << 1 | cb[4].to(I)).expand(n)
         rw = ~v['RWR_n']; rw = row(rw, 1) | row(rw, 2) | row(rw, 3); pp.scatter_(0, adr.long()[None], W(rw, prod, pp.gather(0, adr.long()[None])[0])[None]); got = pp.gather(0, adr.long()[None])[0]
         ea = W(row(v['SELX'], 2), x, b); S = W(row(v['OVR'], 2), 8 | row(v['U0_n'], 2).to(I) << 1 | row(v['U0'], 2).to(I), fn); ne = ea ^ W16; cn_n = W(row(v['G2_n'], 2), S >> 3, 1 - c)
-        P = a | W(S & 1 > 0, ea, 0) | W(S & 2 > 0, ne, 0); K = a & (W(S & 8 > 0, ea, 0) | W(S & 4 > 0, ne, 0)); t = P + K + 1 - cn_n; Fv = W(row(v['M'], 2), ~(P ^ K) & W16, t & W16)
+        P = a | W(S & 1 > 0, ea, 0) | W(S & 2 > 0, ne, 0); K = a & (W(S & 8 > 0, ea, 0) | W(S & 4 > 0, ne, 0)); t = P + K + 1 - cn_n; Fv = W(row(v['M'], 2), ~(P ^ K) & 255, t & 255) | W(row(v['MH'], 2), ~(P ^ K) & 0xFF00, t & 0xFF00)
         v['COUT_n'] = F('COUT_n', t >> 16 == 0); v['F0'] = F('F0', B_(Fv, 0)); q15, q0b = s >> 15, s & 1; k7 = fn & 7; run = row(v['RUN'], 2)
         fill = W(k7 < 2, 0, W(k7 < 4, c, W(k7 == 4, 0, W(k7 == 7, q0b, q15)))); v['FILL_n'] = F('FILL_n', ~((fill > 0) & ~run)); jc = W(k7 == 0, 1, W(k7 == 1, z, W(k7 == 2, 1 - z, W(k7 == 3, c, W(k7 == 4, 1 - c, 0))))); v['JC_n'] = F('JC_n', v['H9_n'] | (jc == 0))
-        sel = (on('PCA_n'), on('T01') & v['SPS'], on('T01') & on('SPS')); ma, clash['番地'] = wire((sel[0], pc), (sel[1], sp), (sel[2], ea))
-        v['A15'] = F('A15', ma >> 15 > 0); v['NOPROG'] = F('NOPROG', ma >> 14 != 0); v['NODATA'] = F('NODATA', ma >> 14 != 1); v['FFL_n'] = v['FFH_n'] = T(1); ev(v, LATE, fix)
+        sel = (on('PCA_n'), on('SP_n'), on('EA_n')); ma, clash['番地'] = wire((sel[0], pc), (sel[1], sp), (sel[2], ea))
+        v['A15'] = F('A15', ma >> 15 > 0); v['NOPROG'] = F('NOPROG', ma >> 14 != 0); v['NODATA'] = F('NODATA', ma >> 14 != 1); v['FFL_n'] = v['FFH_n'] = v['ZL_n'] = v['ZH_n'] = T(1); ev(v, LATE, fix)
         out = W(row(v['SHM'], 2), Fv >> 1 | row(v['TOP'], 2).to(I) << 15, Fv); mem = read(ma & 0x7FFF)
         RL, tl = wire((on('RRELL'), out | 0xFF00), (on('MRD_n'), mem | 0xFF00), (on('PCR_n'), pc | 0xFF00), (on('HC_n'), 0xFF00 | 0x11*(ir & 15))); RH, th = wire((on('RRELH'), out | 255), (on('MRD_n'), mem | 255), (on('PCR_n'), pc | 255)); R = RL & RH
-        clash['結果の線'] = tl | th; clash['読みと書き'] = on('MRD_n') & v['MWR']; v['FFL_n'], v['FFH_n'] = F('FFL_n', R & 255 != 255), F('FFH_n', R >> 8 != 255); ev(v, LATE, fix); ev(v, CLOCK[form], fix)
+        clash['結果の線'] = tl | th; clash['読みと書き'] = on('MRD_n') & v['MWR']; v['FFL_n'], v['FFH_n'] = F('FFL_n', R & 255 != 255), F('FFH_n', R >> 8 != 255); v['ZL_n'], v['ZH_n'] = F('ZL_n', R & 255 != 0), F('ZH_n', R >> 8 != 0); ev(v, LATE, fix); ev(v, CLOCK[form], fix)
         held = row(v['STOP'], 2); ph += live.to(I); any4 = lambda t: t.any(0) if t.dim() == 2 else t
         stop = live & held; anyc = torch.zeros(1, dtype=torch.bool, device=DEV)
         for k, t_ in clash.items(): ev_[k] |= live & any4(t_); anyc = anyc | row(t_, 2)
         ev_['止まったまま取り合う'] |= stop & anyc
-        we = ~v['WE_n']; we = live & (row(we, 0) | row(we, 1) | row(we, 2) | row(we, 3) & ~held); ev_['プログラムへ書く'] |= we & (ma & 0x4000 == 0); ev_['データへ折り返して書く'] |= we & (ma >= 0xC000)
+        we = v['WEQ']; we = live & (row(we, 0) | row(we, 1) | row(we, 2) | row(we, 3) & ~held); ev_['プログラムへ書く'] |= we & (ma & 0x4000 == 0); ev_['データへ折り返して書く'] |= we & (ma >= 0xC000)
         wlog = W(we, wlog*1000003 + (ma.long() << 16 | R.long()) + 1, wlog); why = W(stop, ph*0 + 1 + (row(v['HLT_n'], 2)).to(I) + 2*(row(v['NOENT_n'], 2)).to(I), why)
         gw = ~v['GW_n']; gw = live & (row(gw, 0) | row(gw, 1) | row(gw, 2) | row(gw, 3) & ~held); wa = (ir >> 4 & 6 | v['WA0'].to(I)).expand(n) if v['WA0'].dim() < 2 else ir >> 4 & 6 | row(v['WA0'], 2).to(I); r.scatter_(0, wa.long()[None], W(gw, R, r.gather(0, wa.long()[None])[0])[None])
         # q3 の真ん中。クロックの門は、最後の区切り（Q4 の 4 番目）から、開いて H の区切り（1 番目）へ立ち上がるときに取り込む
         mv = live & ~held; edge = lambda k: mv & ~row(v[k], 3) & row(v[k], 0); one = lambda k, i=3: row(v[k], i)
-        port = W(edge('OSTB_n'), (ir & 15) << 8 | R & 255, port); nc = W(one('G4_n'), one('COUT').to(I), W(fn & 1 > 0, q0b, q15)); z, c = W(edge('ZCK'), (R == 0).to(I), z), W(edge('CCK'), nc, c)
+        port = W(edge('OSTB_n'), (ir & 15) << 8 | R & 255, port); nc = W(one('G4_n'), one('COUT').to(I), W(fn & 1 > 0, q0b, q15)); z, c = W(edge('ZCK'), (~one('ZD_n')).to(I), z), W(edge('CCK'), nc, c)
         smr, sml = one('SMR'), one('SML'); sh = edge('SHCK')
         s = W(sh, W(smr & sml, Q, W(smr, s >> 1 | one('FILLR').to(I) << 15, W(sml, s << 1 & W16 | (~one('FILL_n')).to(I), s))), s)
         lo, hi = W(edge('PRL'), got & 255, lo), W(edge('PRH'), got & 255, hi); x = W(edge('XCK'), R, x); ir = W(edge('IRCK'), R, ir)
         # q3 の終わり（SCK）。替わった後の値と命令語で、左辺・PC・SP・数え役を進める
-        v2 = front(ir); v2 |= {k: v[k] for k in ('JC_n', 'COUT_n', 'FILL_n', 'FFL_n', 'FFH_n', 'F0', 'A15', 'NOPROG', 'NODATA')}; ev(v2, LATE, fix); two_ = lambda k: row(v2[k], 3); rd = r.gather(0, ra.long().expand(n)[None])[0]
+        v2 = front(ir); v2 |= {k: v[k] for k in ('JC_n', 'COUT_n', 'FILL_n', 'FFL_n', 'FFH_n', 'ZL_n', 'ZH_n', 'F0', 'A15', 'NOPROG', 'NODATA')}; ev(v2, LATE, fix); two_ = lambda k: row(v2[k], 3); rd = r.gather(0, ra.long().expand(n)[None])[0]
         Q, _ = wire((on('QR_n'), rd), (on('SB_n'), s), (on('U7_n'), hi << 8 | lo)); ea = W(row(v['SELX'], 2), x, b); a = W(mv, Q, a); pc = W(mv, W(~two_('PCL_n'), ea, pc + two_('PCE').to(I) & W16), pc)
         sp = W(mv & ~two_('SPE_n'), sp + 2*two_('UP').to(I) - 1 & W16, sp); cnt = W(mv, W(~two_('LD_n'), two_('J').to(I)*0x41, cnt + 1 & 255), cnt)
         live = mv & (cnt != 0)

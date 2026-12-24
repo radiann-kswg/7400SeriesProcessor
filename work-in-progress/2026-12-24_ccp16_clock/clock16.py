@@ -23,6 +23,10 @@ FF = 'Q1 Q2 SY GO RS CF RF RQ'.split()
 STATE = {(0, 0): 'q3', (1, 0): 'q0', (1, 1): 'q1', (0, 1): 'q2'}                          # 1 回に 1 bit だけ変わる順。q1・q2 の窓は Q2 そのもの
 ROWS = [(o, t, a.split()) for o, t, a in __import__('re').findall(r'(\w+) = (\d+) ([\w ]+?)\s*(?:;|$)', SEQ, 8)]
 
+# 板の外へ配る線。保持の出力 Q1・Q2 は、直には板の外へ出さない（長い線のはね返りで保持が変わらないように）。上の回路の中では使わない線なので、固着は 2026-12-24_ccp16_drive/watch16.py で数える
+# 74x244 の 8 本 = SCK ×4（計算の下位・上位・制御・自分の板）、CAPb_n、Q2b、RST_n ×2（制御・自分の板）。q2_n はゲートの出力なので、そのまま出す
+SEND = [('SCK', 'buf', ['q3_n']), ('CAPb_n', 'buf', ['CAP_n']), ('Q2b', 'buf', ['Q2']), ('RST_n', 'buf', ['RF_n']), ('Q1b_n', '00', ['Q1'])]
+
 def comb(s, e, fix={}):
     """保持の中身 s と、外の線 e（RST・HALT・FAST・STEP・TICK・AUTO・STOP・T。TICK は遅い刻みの発振で、AUTO のときだけ動く）から、ゲートの出力を全部決める"""
     v = dict(zip(FF, s)); v.update({k: fix[k] for k in fix if k in v}); v |= {k + '_n': 1 - v[k] for k in FF}
@@ -167,8 +171,8 @@ def stuck():
 
 # ---- 4. IC の数
 def count():
-    per = {**ctl16.PER, '157': 4}; n = Counter(t for _, t, _ in ROWS if t != '132'); assert len({a[0] for _, t, a in ROWS if t == '157'}) == 1; g = {t: -(-v//per[t]) for t, v in n.items()}
-    ic = {'ゲートと選択 ' + '・'.join(f'74x{t} {n[t]} 回路' for t in sorted(n)): sum(g.values()), '保持 8 個 74x74': 4, '区切りの時計 74x124': 1, 'STEP の押しボタンの受け・遅い刻み・RQCK 74x132': 1, '板へ配る線（SCK・CAP_n・リセット）74x244': 1, 'LED 74x05': 1}
+    per = {**ctl16.PER, '157': 4}; n = Counter(t for _, t, _ in ROWS + SEND if t not in ('132', 'buf')); assert len({a[0] for _, t, a in ROWS if t == '157'}) == 1; g = {t: -(-v//per[t]) for t, v in n.items()}
+    ic = {'ゲートと選択 ' + '・'.join(f'74x{t} {n[t]} 回路' for t in sorted(n)): sum(g.values()), '保持 8 個 74x74': 4, '区切りの時計 74x124': 1, 'STEP の押しボタンの受け・遅い刻み・RQCK 74x132': 1, '板へ配る線（SCK・CAP_n・Q2・リセット）74x244': 1, 'LED 74x05': 1}
     print(f'\n## 4. IC の数: {sum(ic.values())} 個（前の見込みは 8 個）\n' + '、'.join(f'{k} {v} 個' for k, v in ic.items())); return sum(ic.values())
 if __name__ == '__main__':
     all_states(); uses(); stuck(); count()
