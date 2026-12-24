@@ -4,6 +4,7 @@
     python3 -B mark16.py half        片側の EEPROM の分だけ
     python3 -B mark16.py stuck       足した線（mark16）が 1 本固着したとき、次の 1 語で分かるか、照合が黙って弱くなるか（約 5 分）
     python3 -B mark16.py fault       前からある線の固着（../2026-12-23_loader/ の 588 通りと同じ並び）で、印が出ないまま誤るものの増減（約 8 分）
+    python3 -B mark16.py cmp [形 …]  比べる IC と比較の結果の線が「合」のままになる故障を、片側の EEPROM が書けない故障と重ねる（形 1 つに約 13 分）
     python3 -B mark16.py stop+mark16 …   形を選ぶ（stop は ../2026-12-24_loader_idle/ の、待機中の許可を止める形）
 
 ../2026-12-23_loader/ の card.json・sim_loader.py は書き換えない。読み込んだ配線の写しに部品を足す。
@@ -16,10 +17,15 @@
     N6 74x02   2 組目の bit 9（語の bit 9 の逆）。出す側と比べる側で別のゲート
     N7 74x08   N3 と N4 の結果をまとめて、上位の比較（U37）の許可へ
 rec を付けた形（mark16+rec）は、組ごと・EEPROM ごとの完了記録を足す:
-    R1・R2 74x259  U8 の側（下位）・U9 の側（上位）の「この組は一致した」。番地 = 組の番号、書く合図 = VZ_n、消去 = WI_n（書込みを始める合図の L）。
+    N8・N9 74x259  U8 の側（下位）・U9 の側（上位）の「この組は一致した」。番地 = 組の番号、書く合図 = VZ_n、消去 = WI_n（書込みを始める合図の L）。
                LOCK で消すと、完了の合図 DONE_n が約 0.1 us で切れ、番地の繰上がりが抜けることがある（正常な操作 269 回で 1 回）
-    R3 74x30   6 つの記録が全部そろったときだけ L。完了の判定（U26 の 13 番）へ、語の比較の結果の代わりに入れる
-    R4 74x688  1 組目の間、番地の出力 LA が 00 か。N3 の許可へ
+    N10 74x30  6 つの記録が全部そろったときだけ L。完了の判定（U26 の 13 番）へ、語の比較の結果の代わりに入れる
+    N11 74x688 1 組目の間、番地の出力 LA が 00 か。N3 の許可へ
+x まで付けた形（mark16+rec+x）は、「合うはずの側が合い、合わないはずの側が合わない」ときだけ一致とし、比べていない間は一致が出ていないことも見る（IC ＋2）:
+    N12 74x86  OK_L =（EL_n XOR MARK）AND（EQL_n XOR MARK_n）、OK_H =（EQM_n XOR MARK）AND（EQW_n XOR MARK_n）。AND は N7 の空き。MARK は「いま印の組か」。2 組目では語の側が、3 組目では印の側が、どの語でも必ず「否」になる（下位は 8 bit とも逆、上位は bit 9 が逆）
+    N13 74x02  MARK_n = MARK の反転、OKZ = NOR(OK_L, OK_H)。書込みの合図（PWE_n の L）の間は比較がどれも止まっているので、OK_L・OK_H は L のはず。
+               そこで H なら異常の印を出す: PZ_n = PWE_n OR OKZ（N5 の空き）を U22 の 10 番へ（watch の ALM_n があれば N7 の空きで AND）
+    比較の許可は、語の側（U35・U36）と 2 組目の印（N4）を 2・3 組目の両方で、印の上位（U37）を全部の組で出す。N10 の空きの足に LA00_n を入れ、3 組目で H に戻っていることも見る
 U37 は上位 8 bit を全部比べる（元は PD9・PD10 の所に LBUF_n と MARK を入れていた。その条件は N5 と組の合図へ移す）。
 """
 import sys, types
@@ -43,12 +49,20 @@ def logic(part, g, q, up):
             if not g(14) and i == k: q[i] = g(13)
             elif not g(15): q[i] = 0
         return {y: q[i] for i, y in enumerate((4, 5, 6, 7, 9, 10, 11, 12))}
+    if part == "74x86": return {3: g(1) ^ g(2), 6: g(4) ^ g(5), 8: g(9) ^ g(10), 11: g(12) ^ g(13)}
+    if "@" in part: return fault_ic(part)(g)
     return I.logic(part, g, q, up)
+
+
+def fault_ic(part):
+    """壊れた 74x688。eq = 許可されると必ず「合」、b0〜b7 = その 1 bit を比べない。"""
+    kind = part.split("@")[1]; skip = (2, 4, 6, 8, 11, 13, 15, 17)[int(kind[1])] if kind != "eq" else None
+    return lambda g: {19: int(bool(g(1)) or kind != "eq" and any(g(p) != g(p + 1) for p in (2, 4, 6, 8, 11, 13, 15, 17) if p != skip))}
 
 
 def set_form(form):
     """形の配線の写しを作る。Pool を作る前に呼ぶ。返すのは IC の数。"""
-    rec = form.endswith("+rec"); form = form.removesuffix("+rec"); base = form.replace("+mark16", "") if form != "mark16" else "元"
+    cross = form.endswith("+x"); form = form.removesuffix("+x"); rec = form.endswith("+rec"); form = form.removesuffix("+rec"); assert rec or not cross; base = form.replace("+mark16", "") if form != "mark16" else "元"
     n = I.set_form(base)
     if "mark16" not in form: return n
     comp = sim_loader.CARD["components"]; part = {c["ref"]: c for c in comp if "ref" in c}
@@ -67,10 +81,20 @@ def set_form(form):
     if rec:
         assert u26["13"] == "EQW_n"; u26["13"] = "ALL_n"; by = {n[0]: n[3] for n in new}
         by["N3"]["p1"] = "LA00_n"; by["N7"] |= dict(p4="EQL_n", p5="EL_n", p6="NEL"); by["N6"] |= dict(p8="NEL", p9="NEL", p10="OK_L", p11="NE", p12="NE", p13="OK_H")
-        new += [(ref, "74x259", 16, dict(p1="G0", p2="G1", p3="GND", p5=f"R1{x}", p6=f"R2{x}", p7=f"R3{x}", p13=f"OK_{x}", p14="VZ_n", p15="WI_n")) for ref, x in (("R1", "L"), ("R2", "H"))]
-        new += [("R3", "74x30", 14, dict(p1="R1L", p2="R2L", p3="R3L", p4="R1H", p5="R2H", p6="R3H", p11="VCC", p12="VCC", p8="ALL_n")),
-                ("R4", "74x688", 20, dict(p1="EN1_n", p19="LA00_n") | {f"p{p}": f"LA{k}" for p, k in pd.items()} | {f"p{p + 1}": "GND" for p in pd})]
+        new += [(ref, "74x259", 16, dict(p1="G0", p2="G1", p3="GND", p5=f"R1{x}", p6=f"R2{x}", p7=f"R3{x}", p13=f"OK_{x}", p14="VZ_n", p15="WI_n")) for ref, x in (("N8", "L"), ("N9", "H"))]
+        new += [("N10", "74x30", 14, dict(p1="R1L", p2="R2L", p3="R3L", p4="R1H", p5="R2H", p6="R3H", p11="VCC", p12="VCC", p8="ALL_n")),
+                ("N11", "74x688", 20, dict(p1="EN1_n", p19="LA00_n") | {f"p{p}": f"LA{k}" for p, k in pd.items()} | {f"p{p + 1}": "GND" for p in pd})]
+    if cross:                                               # NEL・EN2_n は無くなる
+        u24, u30, u35, u36 = (part[r]["pins"] for r in ("U24", "U30", "U35", "U36")); by = {n[0]: n[3] for n in new}
+        assert (u24["12"], u24["13"], u24["11"], u30["2"], u30["3"], u35["1"], u36["1"]) == ("EQW_n", "EQM_n", "NE", "MARK", "WG", "WG", "EQL_n")
+        u30["2"] = "G1_n"; u36["1"] = "WG"; u37["1"] = "LBUF"; u24 |= {"12": "OK_L", "13": "OK_H", "11": "OKA"}
+        u22 = part["U22"]["pins"]; assert u22["10"] in ("VCC", "ALM_n"); alm = u22["10"]; u22["10"] = "PRE_n"
+        by["N4"]["p1"] = "WG"; by["N5"] |= dict(p12="PWE_n", p13="OKZ", p11="PZ_n"); by["N7"] |= dict(p4="XL", p5="YL", p6="OK_L", p9="XH", p10="YH", p8="OK_H", p12="PZ_n", p13=alm, p11="PRE_n")
+        by["N6"] |= dict(p5="G1_n", p8="G1", p9="G1", p10="G1_n", p11="OKA", p12="OKA", p13="NE"); by["N10"]["p11"] = "LA00_n"
+        new += [("N12", "74x86", 14, dict(p1="EL_n", p2="MARK", p3="XL", p4="EQL_n", p5="MARK_n", p6="YL", p9="EQM_n", p10="MARK", p8="XH", p12="EQW_n", p13="MARK_n", p11="YH")),
+                ("N13", "74x02", 14, dict(p2="MARK", p3="MARK", p1="MARK_n", p5="OK_L", p6="OK_H", p4="OKZ", p8="GND", p9="GND", p11="GND", p12="GND"))]
     comp += [{"ref": r, "part": p, "pins": I.pins(k, **u)} for r, p, k, u in new]
+    refs = [c["ref"] for c in comp if "ref" in c]; assert len(refs) == len(set(refs)), "番号が重なっている"
     own = {c.get("ref") for c in I.BASE}; ic = [c for c in comp if "part" in c]; a = [c for c in ic if c["ref"] in own]; b = [c for c in ic if c["ref"] not in own]
     na, nb = (sum(len(c["pins"]) for c in x) for x in (a, b))
     plan = (("a", na), ("b", nb), ("a", 8 * len(a)), ("b", 8 * len(b)), ("a", na), ("b", nb))
@@ -101,6 +125,46 @@ def half(job):
     return job, kind, ok and s.word(a) == v and s.word(0) == 0xF800 | a, marks
 
 
+def compare(job):
+    """比べる側の故障 1 つと、片側の EEPROM が書けない故障を重ねて 1 語。続けて、EEPROM は正常に戻して次の番地へ 1 語（比べる側の故障は残す）。"""
+    fault, when, v, oname, chip, wname = job; a = 0x35; old = OLDS[oname](v)
+    s = Sim(7, lambda i: old if i == a else (i * 0x0101 ^ 0x5AC3) & 0xFFFF); s.load(a, v); s.switch(write=True); w0 = s.we_seen
+    def hit():
+        if fault is None: return
+        n, x = fault
+        if x in (0, 1): s.fault(n, x)
+        else: s.ics[n] = (f"74x688@{x}", s.ics[n][1]); s.eval(n, ())
+    if when == "始めから": hit()
+    step = s.mem[chip].step; window = set(WINDOWS[wname]); group = lambda: s.v["G0"] + 2 * s.v["G1"] if s.v["LOCK"] else 0
+    s.mem[chip].step = lambda t, adr, dq, we, oe, x: step(t, adr, dq, 1 if group() in window else we, oe, x)
+    n0 = None; done = when == "始めから"; s.set_keys({WI})
+    for _ in range(660):
+        s.go(250_000); g = group()
+        if g == 3 and n0 is None: n0 = len(s.mem[chip].wrote)
+        if not done and s.we_seen - w0 == 12 and s.v["PWE_n"]: hit(); done = True             # 最後の PWE_n の立上りの後
+    s.set_keys(set()); s.go(20_000_000)
+    assert done or s.v["ERR"], job
+    ok = s.num("LA", 8) == a + 1 and not s.v["ERR"] and not s.v["LOCK"]; miss = ok and s.word(a) != v; lost = ok and not any(M.cell(a) in w for w in s.mem[chip].wrote[n0 or 0:])
+    nxt = None
+    if ok:
+        window.clear(); s.set_keys({WI}); s.go(165_000_000); s.set_keys(set()); s.go(20_000_000)
+        nxt = bool(s.v["ERR"])
+    return job, ok, miss, lost, nxt
+
+
+def compares(form):
+    n = set_form(form); lines = [x for x in ("E1_n", "E2_n", "EL_n", "LA00_n", "EQL_n", "EQW_n", "EQM_n") if x in I.netlist()]; ics = ("N3", "N4", "U35", "U36", "U37") + (("N11",) if "rec" in form else ())
+    print(f"\n## 形 {form}（IC {n} 個）\n\n|故障（1 つ）|起きる時|正常な EEPROM で書けた（2 語のうち）|片側が書けない 24 通り: 完了と判定|そのうち語が違う|その後の 1 語で異常の印|\n|---|---|---:|---:|---:|---:|", flush=True)
+    faults = [(x, 0) for x in lines] + [(x, 1) for x in ("OK_L", "OK_H", "XL", "YL", "XH", "YH") if x in I.netlist()] + [(u, "eq") for u in ics] + [(u, f"b{k}") for u in ("U35", "U36") for k in (0, 1, 7)]
+    good = [(v, "別の語", 0, "なし") for v in (0x1235, 0xA55A)]; bad = [(v, o, c, w) for v in (0x1235, 0xA55A) for o in ("別の語", "同じ語") for c in (0, 1) for w in ("最後の組だけ", "2 組目から", "始めから")]
+    keys = [(f, t) for f in faults for t in ("始めから", "最後の書込みの後")] + [(None, "始めから")]
+    with Pool(4) as pool: got = pool.map(compare, [(f, t, *j) for f, t in keys for j in good + bad], chunksize=2)
+    for i, (f, t) in enumerate(keys):
+        g = got[i * 26:i * 26 + 26]; b = [r for r in g[2:] if r[1]]; nx = [r[4] for r in g if r[1]]
+        name = "無し" if f is None else f"{f[0]}={'LH'[f[1]]}" if f[1] in (0, 1) else f"{f[0]} が許可されると必ず合" if f[1] == "eq" else f"{f[0]} の {f[1][1]} 番めの bit を比べない"
+        print(f"|{name}|{t}|{sum(r[1] and not r[2] for r in g[:2])}|{len(b)}|{sum(r[2] for r in b)}|{sum(nx)}／{len(nx)}|")
+
+
 def stuck(form):
     """足した線の固着。正常な 1 語（語 2 通り）と、片側の EEPROM が書けない 12 通り。"""
     set_form("元"); old = set(I.netlist()); print(f"\n## 足した線の固着（形 {form}、IC {set_form(form)} 個）\n\n|固着|正常な 1 語（1235h・A55Ah）|片側が書けない 12 通りで、完了と誤って判定|\n|---|---|---:|", flush=True)
@@ -129,6 +193,7 @@ def fault(now):
 def main():
     named = next((a for a in sys.argv[1:] if "mark16" in a), "mark16")
     if "fault" in sys.argv: return fault(named)
+    if "cmp" in sys.argv: return [compares(f) for f in sys.argv[1:] if "mark16" in f] or compares("mark16+rec")
     if "stuck" in sys.argv: return stuck(named)
     args = sys.argv[1:]; forms = [x for x in args if x != "half"] or ["元", "mark16"]
     for form in forms:
