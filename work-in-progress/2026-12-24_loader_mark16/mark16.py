@@ -26,6 +26,8 @@ x まで付けた形（mark16+rec+x）は、「合うはずの側が合い、合
     N13 74x02  MARK_n = MARK の反転、OKZ = NOR(OK_L, OK_H)。書込みの合図（PWE_n の L）の間は比較がどれも止まっているので、OK_L・OK_H は L のはず。
                そこで H なら異常の印を出す: PZ_n = PWE_n OR OKZ（N5 の空き）を U22 の 10 番へ（watch の ALM_n があれば N7 の空きで AND）
     比較の許可は、語の側（U35・U36）と 2 組目の印（N4）を 2・3 組目の両方で、印の上位（U37）を全部の組で出す。N10 の空きの足に LA00_n を入れ、3 組目で H に戻っていることも見る
+b3 まで付けた形（mark16+rec+x+b3）は、2 組目の印の bit 8・9・10 を 3 つとも語の逆にする（IC ＋1）。印と語の上位の違いが 1 bit だけだと、PD の線 1 本の一時的な故障で見分けがつかなくなるため:
+    N14 74x02  bit 8・10 を、出す側（U34 の 2・4 番）と比べる側（U37 の 3・7 番）で別のゲートで作る。1 組目は 0 のまま
 U37 は上位 8 bit を全部比べる（元は PD9・PD10 の所に LBUF_n と MARK を入れていた。その条件は N5 と組の合図へ移す）。
 """
 import sys, types
@@ -62,7 +64,7 @@ def fault_ic(part):
 
 def set_form(form):
     """形の配線の写しを作る。Pool を作る前に呼ぶ。返すのは IC の数。"""
-    cross = form.endswith("+x"); form = form.removesuffix("+x"); rec = form.endswith("+rec"); form = form.removesuffix("+rec"); assert rec or not cross; base = form.replace("+mark16", "") if form != "mark16" else "元"
+    wide = form.endswith("+b3"); form = form.removesuffix("+b3"); cross = form.endswith("+x"); assert cross or not wide; form = form.removesuffix("+x"); rec = form.endswith("+rec"); form = form.removesuffix("+rec"); assert rec or not cross; base = form.replace("+mark16", "") if form != "mark16" else "元"
     n = I.set_form(base)
     if "mark16" not in form: return n
     comp = sim_loader.CARD["components"]; part = {c["ref"]: c for c in comp if "ref" in c}
@@ -93,6 +95,9 @@ def set_form(form):
         by["N6"] |= dict(p5="G1_n", p8="G1", p9="G1", p10="G1_n", p11="OKA", p12="OKA", p13="NE"); by["N10"]["p11"] = "LA00_n"
         new += [("N12", "74x86", 14, dict(p1="EL_n", p2="MARK", p3="XL", p4="EQL_n", p5="MARK_n", p6="YL", p9="EQM_n", p10="MARK", p8="XH", p12="EQW_n", p13="MARK_n", p11="YH")),
                 ("N13", "74x02", 14, dict(p2="MARK", p3="MARK", p1="MARK_n", p5="OK_L", p6="OK_H", p4="OKZ", p8="GND", p9="GND", p11="GND", p12="GND"))]
+    if wide:
+        assert (u34["2"], u34["4"], u37["3"], u37["7"]) == ("G1", "GND", "G1", "GND"); u34 |= {"2": "X8D", "4": "X10D"}; u37 |= {"3": "X8C", "7": "X10C"}
+        new.append(("N14", "74x02", 14, dict(p2="GY2_n", p3="LD8", p1="X8D", p5="G1_n", p6="LD8", p4="X8C", p8="GY2_n", p9="LD10", p10="X10D", p11="G1_n", p12="LD10", p13="X10C")))
     comp += [{"ref": r, "part": p, "pins": I.pins(k, **u)} for r, p, k, u in new]
     refs = [c["ref"] for c in comp if "ref" in c]; assert len(refs) == len(set(refs)), "番号が重なっている"
     own = {c.get("ref") for c in I.BASE}; ic = [c for c in comp if "part" in c]; a = [c for c in ic if c["ref"] in own]; b = [c for c in ic if c["ref"] not in own]
@@ -158,7 +163,7 @@ def compares(form):
     faults = [(x, 0) for x in lines] + [(x, 1) for x in ("OK_L", "OK_H", "XL", "YL", "XH", "YH") if x in I.netlist()] + [(u, "eq") for u in ics] + [(u, f"b{k}") for u in ("U35", "U36") for k in (0, 1, 7)]
     good = [(v, "別の語", 0, "なし") for v in (0x1235, 0xA55A)]; bad = [(v, o, c, w) for v in (0x1235, 0xA55A) for o in ("別の語", "同じ語") for c in (0, 1) for w in ("最後の組だけ", "2 組目から", "始めから")]
     keys = [(f, t) for f in faults for t in ("始めから", "最後の書込みの後")] + [(None, "始めから")]
-    with Pool(4) as pool: got = pool.map(compare, [(f, t, *j) for f, t in keys for j in good + bad], chunksize=2)
+    with Pool(4, set_form, (form,)) as pool: got = pool.map(compare, [(f, t, *j) for f, t in keys for j in good + bad], chunksize=2)
     for i, (f, t) in enumerate(keys):
         g = got[i * 26:i * 26 + 26]; b = [r for r in g[2:] if r[1]]; nx = [r[4] for r in g if r[1]]
         name = "無し" if f is None else f"{f[0]}={'LH'[f[1]]}" if f[1] in (0, 1) else f"{f[0]} が許可されると必ず合" if f[1] == "eq" else f"{f[0]} の {f[1][1]} 番めの bit を比べない"
@@ -170,7 +175,7 @@ def stuck(form):
     set_form("元"); old = set(I.netlist()); print(f"\n## 足した線の固着（形 {form}、IC {set_form(form)} 個）\n\n|固着|正常な 1 語（1235h・A55Ah）|片側が書けない 12 通りで、完了と誤って判定|\n|---|---|---:|", flush=True)
     fix = [(n, x) for n in sorted(set(I.netlist()) - old) for x in (0, 1)]
     good = [(v, "別の語", 0, "なし", 7) for v in (0x1235, 0xA55A)]; bad = [(0x1235, o, c, w, 7) for o in ("下位が同じ", "同じ語") for c in (0, 1) for w in ("最後の組だけ", "2 組目から", "始めから")]
-    with Pool(4) as pool: got = pool.map(half, [j + (f,) for f in fix for j in good + bad], chunksize=2)
+    with Pool(4, set_form, (form,)) as pool: got = pool.map(half, [j + (f,) for f in fix for j in good + bad], chunksize=2)
     weak = []
     for i, (n, x) in enumerate(fix):
         g = got[i * 14:i * 14 + 14]; ok = [r[1] for r in g[:2]]; miss = sum("書いていない" in r[1] for r in g[2:]); quiet = all(r[2] for r in g[:2])
@@ -184,7 +189,7 @@ def fault(now):
     set_form("元"); base = I.netlist(); late = [a for a in ("RUNQ", "RUNX", "UOE_n") if a in base]; base = [a for a in base if a not in late] + late; res = {}
     for form in ("元", now):
         set_form(form); nets = base + [a for a in I.netlist() if a not in base]
-        with Pool(4) as pool: got = {(a, x, t is None): k for k, (a, x, t, _) in pool.imap_unordered(I.CL.stuck, I.table(nets), chunksize=4)}
+        with Pool(4, set_form, (form,)) as pool: got = {(a, x, t is None): k for k, (a, x, t, _) in pool.imap_unordered(I.CL.stuck, I.table(nets), chunksize=4)}
         res[form] = {f"{'始' if b else '途'} {a}={'LH'[x]}" for (a, x, b), k in got.items() if not any(w in k for w in ("異常の印", "書込み中", "正しく", "何も書かない"))}
         print(f"形 {form}: 固着 {len(got)} 通り、印が出ないまま誤る {len(res[form])} 通り", flush=True)
     print("減ったもの:", "、".join(sorted(res["元"] - res[now])) or "無い"); print("増えたもの:", "、".join(sorted(res[now] - res["元"])) or "無い"); print("残るもの:", "、".join(sorted(res["元"] & res[now])) or "無い")
@@ -199,13 +204,13 @@ def main():
     for form in forms:
         n = set_form(form); print(f"\n## 形 {form}（IC {n} 個）\n", flush=True)
         jobs = [(v, o, c, w, 7) for v in WORDS for o in OLDS for c in (0, 1) for w in WINDOWS if w != "なし" or c == 0]
-        with Pool(4) as pool:
+        with Pool(4, set_form, (form,)) as pool:
             t = {}; bad = []; wrong = []
             for job, kind, right, marks in pool.imap_unordered(half, jobs, chunksize=4):
                 v, o, c, w, _ = job; t.setdefault(w, Counter())[kind] += 1
                 if "書いていない" in kind: bad.append(f"{v:04X}h {o} {('U8', 'U9')[c]} {w}")
                 if w == "なし":
-                    want = (0xF835, 0xF900 | 0x35) if "mark16" not in form else (0xF835, 0xF900 | (~v & 0x0200) | (~v & 0xFF))
+                    want = (0xF835, 0xF900 | 0x35) if "mark16" not in form else (0xF835, 0xF800 | (~v & 0x07FF) if "+b3" in form else 0xF900 | (~v & 0x0200) | (~v & 0xFF))
                     if not right or tuple(marks) != want: wrong.append((f"{v:04X}h", o, kind, tuple(f"{x:04X}h" for x in marks or ())))
             print("|片側の WE_n を H にする区間|結果|\n|---|---|")
             for w in WINDOWS: print(f"|{w}|{'、'.join(f'{k} {x}' for k, x in sorted(t[w].items()))}|")
