@@ -17,7 +17,11 @@ NOTE = "端子の順は型番で違う。型番を決めて資料の図を見る
 def specs():
     return [spec("NPN-EBC", "型番未定", [("E", P), ("B", P), ("C", P)], 50, NOTE),
             spec("PNP-EBC", "型番未定", [("E", P), ("B", P), ("C", P)], 50, NOTE),
-            spec("PFET-GDS", "型番未定", [("G", P), ("D", P), ("S", P)], 50, NOTE)]
+            spec("PFET-GDS", "型番未定", [("G", P), ("D", P), ("S", P)], 50, NOTE),
+            # 案 A の PS1。元の下書きの同名の pinspec（THM 3 の文字の写し）より、このフォルダのものが先に読まれる
+            spec("ISO-DCDC", "Traco Power THM 6 Series データシート Rev. October 8, 2026 p.6", [("+VIN", P), ("-VIN", P), ("+VOUT", P), ("-VOUT", P)], 50,
+                 "回路図の番号 1〜4 は仮のまま（生成器が欠番のある外形を表せない）。実物は DIP-24 の単出力の標準の型で、1 = +Vin、23・24 = −Vin、13 = +Vout、12 = −Vout、11・15 は端子なし。"
+                 "p.6 の底面図と表を 2026-12-24 に目視した。型番（THM 6-1212）は案 A の候補で、採用は審査で決める。基板にする前に差し替える", "2026-12-24")]
 
 def card():
     d = build_iso.card()

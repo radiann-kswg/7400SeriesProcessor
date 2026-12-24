@@ -43,9 +43,13 @@ DV = (-.12, .10)                  # その順電圧のずれ: 温度 0〜60 ℃�
 V12C = (11.4, 12.6)               # 一次側の 12 V を ±5% と置く（出どころは未確認）
 RPU = (9.5e3, 10e3, 10.5e3)       # モジュールの端子台に付ける 10 kΩ ±5%（基板の外）
 IDSS = 250e-6                     # Q21 が切れているときの漏れの上限
-PS1_START = .1                    # PS1 の起動 30 ms（代表値か最大かの表記なし）を 0.1 秒と多めに置く
-PS1_EFF, PS1_LIM = .89, 1.5       # THM 6-1212 の効率と電流の制限（どちらも代表値、資料の文字の写し。頁は目視していない）
-PS1_STOP = 8.                     # PS1 の入力がこれより下がると止まると置く（hold() の R65 の合否と同じ仮定。資料は未照合）
+# PS1 = THM 6-1212。Traco Power「THM 6 Series」Rev. October 8, 2026 の p.1〜3 を 2026-12-24 に目視（型番は案 A の候補で、採用は審査で決める）
+PS1_START = .1                    # 起動は 30 ms（代表値だけで、最大の規定は無い。p.3）。0.1 秒と多めに置く
+PS1_EFF, PS1_LIM = .89, 1.5       # 効率 89 %（p.1）と出力電流の制限 150 %（p.3）。どちらも代表値だけ
+PS1_STOP = (7., 8.8)              # 入力の低電圧で止まる電圧: 最小 7 V・代表 8 V・最大 8.8 V（12 V 入力の型。p.2）
+PS1_CAP = 260e-6                  # つなげる容量の上限（12 V 出力の型。p.3）
+PS1_OVP = (13.5, 16.)             # 過電圧保護が働く出力の電圧（12 V 出力の型。p.3）
+PS1_TOL = (.01 + .002 + .002, .0002)   # 出力の誤差の最大: 設定 ±1 % ＋ 入力の変動 0.2 % ＋ 負荷の変動 0.2 %（p.2）と、温度 ±0.02 %/K（p.3）
 TCR = 100e-6 * 35                 # しきい値を決める抵抗の温度の分: ±100 ppm/K × 35 K（0〜60 ℃）と置く（型番未定）
 VF = (1.0, 1.4)                   # U14 の LED の順電圧の幅。元の下書き（nixie_iso/check_iso.py）と同じ置き方
 CTR, IIL = .40 * .5, 1e-6         # U14 の伝達比 40% × 経年の仮定 0.5、SEC_OK_n を受ける入力の電流。同上
@@ -54,7 +58,13 @@ CISS = 2e-9                       # Q21 のゲートの容量（型番未定）
 DROP5 = 2.                        # 7805 が 5 V を保つのに要る入出力の差（資料は未照合）
 R60_HOT = 300e-6 * 200            # R60 が短絡の電流で熱くなったときの抵抗の増え方: 300 ppm/K × 200 K と置く（型番未定。温度係数と温度上昇は資料で確かめる）
 HOLDER = .05                      # ヒューズのホルダの接触と線の抵抗（型番未定）
-BLOW = 2.1                        # 定格のこの倍数以上なら 2 分以内に切れる、という元の下書きの目安。規格の表も実型番の資料の頁も目視していない
+BLOW = 2.1                        # 定格のこの倍数以上なら 2 分以内に切れる。下の資料 p.1 の表（210 % で 120 秒以内）と合う
+# ヒューズの候補のシリーズの値。Littelfuse「218 Series」（5×20 mm、遅断、IEC 60127-2 Sheet 3）Revised 04/09/25 の p.1・p.2 を 2026-12-24 に目視。型番は決めていない
+# 定格 A: (冷えた抵抗の代表 Ω、定格電流での電圧降下の最大 V)。p.1: 150 % は 60 分以上切れない、210 % は 120 秒以内、275 % は 0.6〜10 秒、400 % は 0.15〜3 秒
+F218 = {.125: (4.2, 1.9), .160: (3.7, 1.5), .200: (1.6, 1.3), .250: (1.0495, 1.1), .315: (.8475, 1.0)}
+F218_W15 = 1.6                    # T160 mA の、定格の 1.5 倍での損失の最大 W（p.2）
+F218_BREAK = (35., 250.)          # 遮断の定格: 35 A、交流 250 V（p.2）。直流の定格は載っていない
+FLOOR = .65                       # 置いている効率の幅 65〜75 % の下の端。定常の解が残る効率の下限は、これ以下であること
 # ---- 資料の値 ----
 V5S = (4.75, 5.25)                # 7805。元の下書き（nixie_iso/check_iso.py）と同じ
 # TL431 の等級: 基準電圧の 25 ℃ の下限・上限と、温度で動く幅 VI(dev) の最大。TI SLVS543S p.9（TL431AC）・p.12（TL431BC）を目視
@@ -68,8 +78,30 @@ TSR_LOW = 5 * (1 - .03 - .004 - .006 - .00375) - .015 - .020   # U16 を TSR 0.5
 U17 = next(g for g in GRADE if PART["U17"]["device"].startswith(g))
 VREF = (GRADE[U17][0] - GRADE[U17][2], GRADE[U17][1] + GRADE[U17][2])     # 温度の分を両側に足した幅
 VOH, IOZH = 2.5, 10e-6            # SN74ABT240A。TI SCBS098I p.3 を目視（VCC 4.5 V・−3 mA、出力が切のとき）
-SHDN_L, SHDN_H = .4, 1.6          # MAX1771 の止める線のしきい値。Codex の読み（独立の目視なし）
-V12S = (base.MIN12, base.MAX12)   # PS1 の出力。boost_max1771 と同じ
+# MAX1771。Maxim 19-0263 Rev 2（3/02）の p.2・p.3 を 2026-12-24 に目視
+SHDN_L, SHDN_H = .4, 1.6          # 止める線（SHDN）のしきい値: L は 0.4 V 以下、H は 1.6 V 以上（V+ = 2〜16.5 V。p.3）
+SHDN_I = 1e-6                     # SHDN の入力電流の最大 ±1 µA（V+ = 16.5 V、SHDN = 0 V か V+。p.3）。SHDN の絶対最大は −0.3 V〜V+ ＋ 0.3 V（p.2）
+VIN_MAX = (16.5, 17.)             # V+ の動作の上限と絶対最大（p.1・p.2）
+# スイッチの時間の幅（p.2）: 最大オン時間 12〜20 µs（代表 16）、最小オフ時間 1.8〜2.8 µs（代表 2.3）。コイルは刻印 101 だけで公差は未確認（−30 %・+20 % と置く。boost_max1771/check.py と同じ）
+# 入力から取る電流が少ない組と多い組。代表の組（16 µs・2.3 µs・100 µH）に加えて、起動の時間と、遅らせてつないだあとの保持をこの 2 組でも見る
+SPREAD = {"オン 12 µs・オフ 2.8 µs・コイル +20 %": (12e-6, 2.8e-6, 1.2), "オン 20 µs・オフ 1.8 µs・コイル −30 %": (20e-6, 1.8e-6, .7)}
+V12S = (base.MIN12, base.MAX12)   # PS1 の出力。boost_max1771 と同じ（12 V ±1.9 %。資料の値との照合は fuse() の中）
+
+
+def corners():
+    """MAX1771 の時間とコイルの幅の端で boost の式を回すための入れ替え。使い終わったら代表の組に戻す。"""
+    typ = (boost.TON, boost.TOFF, boost.L)
+    for name, (ton, toff, kl) in SPREAD.items():
+        boost.TON, boost.TOFF, boost.L = ton, toff, typ[2] * kl
+        yield name
+    boost.TON, boost.TOFF, boost.L = typ
+
+
+def reach(r):
+    """表示をつながない起動で 178 V に届く時刻 ms。代表の組（効率ごと）と、幅の端の組での最大。"""
+    bare = {eff: boost.start(r, lim=.75, eff=eff)["ms"] for eff in (.75, .65, .61)}
+    edge = {name: max(boost.start(r, lim=.75, eff=eff)["ms"] for eff in (.75, .65, .61)) for name in corners()}
+    return bare, edge
 
 
 def rr(ref, side=0): return val(ref, side) * (1 + side * TCR)      # しきい値を決める抵抗: 誤差に温度の分を重ねる
@@ -168,6 +200,9 @@ def stop_line():
     print(f"  U18 か Q12 が通ったままになった場合は、R55・R56 の粗い検出に戻る: {coarse[0]:.2f} V 以下で必ず放し、{coarse[1]+SAT:.2f} V 以上で必ず引く（前の版の 1.93〜4.34 V に当たる）")
     istop = (V5S[1] - .55 - KLOW) / val("R68", -1) + V5S[1] / (val("R58", -1) + val("R59", -1)) + (V5S[1] - .55) / val("R55", -1)
     print(f"  この検出が二次側 5 V から取る電流: 最大 {istop*1e3:.1f} mA（陰極 {KLOW} V と置く）。前の版の R55・R56 は {V5S[1]/(3.9e3*.99+val('R56',-1))*1e3:.1f} mA")
+    ok("線が切れたとき、IC 自身の入力電流だけなら H に届く", 5. - SHDN_I * RPU[2] >= SHDN_H, f"入力電流の最大 {SHDN_I*1e6:.0f} µA × 10 kΩ = {SHDN_I*RPU[2]*1e3:.1f} mV しか下がらない。届くかどうかを決めるのは、基板の上の SHDN—GND 間の抵抗 Rx（下）")
+    ok("PS1 の過電圧保護が働く上限でも、MAX1771 の入力の動作の範囲の内", PS1_OVP[1] <= VIN_MAX[0], f"{PS1_OVP[1]:.0f} V ≤ {VIN_MAX[0]} V（絶対最大 {VIN_MAX[1]:.0f} V）。モジュールの入力のコンデンサは刻印 16 V で、余りが無い（PS1 の中の故障のとき）")
+    print("  SHDN は入力電圧 ＋ 0.3 V を超えてはいけない（絶対最大）: 10 kΩ の先はモジュール自身の入力で、Q11 は引くだけなので超えない。端子台の 5-12V が IC の V+ と同じ節かは、実物で確かめる")
     print("  モジュール側: 線が切れたとき H になるには、SHDN—GND 間の抵抗 Rx が次の値より大きいこと（10 kΩ のとき。Rx は未測定）")
     for vp in (5.0, boost.steady(val("R60", 1), base.models()[0]["mA"] / 1e3 * base.MIN12)["vi"]):
         print(f"    モジュールの入力 {vp:.2f} V: {SHDN_H} V に届くのは Rx ≥ {RPU[2]*SHDN_H/(vp-SHDN_H)/1e3:.1f} kΩ、2.0 V なら Rx ≥ {RPU[2]*2/(vp-2)/1e3:.1f} kΩ")
@@ -184,7 +219,7 @@ def hold():
     stray = (IOZH + leak("C61")) * val("R63", 1)
     ok("保持が出ていないとき Q22 が切れる", stray <= VBE_OFF, f"U21 の漏れ {IOZH*1e6:.0f} µA ＋ C61 の漏れ {leak('C61')*1e6:.1f} µA で {stray*1e3:.0f} mV ≤ {VBE_OFF*1e3:.0f} mV")
     ok("Q21 のゲートの電圧", V12C[0] - SAT >= 10 and V12C[1] <= 20 * .8, f"{V12C[0]-SAT:.1f}〜{V12C[1]:.1f} V（±20 V の 80% 以下、しきい値 −1〜−4 V は仮定）")
-    ok("切れている間の PS1 の入力", IDSS * val("R65", 1) <= 8 * .5, f"Q21 の漏れ {IDSS*1e6:.0f} µA × R65 = {IDSS*val('R65',1):.1f} V ≤ PS1 が止まる 8 V の半分")
+    ok("切れている間の PS1 の入力", IDSS * val("R65", 1) <= PS1_STOP[0] * .5, f"Q21 の漏れ {IDSS*1e6:.0f} µA × R65 = {IDSS*val('R65',1):.1f} V ≤ PS1 が止まる電圧の最小 {PS1_STOP[0]:.0f} V の半分")
     # 起動の窓: i(t) = (V12C − Vbe) / R64 × exp(−t / (R64·C61))。Q22 が要るのは R63 の分 ＋ コレクタ ÷ hFE
     def window(v, r64, c, vbe, r63, hfe, left=0.):
         return r64 * c * log((v - left - vbe) / r64 / (vbe / r63 + (v / val("R61")) / hfe))
@@ -245,9 +280,11 @@ def dark(win):
     print(f"  遅れ（二次側 5 V が立ってから点灯の許可まで）: {d[0]:.2f}〜{d[2]:.2f} 秒、中心 {d[1]:.2f} 秒。下限は、切った直後に入れ直して C63 に D63 の順電圧の分が残っている場合（残っていなければ {fresh:.2f} 秒）")
     print(f"  同じ式を Wolfram で解いた値（delay.wl、25 ℃）と比べる: 中心 {d[1]:.3f} 秒 / 0.580、上限の条件でずれ 0 のとき {delay(V5S[0], VREF[1], val('C63', 1), 1):.3f} 秒 / 1.035")
     r = val("R60", 1)
-    bare = {eff: boost.start(r, lim=.75, eff=eff)["ms"] for eff in (.75, .65, .61)}
-    print(f"  表示をつながない起動で 178 V に届く時刻 ms（効率ごと）: {bare}")
-    ok("高圧が上がってから点灯する", d[0] >= 1.5 * max(bare.values()) / 1e3, f"遅れの下限 {d[0]:.2f} 秒 ≥ {max(bare.values())} ms の 1.5 倍")
+    bare, edge = reach(r)
+    slowest = max(list(bare.values()) + list(edge.values()))
+    print(f"  表示をつながない起動で 178 V に届く時刻 ms（効率ごと、スイッチの時間とコイルは代表の値）: {bare}")
+    print(f"    スイッチの時間（資料の最小・最大）とコイルの幅の端では、効率 0.61 のとき: {edge}")
+    ok("高圧が上がってから点灯する", d[0] >= 1.5 * slowest / 1e3, f"遅れの下限 {d[0]*1e3:.0f} ms ≥ {slowest} ms の 1.5 倍（{1.5*slowest:.0f} ms。代表の値だけなら {max(bare.values())} ms の 1.5 倍）")
     ok("起動の窓が終わる前に保持が始まる", win[0] >= 1.5 * (PS1_START + d[2]), f"窓の下限 {win[0]:.2f} 秒 ≥（PS1 の起動 {PS1_START} 秒 ＋ 遅れの上限 {d[2]:.2f} 秒）の 1.5 倍")
     for m, name in zip(base.models(), ("15 kΩ", "22 kΩ")):
         out = (m["mA"] / 1e3 * base.MIN12) * boost.EFF / boost.HV - boost.HV / 446500
@@ -256,6 +293,12 @@ def dark(win):
             print(f"  {name}・効率 {eff}・表示 {out*1e3:.2f} mA: はじめからつなぐ {res[0.]}、遅れの下限 {d[0]:.2f} 秒でつなぐ {res[d[0]]}")
             if name == "15 kΩ":
                 ok(f"遅らせてつなげば 178 V を保つ（{name}・効率 {eff}）", res[d[0]]["vo"] >= boost.HV - .5 and res[d[0]]["low"] >= boost.HV - 10, f"つないだあとの最小 {res[d[0]]['low']} V、終わり {res[d[0]]['vo']} V、入力 {res[d[0]]['vi']} V")
+    out = (base.models()[0]["mA"] / 1e3 * base.MIN12) * boost.EFF / boost.HV - boost.HV / 446500
+    for name in corners():
+        res = {eff: late(d[0], out, eff, r) for eff in (.75, .65)}
+        first = late(0., out, .75, r)
+        ok(f"幅の端でも、遅らせてつなげば 178 V を保つ（15 kΩ、{name}）", all(x["vo"] >= boost.HV - .5 and x["low"] >= boost.HV - 10 for x in res.values()),
+           f"効率 0.75 / 0.65 の終わり {res[.75]['vo']} / {res[.65]['vo']} V。はじめからつなぐと効率 0.75 でも {first['vo']} V" + ("（178 V に届かない）" if first["ms"] is None else ""))
     dly = V5S[0] - leak("C63") * val("R66", 1)
     okr = V5S[0] * val("R52", 1) / (val("R52", 1) + val("R51", -1))
     ok("ふだんは D62 が逆向きで、監視に響かない", dly - okr >= 1, f"C63 は {dly:.2f} V（漏れ {leak('C63')*1e6:.1f} µA × R66 を引いた値）、監視の入力は {okr:.2f} V")
@@ -277,7 +320,7 @@ def fuse(istop):
     for f in (.125, .160):
         print(f"  ヒューズ T{f*1e3:.0f} mA: ふだんは定格の {st[0]['mA']/f/10:.0f}%（元の下書きの目安は 75% 以下）、短絡は {weak/f:.2f}〜{short/f:.2f} 倍（{BLOW} 倍以上なら 2 分以内に切れる）、限界は {edge/f:.2f} 倍")
     if st[0]["mA"] / 1e3 > .125 * .75: print("  指摘: 元の下書きの T125 mA は、案 A ではふだんの電流が目安（75%）を超える。定格の見直しが要る")
-    ok(f"T160 mA なら、ふだんは 75% 以下で、短絡は最小でも {BLOW} 倍以上（ヒューズ 0 Ω、R60 は冷えた値）", st[0]["mA"] / 1e3 <= .160 * .75 and weak >= BLOW * .160, f"最小 {weak*1e3:.0f} mA ≥ {BLOW*160:.0f} mA。前の版は最大の {short*1e3:.0f} mA で判定していた")
+    print(f"  ヒューズの抵抗を 0 Ω と置けば、T160 mA はふだん 75% 以下で、短絡は最小でも {BLOW} 倍以上（{weak*1e3:.0f} mA ≥ {BLOW*160:.0f} mA）。実物の抵抗を入れた合否は下の検査（前の版は、この 0 Ω の値で合格としていた）")
     rtot = V12S[0] / (BLOW * .160)                                                 # 短絡で定格の BLOW 倍を流せる直列の抵抗の合計の上限
     room = (rtot - r[1], rtot - r[1] * (1 + R60_HOT) - HOLDER)
     print(f"  短絡で T160 mA が切れる条件: 直列の抵抗の合計 ≤ {rtot:.3f} Ω（電源の下限 {V12S[0]:.3f} V ÷ {BLOW*160:.0f} mA）。R60 の上限 {r[1]:.1f} Ω を引くと、足せるのは {room[0]:.4f} Ω まで")
@@ -289,6 +332,25 @@ def fuse(istop):
     floor = lambda rt: boost.EFF * watts[0] * 4 * rt / base.MIN12 ** 2      # 定電力の負荷に解が残る効率の下限（15 kΩ 案）。直列の抵抗に比例する
     print("  ヒューズ自身の抵抗（動作時）は R60 と直列に入る。足したときの効率の下限（15 kΩ 案）: " + "、".join(f"{x} Ω で {floor(r[1] + x):.2f}" for x in (0, 1, 2, 4, 6)) + f"（1 Ω につき {floor(1):.3f}）")
     print("  効率の下限を保てるヒューズの抵抗: " + "、".join(f"下限 {f:.2f} なら {f / floor(1) - r[1]:.1f} Ω まで" for f in (.65, .70, .75)) + "。ヒューズの型番と抵抗は未定で、上の「ふだん」「限界」は抵抗 0 Ω での値")
+    print("  候補のシリーズ（Littelfuse 218、遅断）の値で見る。抵抗は冷えた値の代表で、動作時と切れる直前はこれより大きい。「定格で」は、定格電流での電圧降下の最大から出した抵抗の上限")
+    fit = {}
+    for f, (cold, drop) in F218.items():
+        i = V12S[0] / (r[1] * (1 + R60_HOT) + HOLDER + cold)                       # 短絡の最小（ヒューズは冷えた抵抗のまま、という甘い側）
+        back = PS1_LIM * .5 / f                                                    # R60 が短絡したとき、PS1 の制限（代表値）で流せる電流
+        fit[f] = (st[0]["mA"] / 1e3 <= f * .75, floor(r[1] + cold) <= FLOOR, i >= BLOW * f)
+        print(f"    T{f*1e3:.0f} mA: 冷えた抵抗 {cold:.2f} Ω（定格で {drop/f:.1f} Ω 以下）。ふだんは定格の {st[0]['mA']/f/10:.0f}%" + ("" if fit[f][0] else " ✗") + f"、効率の下限 {floor(r[1] + cold):.2f}（定格の抵抗なら {floor(r[1] + drop/f):.2f}）" + ("" if fit[f][1] else " ✗")
+              + f"、短絡の最小 {i*1e3:.0f} mA = {i/f:.2f} 倍" + ("" if fit[f][2] else " ✗") + f"。R60 が短絡したときは PS1 の制限 {PS1_LIM*500:.0f} mA（代表値）で {back:.1f} 倍")
+    pmax = V12S[1] ** 2 / (4 * (r[0] + HOLDER))
+    print(f"  ヒューズに渡せる電力の上限は {pmax:.2f} W（R60 の下限・電源の上限で、ヒューズの抵抗が R60 と同じになったとき）。資料の T160 mA の「定格の 1.5 倍での損失の最大」は {F218_W15} W で、1.5 倍は 60 分以上切れない電流")
+    print(f"    → 抵抗が大きい個体は、モジュールの入力が短絡しても 1.5 倍（{.160*1.5*1e3:.0f} mA）まで流れず、切れない。直列抵抗で電流を抑える形では、短絡を切る役をヒューズに持たせられない")
+    print(f"  遮断の定格は {F218_BREAK[0]:.0f} A・交流 {F218_BREAK[1]:.0f} V。直流の定格は資料に無い（ここで切る電流は PS1 の制限の {PS1_LIM*500:.0f} mA 程度・12 V）")
+    ok("候補の T160 mA（Littelfuse 218）が、型番を決める条件（ふだん 75% 以下・効率の下限 {:.2f} 以下・短絡で {} 倍以上）に入る".format(FLOOR, BLOW), all(fit[.160]),
+       "入らない: 冷えた抵抗でも効率の下限が {:.2f}、短絡は {:.2f} 倍。3 つとも入る定格はこのシリーズに無い（{}）。ヒューズの扱いは審査で決める（README の「ヒューズ」）".format(
+           floor(r[1] + F218[.160][0]), V12S[0] / (r[1] * (1 + R60_HOT) + HOLDER + F218[.160][0]) / .160, "、".join(f"T{f*1e3:.0f} は{'・'.join(n for n, x in zip(('ふだん', '効率', '短絡'), fit[f]) if not x)}が外れ" for f in F218)))
+    dt = ((1 - V12S[0] / 12) - PS1_TOL[0]) / PS1_TOL[1]
+    ok("PS1 の出力の幅（±1.9 %）が、資料の誤差の合計を含む", dt >= 0, f"設定・入力・負荷の合計 ±{PS1_TOL[0]*100:.1f} %（最大）。残りの {((1-V12S[0]/12)-PS1_TOL[0])*100:.1f} % は温度 ±{dt:.0f} K の分（±{PS1_TOL[1]*100:.2f} %/K）。抵抗に置いた ±35 K なら ±{(PS1_TOL[0]+35*PS1_TOL[1])*100:.1f} %（{12*(1-PS1_TOL[0]-35*PS1_TOL[1]):.3f}〜{12*(1+PS1_TOL[0]+35*PS1_TOL[1]):.3f} V）。リップル 40 mV（代表値）は入れていない")
+    direct = sum(val(c) for c, x in PART.items() if x.get("kind") in ("C", "CP") and "V12S" in x["pins"].values())
+    ok("PS1 の出力に直接つながる容量が、資料の上限の内", 1.2 * direct <= PS1_CAP, f"{direct*1e6:.2f} µF（+20 % で {1.2*direct*1e6:.1f} µF）≤ {PS1_CAP*1e6:.0f} µF。モジュールの入力の {boost.CIN*1e6:.0f} µF は R60 の後ろなので、抵抗の負荷として下の検査で見る")
     ok("急な接続・短絡でも PS1 の定格の内", logic + short <= .5, f"二次側 5 V の分 {logic*1e3:.0f} mA ＋ {short*1e3:.0f} mA = {(logic+short)*1e3:.0f} mA ≤ 500 mA（R60 の下限 {r[0]:.1f} Ω、ヒューズの抵抗は 0 Ω と置いた）")
     load = logic + edge
     ok("PS1（THM 6-1212、500 mA）の電流", load <= .5 * .8, f"二次側 5 V の分 {logic*1e3:.0f} mA（うち止める線の検出 {istop*1e3:.0f} mA、R53 を {val('R53'):.0f} Ω にした分 {dled*1e3:.1f} mA）＋ 昇圧の限界 {edge*1e3:.0f} mA = {load*1e3:.0f} mA ≤ 定格の 80%")
@@ -300,13 +362,14 @@ def fuse(istop):
 
 
 def again(sl, logic, run):
-    print("5. 動作中に二次側 5 V が下がったとき（目安。7805 の落差・PS1 が止まる電圧・Q21 の容量は仮定で、U14 が切れる時間は資料と未照合）")
+    print("5. 動作中に二次側 5 V が下がったとき（目安。7805 の落差・Q21 の容量は仮定で、U14 が切れる時間は資料と未照合。PS1 が止まる電圧は資料の幅）")
     gate = val("R61", 1) * CISS * log(V12C[1] / 1.)
     print(f"  監視が切れると、U21 の出力が切れて Q22 が切れ、Q21 のゲートが R61 で上がる: ゲートの容量 {CISS*1e9:.0f} nF と置いて、しきい値の下の側 1 V まで {gate*1e6:.0f} µs（これに U14 が切れる時間が足される）")
     bleed = boost.HV ** 2 / 446500 / boost.EFF
     for name, i in (("表示が点いていた", logic + run), ("表示が消えていた", logic + bleed / V12S[0])):
         w = i * V12S[1] / PS1_EFF
-        print(f"  Q21 が切れてから PS1 の入力（C30 {PART['C30']['value'].split()[0]}）が {PS1_STOP:.0f} V に下がるまで（{name}。入力 {w/V12C[0]*1e3:.0f} mA）: {val('C30')*(V12C[0]-PS1_STOP)/(w/V12C[0])*1e3:.2f} ms")
+        t = [val("C30") * (V12C[0] - x) / (w / V12C[0]) * 1e3 for x in PS1_STOP[::-1]]
+        print(f"  Q21 が切れてから PS1 の入力（C30 {PART['C30']['value'].split()[0]}）が、PS1 の止まる {PS1_STOP[1]}〜{PS1_STOP[0]:.0f} V に下がるまで（{name}。入力 {w/V12C[0]*1e3:.0f} mA）: {t[0]:.2f}〜{t[1]:.2f} ms")
     tau = boost.COUT * 446500
     disp = base.models()[0]["mA"] / 1e3 * base.MIN12 * boost.EFF / boost.HV - boost.HV / 446500
     print(f"  この間に 5 V が戻れば Q21 は入り直し、高圧はほとんど下がっていない: 昇圧が止まっていても 1 ms で {boost.HV*(1-exp(-1e-3/tau)):.2f} V（表示の電流 {disp*1e3:.2f} mA が流れ続けても {(disp+boost.HV/446500)*1e-3/boost.COUT:.2f} V）")
@@ -318,7 +381,8 @@ def again(sl, logic, run):
 def rearm(sl, win):
     """昇圧が止まるたびに C63 を放電する形の候補（比較だけ。card.json には入れていない）。足す部品の値は置いた値で、型番も決めていない。"""
     print("6. 昇圧が止まるたびに点灯の遅れを掛け直す形の候補（比較だけ。下書きには入れていない。審査の 2）")
-    need = 1.5 * max(boost.start(val("R60", 1), lim=.75, eff=e)["ms"] for e in (.75, .65, .61)) / 1e3
+    bare, edge = reach(val("R60", 1))
+    need = 1.5 * max(list(bare.values()) + list(edge.values())) / 1e3
     low = lambda x0: min(delay(V5S[1], VREF[0], val("C63", -1), -1, dv, x0=x0) for dv in DV)
     a, b = 0., 3.
     for _ in range(14):

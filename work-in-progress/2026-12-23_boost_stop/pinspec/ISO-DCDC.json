@@ -1,0 +1,28 @@
+{
+ "part": "ISO-DCDC",
+ "package_pins": 4,
+ "source": {
+  "doc_id": "Traco Power THM 6 Series データシート Rev. October 8, 2026 p.6",
+  "checked": "2026-12-24",
+  "method": "回路図の番号 1〜4 は仮のまま（生成器が欠番のある外形を表せない）。実物は DIP-24 の単出力の標準の型で、1 = +Vin、23・24 = −Vin、13 = +Vout、12 = −Vout、11・15 は端子なし。p.6 の底面図と表を 2026-12-24 に目視した。型番（THM 6-1212）は案 A の候補で、採用は審査で決める。基板にする前に差し替える",
+  "confidence": 50
+ },
+ "pins": {
+  "1": {
+   "name": "+VIN",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "-VIN",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "+VOUT",
+   "dir": "passive"
+  },
+  "4": {
+   "name": "-VOUT",
+   "dir": "passive"
+  }
+ }
+}
