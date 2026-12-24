@@ -285,10 +285,11 @@ def starts(r):
 
 def tally(parts, fault=None, **kw):
     """675 場面。D146 = 生の WE_n での違反、D152 = 選択込みでの違反、遅い = 時計が止まった後（再開の後）に書き始める場面。"""
-    t = dict(D146=[], D152=[], 遅い=[], 整定しない=0, 最長=0, 最後にL=0)
+    t = dict(D146=[], D152=[], 遅い=[], 整定しない=0, 最長=0, 最後にL=0, 番号=dict(D146=[], D152=[], 遅い=[]))  # 番号 = ALL の中の通番（場面の名前は同じものがある）
+    q = -1
     for name, lst in SCENES.items():
         for s in lst:
-            ev = script(**s)
+            ev, q = script(**s), q + 1
             try:
                 r = sel(run(ev, parts, fault, **kw))
             except Unsettled:
@@ -297,8 +298,10 @@ def tally(parts, fault=None, **kw):
             tag = f"{name} {s['cut']},{s['half']}"
             if wrong(r, s):
                 t['D146'].append((tag, longest(r)))
+                t['番号']['D146'].append(q)
             if wrong(r, s, 'WR_n'):
                 t['D152'].append((tag, longest(r, 'WR_n')))
+                t['番号']['D152'].append(q)
             if s.get('stop'):
                 back = next((i for i, e in enumerate(ev) if e.get('FREEZE') is False), None) if s['stop'] == 'both' else None
                 if back is None:
@@ -306,6 +309,7 @@ def tally(parts, fault=None, **kw):
                     back = k + IDLE - 1
                 if any(i > back for i in starts(r)):
                     t['遅い'].append(tag)
+                    t['番号']['遅い'].append(q)
             t['最長'] = max(t['最長'], longest(r))
             t['最後にL'] += r[-1]['WE_n'] == 0
     return t
@@ -383,7 +387,7 @@ def pairs():
 def one(job):
     m, name, f, kw = job
     t = tally(chips(m), f, **kw)
-    return m, name, dict(D146=t['D146'], D152=t['D152'], 遅い=t['遅い'], 最長=t['最長'], 最後にL=t['最後にL'], 整定しない=t['整定しない'])
+    return m, name, dict(D146=t['D146'], D152=t['D152'], 遅い=t['遅い'], 最長=t['最長'], 最後にL=t['最後にL'], 整定しない=t['整定しない'], 番号=t['番号'])
 
 
 def compare():

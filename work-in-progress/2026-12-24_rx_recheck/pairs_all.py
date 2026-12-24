@@ -368,13 +368,11 @@ def check(m, count=30):
     got = {k: unpack(x) for k, x in simulate(parts, sets, a, b).items()}
     t1 = time.time()
     jobs = [(m, ' ＋ '.join(x[0] for x in st), [x[1] for x in st if x[1]], {**dict(a=a, b=b), **{k: v for x in st for k, v in x[2].items()}}) for st in sets]
-    names = [f"{n} {s['cut']},{s['half']}" for n, l in R.SCENES.items() for s in l]
     diff = 0
     with Pool() as pool:
         for i, (_, n, t) in enumerate(pool.imap(R.one, jobs)):
             for key in ('D146', 'D152', '遅い'):
-                want = sorted(x if key == '遅い' else x[0] for x in t[key])
-                have = sorted(names[j] for j in np.flatnonzero(got[key][i]))
+                want, have = t['番号'][key], np.flatnonzero(got[key][i]).tolist()
                 if want != have:
                     diff += 1
                     print('違う', n, key, len(want), len(have))
@@ -544,6 +542,44 @@ def midcheck(m, count=100):
     return diff
 
 
+def cleanrows(job):
+    m, fs, kw = job
+    try:
+        r = R.sel(R.run(R.script(), R.chips(m), fs, **kw))
+    except R.Unsettled:
+        return None
+    return sorted({x['index'] for x in r if x['WR_n'] == 0})
+
+
+def cleanwork(sets):
+    r = simulate(JOB['parts'], sets, *JOB['limit'], late=[NONE[1]] * len(sets))['WR_n']
+    return [[k for k, x in r.items() if int(x[q, 0]) & 1] for q in range(len(sets))]
+
+
+def clean(m, step=512):
+    """外乱の無い正常な 1 取引（675 場面には入っていない）で、故障 2 つの組が 29〜31 行目の外でも選択込みで書くか。出た組は recheck.py（1 場面ずつ）で行を出し直す。"""
+    from multiprocessing import Pool
+    parts, (a, b) = R.chips(m), limits(m)
+    ev = R.every(parts)
+    pairs = [(i, j) for i, j in combinations(range(len(ev)), 2) if not clash(parts, ev[i], ev[j])]
+    JOB.update(parts=parts, limit=(a, b))
+    solo = cleanwork([[x] for x in ev])
+    sets = [[ev[i], ev[j]] for i, j in pairs]
+    with Pool() as pool:
+        chunks = [sets[k:k + step] for k in range(0, len(sets), step)]
+        got = [x for r in (map if GPU else pool.imap)(cleanwork, chunks) for x in r]
+        hit = [q for q, x in enumerate(got) if '取引の外' in x and not any('取引の外' in solo[i] for i in pairs[q])]
+        pick = hit + [int(q) for q in np.random.default_rng(5).choice(len(pairs), 200, replace=False)]
+        rows = pool.map(cleanrows, [(m, [x[1] for x in sets[q] if x[1]], {**dict(a=a, b=b), **{k: v for x in sets[q] for k, v in x[2].items()}}) for q in pick])
+    diff = sum(r is not None and (bool(r) and (r[0] < 29 or r[-1] > 31)) != ('取引の外' in got[q]) for q, r in zip(pick, rows))
+    h = [hidden(parts, a, b, x) for x in ev]
+    print(f"{m}: 単独で外に書く故障 {sum('取引の外' in x for x in solo)} 種、組 {len(pairs)}、新しく外に書く組 {len(hit)}、1 場面ずつとの違い {diff}（{len(pick)} 組）")
+    for what, f in (('起動の間（0〜7 行目）だけ', lambda r: r[0] < 8 and not any(7 < k < 29 or k > 31 for k in r)), ('取引の中（8〜28 行目）から', lambda r: any(7 < k < 29 for k in r)), ('32 行目より後だけ', lambda r: r[0] >= 29)):
+        x = [pairs[q] for q, r in zip(hit, rows) if f(r)]
+        print(f"  {what}: {len(x)} 組（2 つとも気づけない {sum(h[i] and h[j] for i, j in x)}、片方だけ {sum(h[i] != h[j] for i, j in x)}、2 つとも気づける {sum(not h[i] and not h[j] for i, j in x)}）")
+    return m, [(ev[i][0], ev[j][0], h[i], h[j], r) for (i, j), r in zip((pairs[q] for q in hit), rows)]
+
+
 KEYS = ('D146', 'D152', '遅い')
 JOB = {}
 
@@ -637,6 +673,9 @@ if __name__ == '__main__':
         sys.exit(any([ordercheck(p) for p in sys.argv[2:]]))
     if sys.argv[1] == 'orders':
         orders(sys.argv[2])
+        sys.exit()
+    if sys.argv[1] == 'clean':
+        Path(sys.argv[3]).write_text(json.dumps([clean(m) for m in sys.argv[2].split(',')], ensure_ascii=False), 'utf-8')
         sys.exit()
     if sys.argv[1] == 'midcheck':
         sys.exit(any([midcheck(m) for m in sys.argv[2:]]))
