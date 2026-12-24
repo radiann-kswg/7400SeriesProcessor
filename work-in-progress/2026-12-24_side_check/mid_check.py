@@ -75,6 +75,9 @@ def dead(f):
 
 def main():
     assert not bad({}) and not dead({})
+    # 段の番号 k を 1 本ずつ出す計数器（74x4017 の Q0〜Q6）から、指令と MID_n の正しい値を NOR 2 個で作れること
+    for k, s in enumerate(SEQ["行き先を切り替える"]):
+        q = [int(i == k) for i in range(7)]; assert s == (1 - (q[3] | q[4] | q[5]), q[1], q[4]) and step({}, *s)["MID"] == 1 - (q[1] | q[3] | q[5]) and step({}, *s)["RAW"] == 1
     # 足した点を使わない範囲では、前の模型と同じ値になること
     for c in [()] + [(x,) for x in rc.FAULTS] + rc.pairs:
         f = dict(c)
