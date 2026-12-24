@@ -5,7 +5,7 @@
     python3 -B fallback.py > fallback.md
 """
 import contextlib, io, itertools, shutil, subprocess, tempfile
-from math import log
+from math import ceil, floor as fl, log
 from pathlib import Path
 import fuse_series as F
 S = F.S; B = S.boost
@@ -15,7 +15,9 @@ W = [m["mA"] / 1e3 * S.base.MIN12 for m in S.base.models()][0]                  
 NORMAL = B.steady(R60[1], W)["mA"] / 1e3
 RATED, LIMIT = .5, S.PS1_LIM * .5                                               # PS1 の定格の出力と、制限の代表値
 E24 = {"R73": 10e3, "R74": 6.2e3}                                               # 案 2 の分圧（候補の値。±1 %）
+V3, V9, VTEST = 3.0, 9.0, 4.3                                                   # 試験の点（V12M 2 つと 5 V）
 LEAK = 1e-6                                                                     # D64 の逆向きの漏れ（置いた値。資料は未照合）
+dn, up = (lambda x: fl(x * 100) / 100), (lambda x: ceil(x * 100) / 100)          # 「必ず」と書く境は外向きに丸める
 floor = lambda rt: B.EFF * W * 4 * rt / S.base.MIN12 ** 2
 
 
@@ -28,14 +30,31 @@ def trip(v5, vref, r51, r52, iref, rth, k, dv):
     return None if i <= 0 else (vref - diode_v(i, dv) - i * rth) / k
 
 
-def band(ra, rb):
-    """正常から異常へ切り替わる V12M の幅。5 V は監視が正常と見る範囲（4.75〜5.25 V）の両端。rb = None なら分圧なし（ra だけ直列）。"""
+def early(v5):
+    """U17 が基準電圧の手前で流し始め、U14 が光り続けるかもしれない分（基準の足での V。check_stop.py の「早い導通」）。必ず切る側にだけ数える。"""
+    i = S.VF[0] / S.val("R54", 1)
+    return S.soft(i, v5 - S.VF[0] - i * S.val("R53", -1), S.VREF[0])
+
+
+def band(ra, rb, soft=True):
+    """正常から異常へ切り替わる V12M の幅。5 V は監視が正常と見る範囲（4.75〜5.25 V）の両端。rb = None なら分圧なし（ra だけ直列。ra = 0 なら直結）。"""
     out = []
     for v5, vref, s1, s2, iref, dv, sa, sb in itertools.product(S.V5S, S.VREF, (-1, 1), (-1, 1), (0, S.IREF), S.DV, (-1, 1), (-1, 1)):
         a = ra * (1 + sa * (.01 + S.TCR)); b = rb and rb * (1 + sb * (.01 + S.TCR))
         rth, k = (S.par(a, b), b / (a + b)) if b else (a, 1.)
+        if soft and vref == S.VREF[0]: vref -= early(v5)
         x = trip(v5, vref, S.rr("R51", s1), S.rr("R52", s2), iref, rth, k, dv)
         if x is not None: out.append(x)
+    return min(out), max(out)
+
+
+def monitor(ra, rb, vm, shorted, soft=True):
+    """V12M を決めたとき、5 V の監視が切れる 5 V の幅。shorted = D64 の短絡。False は D64 が開放か、逆向きで切れている（漏れは数えない）。"""
+    out = []
+    for vref, s1, s2, iref, sa, sb in itertools.product(S.VREF, (-1, 1), (-1, 1), (0, S.IREF), (-1, 1), (-1, 1)):
+        a, b = ra * (1 + sa * (.01 + S.TCR)), rb * (1 + sb * (.01 + S.TCR)); r51, r52 = S.rr("R51", s1), S.rr("R52", s2)
+        if soft and vref == S.VREF[0]: vref -= early(S.V5S[1])
+        out.append(vref + r51 * (vref / r52 + iref + ((vref - vm * b / (a + b)) / S.par(a, b) if shorted else 0)))
     return min(out), max(out)
 
 
@@ -102,26 +121,38 @@ def main():
     print("|---|---|---:|---:|---|---|---:|")
     for name, ra, rb, parts in (("2a", 4.7e3, None, "D64・R73（2 個）"), ("2b", E24["R73"], E24["R74"], "D64・R73・R74（3 個）")):
         lo, hi = band(ra, rb)
-        print(f"|{name}|{parts}|{lo:.2f} V 以下|{hi:.2f} V 以上|{'切る' if lo > 0 else '切れない'}|{'切る' if lo >= typ else '切るとは言えない'}|{low[.65]-hi:.2f} V|")
+        print(f"|{name}|{parts}|{dn(lo):.2f} V 以下|{up(hi):.2f} V 以上|{'切る' if lo > 0 else '切れない'}|{'切る' if lo >= typ else '切るとは言えない'}|{dn(low[.65]-hi):.2f} V|")
         assert hi < low[.65], name
+    raw = band(E24["R73"], E24["R74"], soft=False)
+    print(f"\n「必ず」の境は外向きに丸めた。2b の丸める前の交点は {raw[0]:.6f}〜{raw[1]:.6f} V。下の境はさらに、U17 が基準電圧の手前で流し始める分（基準の足で最大 {early(S.V5S[1])*1e3:.3f} mV。check_stop.py の「早い導通」と同じ式）を引いて {band(E24['R73'], E24['R74'])[0]:.4f} V。直流の模型の値で、実物の保証ではない。")
     load = S.base.models()[0]["mA"] / 1e3 * S.base.MIN12 * B.EFF / B.HV - B.HV / 446500; hi = band(E24["R73"], E24["R74"])[1]; tr = {}
     for e in (.75, .65):
         tr[("代表", e)] = dip(.27, e, load)
         for n in S.corners(): tr[(n, e)] = dip(.27, e, load)
     n, x = min(tr.items(), key=lambda y: y[1])
-    print(f"\n点灯の遅れの下限 0.27 秒で表示（{load*1e3:.2f} mA）をつないだあとの V12M の最小は {x:.2f} V（{n[0]}、効率 {n[1]*100:.0f} %。時間の幅 3 組 × 効率 2 通りのうち一番低いもの）で、2b が切らない {hi:.2f} V より {x-hi:.2f} V 上。")
+    print(f"\n点灯の遅れの下限 0.27 秒で表示（{load*1e3:.2f} mA）をつないだあとの V12M の最小は {x:.2f} V（{n[0]}、効率 {n[1]*100:.0f} %。時間の幅 3 組 × 効率 2 通りのうち一番低いもの）で、2b が切らない {up(hi):.2f} V より {dn(x-hi):.2f} V 上。")
     a, b = E24["R73"], E24["R74"]
     mine = [trip(v5, 2.495, 10e3, 12.1e3, 0, S.par(a, b), b / (a + b), dv) for v5 in S.V5S for dv in S.DV]
     if shutil.which("ngspice"):
         spc = [spice(a, b, v5, dv) for v5 in S.V5S for dv in S.DV]; d = max(abs(x - y) for x, y in zip(mine, spc))
         print(f"\n2b の代表の部品で、同じ節点を ngspice で解いた値との差は最大 {d*1e3:.1f} mV（5 V の両端 × ダイオードのずれの両端の 4 通り: " + "・".join(f"{x:.3f}" for x in spc) + " V）。")
         assert d < .02
-    ls = band(a, b)[0]; print(f"\n- 2b で必ず切る短絡の抵抗: モジュールの入力が {ls*R60[0]/(V[1]-ls):.1f} Ω 以下（R60 の下限・電源の上限）。")
+    ls = band(a, b)[0]; print(f"\n- 2b で必ず切る短絡の抵抗: モジュールの入力が {fl(ls*R60[0]/(V[1]-ls)*10)/10:.1f} Ω 以下（R60 の下限・電源の上限）。")
     print(f"- D64 の逆向きの漏れを {LEAK*1e6:.0f} µA と置くと、5 V の監視の下限は {LEAK*S.rr('R51',1)*1e3:.0f} mV 下がる（{sl['trip'][0]:.3f} V → {sl['trip'][0]-LEAK*S.rr('R51',1):.3f} V。止める線を必ず引く {sl['on']:.3f} V より上）。" if isinstance(sl['trip'], tuple) else "")
     print(f"- 分圧が V12M から取る電流: 最大 {V[1]/(a+b)*1e3:.2f} mA。")
     # D64 が短絡したとき、5 V の監視が切れる電圧
     def mon(vm, vref): rth, k = S.par(a, b), b / (a + b); return vref + 10e3 * (vref / 12.1e3 + (vref - vm * k) / rth)
     print("- D64 が短絡したときに 5 V の監視が切れる電圧（代表の部品）: " + "、".join(f"V12M {vm} V で {max(0, mon(vm, 2.495)):.2f} V" for vm in (8.43, 9.78, 12.23)) + "（0 は、5 V が無くなっても切れないという意味）。")
+    print("\n### 足した部品が壊れたときの境と、2 軸の試験\n\n|故障|切り替わる V12M（5 V は正常）|3 V の試験（切れるはず）|\n|---|---:|---|")
+    for name, x in (("正常", band(a, b)), ("R73 の短絡", band(1e-6, b)), ("R74 の開放", band(a, None))):
+        print(f"|{name}|{dn(x[0]):.2f}〜{up(x[1]):.2f} V|{'切れる' if x[0] > V3 else '切れない → 異常と分かる' if x[1] < V3 else '分からない'}|")
+    print("|D64 の開放|交点なし（V12M が 0 V でも切れない）|切れない → 異常と分かる|\n|R73 の開放、R74 の短絡|交点なし（いつも引き下げる）|起動しない|\n\n|V12M|監視が切れる 5 V: D64 が正常か開放|D64 の短絡|\n|---:|---:|---:|")
+    for vm in (low[.65], V9, V[1]):
+        n, z = monitor(a, b, vm, False), monitor(a, b, vm, True)
+        print(f"|{vm:.2f} V|{dn(n[0]):.2f}〜{up(n[1]):.2f} V|" + (f"{max(0, dn(z[0])):.2f}〜{up(z[1]):.2f} V|" if z[1] > 0 else "0 V まで下げても切れない|"))
+        assert z[1] < VTEST < n[0], (vm, n, z)
+    print(f"\n- V12M が {low[.65]:.2f} V 以上のまま 5 V だけを {VTEST} V に下げると、D64 が短絡していなければ必ず切れ、短絡していれば必ず切れない。D64 の開放はこの試験では分からず、3 V の試験で分かる。両方が要る。")
+    print(f"- D64 が短絡したときに基準の足へ入りうる定常の電流は、R51 と R73 から来る分の単純な和で最大 {(S.V5S[1]/S.rr('R51',-1)+V[1]/(a*(1-.01-S.TCR)))*1e3:.3f} mA（ほかの経路と過渡は入れていない）。")
     pw = lambda vm: (V[1] - vm) ** 2 / R60[0]
     print(f"- R60 の損失: 短絡 {pw(0):.1f} W、代表の「吸い続ける状態」 {pw(typ):.1f} W。起動の窓（最大 4.60 秒）の間は切れないので、短絡のまま電源を入れると R60 に最大 {pw(0)*4.6:.0f} J。窓の後は、切れるまでに Q21 のゲートの 53 µs と U14 の時間（未照合）。ヒューズは 2.1 倍で 2 分以内（最大 {pw(0)*120:.0f} J）。")
     print(f"- R60 が短絡し、モジュールが {.200*S.BLOW*1e3:.0f} mA（T200 mA の 2.1 倍）を吸うとき、モジュールに入る電力は {.2*S.BLOW*V[1]:.1f} W。これより小さい電流では、T200 mA も案 2 も切れるとは言えない。")
