@@ -100,16 +100,17 @@ def main():
     print("# 二次側のヒューズ: 次善の 2 案（fallback.py の出力）\n\n机上の計算で審査前。✗ は条件の外。\n")
     # ---- 案 1 ----
     print("## 案 1: 条件の前提を見直す（ヒューズは R60 が短絡したときの後備）\n")
-    print(f"ふだん {NORMAL*1e3:.0f} mA。R60 が短絡したときに流せる電流は、PS1 の定格 {RATED*1e3:.0f} mA までは確か、制限は代表値で {LIMIT*1e3:.0f} mA。2.1 倍以上で 2 分以内。抵抗は「冷えた値／定格電流での代表／定格電流での最大」。\n")
+    print(f"ふだん {NORMAL*1e3:.0f} mA。R60 が短絡したときに流せる電流は、PS1 の定格 {RATED*1e3:.0f} mA までは確か、制限は代表値で {LIMIT*1e3:.0f} mA。2.1 倍（GMC・GMD は 2.0 倍）以上で 2 分以内。抵抗は「冷えた値／定格電流での代表／定格電流での最大」。\n")
     print("|系列・定格|ふだん|抵抗 Ω|効率の下限（0.65 以下）|R60 が短絡して 500 mA|同 750 mA|モジュールの入力の短絡（R60 は正常）|")
     print("|---|---:|---:|---:|---:|---:|---:|")
     show = lambda xs, f: "／".join("—" if x is None else f(x) for x in xs)
     for name, rows in F.SERIES.items():
         for f in (.160, .200, .250, .315):
+            if f not in rows: continue                    # GMC・GMD には 315 mA、GMD には 160 mA を入れていない
             c, t, m = rows[f]; xs = [c, t and t / f, m and m / f]
             sh = lambda x: V[0] / (R60[1] * (1 + S.R60_HOT) + S.HOLDER + x) / f
             print(f"|{name.split('（')[0]} T{f*1e3:.0f} mA|{NORMAL/f*100:.0f} %|{show(xs, lambda x: f'{x:.2f}')}|{show(xs, lambda x: f'{floor(R60[1]+x):.3f}' + ('' if floor(R60[1]+x) <= S.FLOOR else ' ✗'))}"
-                  f"|{RATED/f:.2f} 倍" + ("" if RATED / f >= S.BLOW else " ✗") + f"|{LIMIT/f:.2f} 倍|{show(xs, lambda x: f'{sh(x):.2f} 倍')}|")
+                  f"|{RATED/f:.2f} 倍" + ("" if RATED / f >= F.blow_of(name) else " ✗") + f"|{LIMIT/f:.2f} 倍|{show(xs, lambda x: f'{sh(x):.2f} 倍')}|")
     # ---- 案 2 ----
     print("\n## 案 2: V12M の下がりを見て、今ある遮断と保持（道筋 2）で切る\n")
     fold = (V[0] / 2, V[1] / 2); bad = {}
