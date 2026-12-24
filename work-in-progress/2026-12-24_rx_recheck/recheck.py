@@ -360,11 +360,13 @@ def inside(ref='DA'):
 
 def pairs():
     """OPEN の反転が H に固着したうえで、ほかの IC の故障がもう 1 つ重なる場合。
-    da の形: DA.11 だけ（反転を単独の IC に置いたのと同じ）、DA の出力が全部（期限の IC と同居）、同じく 8 番も H（A の期限も切れない）。
-    rx の形: RX.11 だけ、RX の出力が全部。2 つ目は every() のうち、1 つ目と同じ IC を除いた全部。"""
+    da の形: DA.11 だけ（反転を単独の IC に置いたのと同じ）、DA の出力が全部（期限の IC と同居）、同じく 8 番も H（A の期限も切れない）、
+    RX の出力が全部（A の打ち切りの側）。rx の形: RX.11 だけ、RX の出力が全部。2 つ目は every() のうち、1 つ目と同じ IC を除いた全部。
+    only を渡すと、1 つ目の名前がそれで始まるものだけ。"""
     first = [('da', 'DA.11=H', dict(ref='DA', pin=11, v=1), {}), ('da', 'DA の出力が全部 H', dict(ref='DA', all=True, v=1), {}),
              ('da', 'DA の出力が全部 H（8 番も）', dict(ref='DA', all=True, v=1), dict(a=10**9)),
-             ('rx', 'RX.11=H', dict(ref='RX', pin=11, v=1), {}), ('rx', 'RX の出力が全部 H', dict(ref='RX', all=True, v=1), {})]
+             ('rx', 'RX.11=H', dict(ref='RX', pin=11, v=1), {}), ('rx', 'RX の出力が全部 H', dict(ref='RX', all=True, v=1), {}),
+             ('da', 'RX の出力が全部 H', dict(ref='RX', all=True, v=1), {})]
     jobs = []
     for m, n1, f1, k1 in first:
         for n2, f2, k2 in every(chips(m)):
