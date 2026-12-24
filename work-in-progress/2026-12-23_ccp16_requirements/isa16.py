@@ -11,10 +11,10 @@ from sim.ic74.ic74181 import ic74181
 W16 = 0xFFFF
 G = {n: i for i, n in enumerate('LOG ARI ARC ARK SHF LD ST PUSH POP JP CALL RET IN OUT MUL EXT'.split())}   # [15:12]。74x154 の 16 本
 # T0 は全命令で「IR と PC」、T1 は全命令で「B に Rs、2 語なら X に次の語」。ここは T2 から。1 区切りが 1 位相
-PUSHING = ' | [SP]=A | [SP]=A WE | [SP]=A | '
+PUSHING = ' | [SP]=A | [SP]=A WE | [SP]=A | '; PUSHPC = PUSHING.replace('=A', '=PC')                        # 戻り先は PC から結果の線へ直接出す（16-A38）
 SEQ = dict(LOG='A<Rd | Rd<ALU', SHF='SHIFT | Rd<S', LD='X<[EA] | Rd<ALU', JP='- | PC<EA?', IN='- | Rd<PORT', OUT='A<Rd | PORT<ALU',
-           ST='A<Rd | [EA]=A | [EA]=A WE | [EA]=A | -', PUSH='A<Rd SP-' + PUSHING + '-', CALL='A<PC SP-' + PUSHING + 'PC<EA',
-           POP='X<[SP] SP+ | Rd<ALU', RET='X<[SP] SP+ | PC<X', EXT='X<[EA] CHECK | A<PC SP-' + PUSHING + 'PC<X',
+           ST='A<Rd | [EA]=A | [EA]=A WE | [EA]=A | -', PUSH='A<Rd SP-' + PUSHING + '-', CALL='SP-' + PUSHPC + 'PC<EA',
+           POP='X<[SP] SP+ | Rd<ALU', RET='X<[SP] SP+ | PC<X', EXT='X<[EA] CHECK | SP-' + PUSHPC + 'PC<X',
            MUL='- | X<0' + ' | STEP'*63 + ' | R1<X+A | R0<S')                        # STEP は 1 位相。右辺の 1 桁に 16 位相で、中身は step()
 for g in ('ARI', 'ARC', 'ARK'): SEQ[g] = SEQ['LOG']
 SEQ = {g: [p.split() for p in s.split(' | ')] for g, s in SEQ.items()}
@@ -28,7 +28,7 @@ OPS = dict(NOT=('LOG',0,0), AND=('LOG',0xB,0), OR=('LOG',0xE,0), XOR=('LOG',6,0)
            SHL=('SHF',0,0), SHR=('SHF',1,0), RCL=('SHF',2,0), RCR=('SHF',3,0), SAR=('SHF',5,0), ROL=('SHF',6,0), ROR=('SHF',7,0),
            LD=('LD',0xA,0), ST=('ST',0xF,0), PUSH=('PUSH',0xF,0), POP=('POP',0xA,0), CALL=('CALL',0xF,0), RET=('RET',0,0),
            JMP=('JP',0,0), JZ=('JP',1,0), JNZ=('JP',2,0), JC=('JP',3,0), JNC=('JP',4,0), HLT=('JP',0xF,0),
-           IN=('IN',0,0), OUT=('OUT',0xF,0), MUL=('MUL',0,0), EXT=('EXT',0xF,0))
+           IN=('IN',3,0), OUT=('OUT',0xF,0), MUL=('MUL',3,0), EXT=('EXT',0xF,0))
 
 def enc(g, fn, x, d, n, s, regs=8):
     """8 本以下は 16 進 1 桁ずつが 群・FN・X と宛先・N と元。16 本は番号だけで 8 bit を使い X と N が入らないので、比較用に 18 bit で持つ"""
@@ -50,7 +50,7 @@ def asm(text, sym=None, org=0, regs=8):
         gname, fn, n = OPS[name]; d = s = x = 0
         if gname in ('IN', 'OUT', 'EXT'): v = int(a[0 if gname == 'EXT' else 1], 16); n, s = v >> 3, v & 7
         if gname in ('LOG','ARI','ARC','ARK','SHF','LD','ST','PUSH','POP','IN','OUT'): d = int(a[0][1:])
-        if gname == 'MUL': s = 2                                                         # 機械語は E002。左辺 R0、右辺 R2
+        if gname == 'MUL': s = 2                                                         # 機械語は E302。左辺 R0、右辺 R2。FN＝3 は 0 を出す（16-A37）
         src = {'JP': a[:1], 'CALL': a[:1], 'EXT': a[1:], 'IN': [], 'OUT': []}.get(gname, a[1:])
         if src and (m := re.fullmatch(r'\[?R(\d+)\]?', src[0])): s = int(m[1])
         elif src: x = 1; fix.append((pc + 1, src[0].strip('[]#')))
@@ -79,7 +79,6 @@ class CPU:
         if s.g not in ('ARI', 'ARC', 'ARK'): return ~(p ^ q) & W16, None                 # M = 論理
         t = p + q + (s.c if s.g == 'ARC' else f < 8); return t & W16, t >> 16
     def a_rd(s): s.a = s.r[s.d]
-    def a_pc(s): s.a = s.pc
     def w_alu(s):
         v, c = s.alu()
         if not s.nw: s.r[s.d] = v
@@ -99,7 +98,7 @@ class CPU:
     def drive(s):
         s.drv = 'C'; s.wa = s.sp if s.g in ('PUSH', 'CALL', 'EXT') else s.ea
         if not 0x4000 <= s.wa <= 0x7FFF: raise Stop('書込み', s.at)                      # 16-A24。書く前の位相で分かる
-    def write(s): s.m[s.wa] = s.alu()[0]
+    def write(s): s.m[s.wa] = s.pc if s.g in ('CALL', 'EXT') else s.alu()[0]
     def check(s):
         if s.X == W16: raise Stop('未登録', s.at)                                        # 74x30 ×2。SP と記憶を変える前
     def pc_ea(s): s.pc = s.ea
@@ -109,10 +108,10 @@ class CPU:
         if (1, s.z, not s.z, s.c, not s.c, 0, 0, 0)[s.fn]: s.pc = s.ea
     def p_in(s): s.r[s.d] = s.ports.get(s.nw << 3 | s.s_, 0) & 0xFF; s.z = int(s.r[s.d] == 0)
     def p_out(s): s.ports[s.nw << 3 | s.s_] = s.alu()[0] & 0xFF
-    def m_zero(s): s.X, s.s, s.k, s.drv = 0, s.b, 1, 'C'                                 # 299 は T1 で右辺を取り込んである
+    def m_zero(s): s.X, s.s, s.k = 0, s.b, 1                                      # 299 は T1 で右辺を取り込んである
     def step(s):
         """MUL の 1 位相。k の下 3 bit が 0〜7 番目、その上の h が前半・後半、いちばん上の 2 bit が右辺の桁 j"""
-        u, h, j = s.k & 7, s.k >> 3 & 1, s.k >> 4; i = u >> 1 & 2 | h; n = 4*i + j; s.drv = 'C'; s.k += 1
+        u, h, j = s.k & 7, s.k >> 3 & 1, s.k >> 4; i = u >> 1 & 2 | h; n = 4*i + j; s.k += 1
         if 1 <= u <= 6:                                                                  # 積を 1 つ: 用意 → 記憶へ書く → 読んで受ける
             p = (s.r[s.d] >> 4*i & 15)*(s.b & 15)
             if u in (2, 5) and s.pp: s.pp[n] = p
@@ -147,8 +146,8 @@ class CPU:
         except Stop as e: s.why, s.where = e.args; s.n += 1                              # 止まった位相も数える
         return s
 GN = list(G)
-OPMAP = {'A<Rd': 'a_rd', 'A<PC': 'a_pc', 'Rd<ALU': 'w_alu', 'SHIFT': 'shift', 'Rd<S': 'w_s', 'X<[EA]': 'x_ea', 'X<[SP]': 'x_sp', 'SP-': 'sp_dec', 'SP+': 'sp_inc',
-         '[EA]=A': 'drive', '[SP]=A': 'drive', 'WE': 'write', 'CHECK': 'check', 'PC<EA': 'pc_ea', 'PC<X': 'pc_x', 'PC<EA?': 'pc_if',
+OPMAP = {'A<Rd': 'a_rd', 'Rd<ALU': 'w_alu', 'SHIFT': 'shift', 'Rd<S': 'w_s', 'X<[EA]': 'x_ea', 'X<[SP]': 'x_sp', 'SP-': 'sp_dec', 'SP+': 'sp_inc',
+         '[EA]=A': 'drive', '[SP]=A': 'drive', '[SP]=PC': 'drive', 'WE': 'write', 'CHECK': 'check', 'PC<EA': 'pc_ea', 'PC<X': 'pc_x', 'PC<EA?': 'pc_if',
          'Rd<PORT': 'p_in', 'PORT<ALU': 'p_out', '-': 'nop',
          'X<0': 'm_zero', 'STEP': 'step', 'R1<X+A': 'm_high', 'R0<S': 'm_low'}
 
@@ -206,7 +205,7 @@ def accept():
 
 def drivers(g, two):
     """1 文字が 1 位相。データ線に値を出すもの（M 主記憶、C CPU、- 空き）と、書く位相 W"""
-    d = ['M' if any(o.startswith('X<[') for o in p) else 'C' if any(o.endswith(']=A') or o in ('X<0', 'STEP') for o in p) else '-' for p in SEQ[g]]
+    d = ['M' if any(o.startswith('X<[') for o in p) else 'C' if any(o.endswith((']=A', ']=PC')) for o in p) else '-' for p in SEQ[g]]
     return 'M' + '-M'[two] + ''.join(d), '..' + ''.join('W' if 'WE' in p else '.' for p in SEQ[g])
 
 def table():

@@ -120,11 +120,13 @@ def others():
     most = 0
     for a, b in PAIRS:
         c = isa16.CPU(soft); c.r[0], c.r[2] = a, b; c.run(); assert (c.r[1] << 16 | c.r[0], c.r[2], c.r[3]) == (a*b, b, 0x5555); most = max(most, c.n - 4)
-    with contextlib.redirect_stdout(io.StringIO()): per, lo, hi, ctrl, b5, a4 = req16.power_area(); big = isa16.compare()[8][0]
-    ctrl += 2                                                # PC を読出し線へ出す 2 個（ISA16 3 章）
+    with contextlib.redirect_stdout(io.StringIO()): per, lo, hi, _, b5, a4 = req16.power_area(); big = isa16.compare()[8][0]
+    import ctl16; ctrl = ctl16.gates(False)[1] + sum(ctl16.MSI.values()) - 1; g = ctl16.GATE_CM2     # MUL の無い制御だけの個数。1 個は MUL のための 2 個目の数え役
+    lo, hi = lo + 2*per, hi + 2*per                           # 計算板の片側に、右辺の保持 573 と X の保持 574 を足す（ctl16.py 4 章）
+    assert ctl16.gates()[1] + sum(ctl16.MSI.values()) - ctrl == 8
     n = big.count['MUL']; rest = big.n - n*isa16.LEN['MUL']
     for name, ph, calc, ct in (('桁ごと。積を記憶に通せる（案）', isa16.LEN['MUL'], 2, 8), ('桁ごと。積を直接足すだけ', eight(1, 1)[1], 2, 8), ('1 bit ずつ。mul カードなし', bits(1, 1)[1], 0, 5), ('基本命令だけのルーチン', most, 0, 0)):
-        print(f'{name}: {ph} 位相（{ph/100:.2f} ms）、分数の足し算の最大 {(rest + n*ph)*1e-5:.2f} 秒。計算板 1 枚に ＋{calc}（B5 の {(lo + calc*per)/b5:.0%}〜{(hi + calc*per)/b5:.0%}）、制御の板 ＋{ct}（{ctrl + ct} 個、B5 の {(ctrl + ct)*per/b5:.0%}、A4 の {(ctrl + ct)*per/a4:.0%}）')
+        print(f'{name}: {ph} 位相（{ph/100:.2f} ms）、分数の足し算の最大 {(rest + n*ph)*1e-5:.2f} 秒。計算板 1 枚に ＋{calc}（B5 の {(lo + calc*per)/b5:.0%}〜{(hi + calc*per)/b5:.0%}）、制御の板 ＋{ct}（{ctrl + ct} 個、B5 の {(ctrl + ct)*g/b5:.0%}、A4 の {(ctrl + ct)*g/a4:.0%}）')
 
 def times():
     print('\n## 4. 1 位相に入るか（8 の枠の合計。使ってよいのは 1 位相の 76%）')
