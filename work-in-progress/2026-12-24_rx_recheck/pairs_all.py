@@ -9,7 +9,7 @@
 import json
 import sys
 import time
-from itertools import combinations
+from itertools import combinations, product
 from pathlib import Path
 
 import numpy as np
@@ -27,8 +27,9 @@ FULL = -1
 
 def pack(bits):
     """[..., S] の 0/1 を [..., W] の int64 に詰める。"""
-    b = np.zeros(bits.shape[:-1] + (W * 64,), np.uint8)
-    b[..., :S] = bits
+    s = bits.shape[-1]
+    b = np.zeros(bits.shape[:-1] + (-(-s // 64) * 64,), np.uint8)
+    b[..., :s] = bits
     return np.packbits(b, axis=-1, bitorder='little').view(np.int64)
 
 
@@ -70,15 +71,16 @@ class Count:
             self.b[i] = y if clear is None else y & ~clear
 
 
-def tables():
+def tables(specs):
     """台本だけで決まるもの（故障によらない）を、行 × 場面のビットにする。"""
-    ev = [[{}] + R.script(**s) for s in R.ALL]
+    S = len(specs)
+    ev = [[{}] + R.script(**s) for s in specs]
     n = max(map(len, ev))
     plain = ['INIT0_n', 'INIT_n', 'A', 'B', 'PF_n', 'STOP', 'FIX', 'Z', 'GRANT', 'TICK', 'WATCH', 'PREARM', 'PROBE', 'TRACK', 'FIRE', 'LOE_n', 'PWE_n', 'RECOVER']
     t = {k: np.zeros((n, S), np.uint8) for k in plain + ['on', 'logged', 'drop', 'live', 'at', 'late']}
     for s, rows in enumerate(ev):
         cur = dict.fromkeys(plain, 0) | dict(STOP=1, FIX=1, Z=1, LOE_n=1, PWE_n=1)
-        link, frozen, live, logged, w, watch, spec = 1, False, 0, 0, 0, 0, R.ALL[s]
+        link, frozen, live, logged, w, watch, spec = 1, False, 0, 0, 0, 0, specs[s]
         back = None
         if spec.get('stop'):
             sc = rows[1:]
@@ -110,12 +112,15 @@ def tables():
             t['late'][i, s] = back is not None and i > back
             prev = now
         assert not spec.get('down') or t['at'][:, s].sum() == 1
-    kind = {k: np.array([[f(s.get('down')) for s in R.ALL]], np.uint8) for k, f in (
+    kind = {k: np.array([[f(s.get('down')) for s in specs]], np.uint8) for k, f in (
         ('none', lambda d: not d), ('LINK', lambda d: d == 'LINK'), ('INIT', lambda d: d == 'INIT_n'), ('other', lambda d: bool(d) and d not in ('LINK', 'INIT_n')))}
     return plain, {k: put(pack(v)) for k, v in t.items()}, {k: put(pack(v)) for k, v in kind.items()}, n
 
 
-PLAIN, T, KIND, ROWS = tables()
+TIMES = range(21, 34)  # 途中からの固着の始まり（台本の行。recheck.py の midway と同じ）
+PLAIN, *MAIN = tables(R.ALL) + (W,)
+_, *SHORT = tables([dict(cut=-1)] * len(TIMES)) + (1,)
+SHORT[0]['mid'] = put(pack(np.array([[i > k for k in TIMES] for i in range(SHORT[2])], np.uint8)))
 
 
 def order(gates):
@@ -137,9 +142,11 @@ def order(gates):
     return out
 
 
-def simulate(parts, sets, a, b):
-    """sets は故障の組のリスト（組 = every() の (名前, 故障, 引数) のリスト）。返すのは組 × 場面のビット（dict）。"""
-    P = len(sets)
+def simulate(parts, sets, a, b, late=None, after=False, at=None):
+    """sets は故障の組のリスト（組 = every() の (名前, 故障, 引数) のリスト）。返すのは組 × 場面のビット（dict）。
+    late（組ごとに、途中から固着する足の故障）を渡すと、675 場面の代わりに正常な 1 取引を使い、桁 k は「台本の 21＋k 行目から固着」になる（recheck.py の midway と同じ。after は、固着を同じ行の出来事の先に入れるか後に入れるか）。
+    at を渡すと、675 場面のまま、どの場面でも台本の at 行目から固着する。"""
+    P, (T, KIND, ROWS, W), short = len(sets), SHORT if late and at is None else MAIN, bool(late) and at is None
     idx = {}
     for i, st in enumerate(sets):
         for _, f, k in reversed(st):  # 同じ足に 2 つ当たるときは先のほう（recheck.py と同じ）
@@ -158,11 +165,22 @@ def simulate(parts, sets, a, b):
                 m[i] = FULL
         return put(m)
 
+    for i, f in enumerate(late or ()):
+        idx.setdefault(('late', f['ref'], f['pin']), {})[i] = f['v']
+
     def stuck(key):
-        return (mask(key), mask(key, 1)) if key in idx else None
-    force = lambda x, m: x if m is None else x & ~m[0] | m[1]
+        """足 key の固着（初めから、途中から）。同じ足に両方当たる組は、使う側で除いてある。"""
+        one = [(mask(k), mask(k, 1)) if k in idx else None for k in (key, ('late',) + key)]
+        return one if any(one) else None
+
+    def force(x, m):
+        if m is None:
+            return x
+        if m[0]:
+            x = x & ~m[0][0] | m[0][1]
+        return x & ~(m[1][0] & begin[0]) | m[1][1] & begin[0] if m[1] else x
     zero = put(np.zeros((P, W), np.int64))
-    one = ~zero
+    one, begin = ~zero, [zero]  # begin = 途中からの固着が始まっている桁
     gates, ffs, v, out = [], [], {'VCC': one, 'GND': zero}, {}
     for p in parts:
         ref, pins = p['ref'], p['pins']
@@ -225,10 +243,11 @@ def simulate(parts, sets, a, b):
     high, low, age2, idle2 = Count(zero, R.LIMIT), Count(zero, R.OFF), Count(zero, R.LIMIT), Count(zero, R.OFF)
     armed, bad, lastlow = one, zero, zero
     m = {k: dict(prev=zero, run=Count(zero, R.LONG + 1), long=zero, f=Count(zero, 2), g=Count(zero, 2), at=zero, late=zero) for k in ('WE_n', 'WR_n')}
-    begun = after = zero
+    begun = past = zero
+    lows = {'WE_n': [], 'WR_n': []}
 
     def record(on, i, main):
-        nonlocal begun, after, lastlow
+        nonlocal begun, past, lastlow
         we = v['WE_n']
         for key, x in (('WE_n', we), ('WR_n', we | v['SEL_n'])):
             c = m[key]
@@ -237,26 +256,35 @@ def simulate(parts, sets, a, b):
             c['long'] = c['long'] | c['run'].at_least(R.LONG + 1)
             c['f'].step(fall)
             here = T['at'][i] if main else zero
-            c['g'].step(fall & (after | here & KIND['LINK']))
+            c['g'].step(fall & (past | here & KIND['LINK']))
             c['at'] = c['at'] | here & ~x
             c['late'] = c['late'] | fall & T['late'][i]
             c['prev'] = c['prev'] & ~on | x & on
+            if short:
+                lows[key][i:] = [(lows[key][i] if len(lows[key]) > i else zero) | ~x & on]
         lastlow = lastlow & ~on | ~we & on
         begun = begun | on
         if main:
-            after = after | T['at'][i]
+            past = past | T['at'][i]
 
     for i in range(ROWS):
         on = T['on'][i] | zero
         for k, net in zip('ab', chg):
             if i:
                 age[k].step(v[net], ~v[net])
-            v['EXPA_n' if k == 'a' else 'EXPB_n'] = (~age[k].at_least(age[k].top) | never[k]) if i else zero
         armed = armed & ~T['drop'][i]
         log = T['logged'][i] & armed
+        if late and not after:  # 固着だけを先に落ち着かせてから、同じ行の出来事を入れる
+            begin[0] = T['mid'][i] | zero if short else one if i > at else zero
+            bad = bad | settle() & on
         for k in PLAIN:
             v[k] = T[k][i] | zero
+        for k in 'ab':
+            v['EXPA_n' if k == 'a' else 'EXPB_n'] = (~age[k].at_least(age[k].top) | never[k]) if i else zero
         v['HOT'], v['HOT2'], v['LOG'] = hot, hot2, log
+        if late and after:  # 固着の始まりを、同じ行の出来事が落ち着いた後に入れる
+            bad = bad | settle() & on
+            begin[0] = T['mid'][i] | zero if short else one if i > at else zero
         bad = bad | settle() & on
         record(on, i, True)
         drive, sense = v['DRIVE'], v['SENSE']
@@ -280,6 +308,21 @@ def simulate(parts, sets, a, b):
         c = m[key]
         res[name] = (c['long'] | KIND['none'] & c['f'].at_least(2) | KIND['LINK'] & c['g'].at_least(1)
                      | KIND['other'] & (c['at'] | c['g'].at_least(1)) | KIND['INIT'] & (c['at'] | c['g'].at_least(2))) & ~bad
+    if short:
+        for key, c in m.items():
+            q, inside = lows[key], ~zero
+            for i in (29, 30, 31):
+                inside = inside & q[i]
+            out_ = zero
+            for i, x in enumerate(q):
+                if not 29 <= i <= 31:
+                    out_ = out_ | x
+            some = out_ | q[29] | q[30] | q[31]
+            res[key] = {'書かない': ~some, '取引の外': out_, '2 回以上': c['f'].at_least(2) & ~out_, '正常と同じ 3 行': inside & ~out_ & ~c['f'].at_least(2)}
+            res[key]['短い'] = some & ~out_ & ~c['f'].at_least(2) & ~inside
+            res[key] = {k: get(x & ~bad & put(pack(np.ones((1, len(TIMES)), np.uint8)))) for k, x in res[key].items()}
+        res['整定しない'] = get(bad)
+        return res
     res['遅い'], res['最後にL'], res['整定しない'] = m['WR_n']['late'] & ~bad, lastlow & ~bad, bad
     return {k: get(x) for k, x in res.items()}
 
@@ -339,6 +382,165 @@ def check(m, count=30):
                 diff += 1
                 print('違う', n, '最後にL・整定しない', t['最後にL'], got['最後にL'][i].sum(), t['整定しない'], got['整定しない'][i].sum())
     print(f"{m}: {len(sets)} 組 × {S} 場面、違い {diff}、違反のある組 {int(got['D146'].any(1).sum())}（D152 {int(got['D152'].any(1).sum())}）、ビット演算 {t1 - t0:.1f} 秒、1 場面ずつ {time.time() - t1:.0f} 秒")
+    return diff
+
+
+NONE = ('-', dict(ref='-', pin=0, v=0), {})  # 途中の固着なし（1 つ目の故障だけの対照）
+CASES = ('取引の外', '2 回以上', '短い')
+
+
+def mids(parts):
+    return [NONE] + [x for x in R.every(parts) if x[1] and 'pin' in x[1]]
+
+
+def midwork(job):
+    """1 つ目（初めからある故障。None は無し）の番号の列 × 途中から固着する足の全部。組ごとに、始まりの行 13 通りのうち何通りがどの外れ方になるかを返す。"""
+    first, after = job
+    ev, late = JOB['ev'], JOB['late']
+    pairs = [(i, j) for i in first for j in range(len(late)) if i is None or not clash(JOB['parts'], ev[i], late[j])]
+    r = simulate(JOB['parts'], [[] if i is None else [ev[i]] for i, _ in pairs], *JOB['limit'], late=[late[j][1] for _, j in pairs], after=after)
+    n = np.stack([pop(r[key][c]) for key in ('WE_n', 'WR_n') for c in CASES], 1)
+    total = {k: int(pop(r['WR_n'][k])[[j > 0 for _, j in pairs]].sum()) for k in r['WR_n']} | {'整定しない': int(pop(r['整定しない'] & ((1 << len(TIMES)) - 1)).sum()), '組': sum(j > 0 for _, j in pairs)}
+    return total, [(i, j, *map(int, n[q])) for q, (i, j) in enumerate(pairs) if n[q].any()]
+
+
+def midway(m, path, step=8):
+    """初めからある故障 1 つに、正常な 1 取引の途中からの足 1 本の固着が重なる組の全部。結果の行は (1 つ目, 途中の固着, WE_n の外れ方 3 つの数, WR_n の同じ数)。"""
+    from multiprocessing import Pool
+    parts, limit = R.chips(m), limits(m)
+    ev = R.every(parts)
+    JOB.update(parts=parts, ev=ev, late=mids(parts), limit=limit)
+    out, t0 = dict(form=m, faults=[x[0] for x in ev], hidden=[hidden(parts, *limit, x) for x in ev], late=[x[0] for x in JOB['late']]), time.time()
+    pool = None if GPU else Pool()
+    step = 64 if GPU else step
+    for name, after in (('先', False), ('後', True)):
+        alone, rows = midwork(([None], after))
+        total = {}
+        for t, r in (pool.imap if pool else map)(midwork, [(range(k, min(k + step, len(ev))), after) for k in range(0, len(ev), step)]):
+            rows += r
+            for k, v in t.items():
+                total[k] = total.get(k, 0) + v
+        out[name] = rows
+        print(f"{m}（固着は出来事の{name}）: 途中の固着だけ {alone}\n  重なり {total}、{time.time() - t0:.0f} 秒", flush=True)
+    Path(path).write_text(json.dumps(out, ensure_ascii=False), 'utf-8')
+    midreport(out)
+
+
+def midreport(d):
+    """どちらか 1 つだけでは出ない外れ方が、組にして初めて出るものを数える。"""
+    h, late = d['hidden'], d['late']
+    single = {n: i for i, n in enumerate(d['faults'])}
+    for name in ('先', '後'):
+        base = {(i, j): r for i, j, *r in d[name] if i is None or j == 0}
+        for side, key in ((0, 'WE_n（線そのもの）'), (3, 'WR_n（選択込み）')):
+            for c, label in enumerate(CASES):
+                new = [(i, j, r[side + c]) for i, j, *r in d[name] if i is not None and j and r[side + c] > max(base.get((None, j), [0] * 6)[side + c], base.get((i, 0), [0] * 6)[side + c])]
+                for hid, what in ((1, '1 つ目が気づけない'), (0, '1 つ目が気づける')):
+                    x = [r for r in new if h[r[0]] == hid]
+                    print(f"  {d['form']} {name} {key} {label} {what}: {len(x)} 組、{sum(r[2] for r in x)} 通り、1 つ目 {len({r[0] for r in x})} 種、途中 {len({r[1] for r in x})} 種（うち単独で気づけない固着 {len({r[1] for r in x if h[single[late[r[1]]]]})}）")
+
+
+def orderwork(at):
+    parts, ev, limit, jobs = (JOB[k] for k in ('parts', 'ev', 'limit', 'jobs'))
+    ys = sorted({y for _, y in jobs})
+    # 途中の固着だけの分も一緒に走らせる（1 つ目だけの違反は、どの故障にも無いことを 3 節と 5 節で見た）
+    r = simulate(parts, [[ev[x]] for x, _ in jobs] + [[] for _ in ys], *limit, late=[ev[y][1] for _, y in jobs] + [ev[y][1] for y in ys], at=at)['D152']
+    alone = dict(zip(ys, r[len(jobs):]))
+    return at, [q for q, (_, y) in enumerate(jobs) if pop((r[q] & ~alone[y])[None])[0]]
+
+
+def orders(path, frm=7):
+    """D152 の違反が出る組（recheck の 5 節）で、片方が初めからあり、もう片方の足が取引の途中（台本の frm 行目より後のどこか）で固着する場合。どちらの側が先でも違反が出るか。"""
+    d = json.loads(Path(path).read_text('utf-8'))
+    m, h, n = d['form'], d['hidden'], d['faults']
+    parts, limit, side = R.chips(m), limits(m), sides(d)
+    ev = R.every(parts)
+    jobs = [(x, y) for r in d['rows'] if r[6] for x, y in (r[:2], r[1::-1]) if ev[y][1] and 'pin' in ev[y][1]]
+    JOB.update(parts=parts, ev=ev, limit=limit, jobs=jobs)
+    from multiprocessing import Pool
+    seen, pool = {}, None if GPU else Pool()
+    for at, hit in (pool.imap if pool else map)(orderwork, range(frm, MAIN[2] - 1)):
+        for q in hit:
+            seen.setdefault(q, []).append(at)
+    print('| 先に壊れて残っている側 | 先の故障 | 途中で壊れる足 | 組 | 違反が出る組 | うち 21 行目（書込みの直前）より後の固着で出る組 | 先の故障の種類 | いちばん遅い始まり |')
+    print('|---|---|---|---:|---:|---:|---:|---:|')
+    for s, first, then in product((0, 1), (1, 0), (1, 0)):
+        x = [q for q, (i, j) in enumerate(jobs) if side[i] == s and h[i] == first and h[j] == then]
+        y = [q for q in x if q in seen]
+        w = ('気づける', '気づけない')
+        print(f"| 側 {s + 1} | {w[first]} | {w[then]} | {len(x)} | {len(y)} | {sum(max(seen[q]) >= 21 for q in y)} | {len({jobs[q][0] for q in y})} | {max((max(seen[q]) for q in y), default='-')} |")
+    return seen, jobs
+
+
+def ordercase(job):
+    m, x, y, at, q = job
+    s = R.ALL[q]
+    ev = [dict(e, K=0, KN=1) if i == at else e for i, e in enumerate(R.script(**s))]
+    a, b = limits(m)
+    r = R.run(ev, R.chips(m), ([x[1]] if x[1] else []) + [dict(y[1], late=True)], after='先', **dict(dict(a=a, b=b), **x[2]))
+    return R.wrong(R.sel(r), s, 'WR_n'), R.wrong(r, s)
+
+
+def ordercheck(path):
+    """orders の標本（4 組、9 行目と 29 行目からの固着、675 場面）で、recheck.py（1 場面ずつ）と同じ答えになるか。"""
+    from multiprocessing import Pool
+    d = json.loads(Path(path).read_text('utf-8'))
+    m, h, diff, n = d['form'], d['hidden'], 0, [0, 0]
+    parts = R.chips(m)
+    ev = R.every(parts)
+    some = [r[:2] for r in d['rows'] if r[6] and h[r[0]] and h[r[1]]][::60]
+    some = [(ev[i], ev[j]) for i, j in some if ev[j][1] and 'pin' in ev[j][1]][:4]
+    with Pool() as pool:
+        for at in (9, 29):
+            g = simulate(parts, [[x] for x, _ in some], *limits(m), late=[y[1] for _, y in some], at=at)
+            have = np.stack([unpack(g[k]) for k in ('D152', 'D146')], -1).reshape(-1, 2)
+            want = np.array(pool.map(ordercase, [(m, x, y, at, q) for x, y in some for q in range(S)], chunksize=40))
+            diff, n = diff + int((have != want).sum()), n + want.sum(0)
+    print(f"{m}: {[x[0] + ' ＋ 途中から ' + y[0] for x, y in some]}、{2 * len(some) * S} 場面、違い {diff}、違反 D152 {n[0]}・D146 {n[1]}")
+    return diff
+
+
+def onecase(job):
+    m, fs, kw, late, k, after = job
+    ev = [dict(x, K=0, KN=1) if q == k else x for q, x in enumerate(R.script())]
+    try:
+        rows = R.run(ev, R.chips(m), fs + [dict(late, late=True)], after=after, **kw)
+    except R.Unsettled:
+        return ['整定しない'] * 2
+    got = []
+    for key in ('WE_n', 'WR_n'):
+        r = R.sel(rows) if key == 'WR_n' else rows
+        q = {v['index'] for v in r if v[key] == 0}
+        got.append('書かない' if not q else '取引の外' if min(q) < 29 or max(q) > 31 else '2 回以上' if R.falls(r, key=key) > 1 else '正常と同じ 3 行' if len(q) == 3 else '短い')
+    return got
+
+
+def midcheck(m, count=100):
+    """標本の組で、recheck.py（1 場面ずつ）と同じ分け方になるか。"""
+    from multiprocessing import Pool
+    parts, (a, b) = R.chips(m), limits(m)
+    ev, late, pick, diff, t = R.every(parts), mids(parts), np.random.default_rng(24), 0, {}
+    # 外れ方の出る組は少ないので、必ず入れる
+    first, then = ('スイッチ shortA', 'スイッチ shortB', 'U2.5=H', 'U7.8=H', 'X2.4=L', '2 本目の RC high'), ('X2.11=L', 'Y1.2=L', 'Y1.3=L', 'Y1.3=H', 'Y1.5=L', 'Y2.1=H', 'G2.4=L', 'DA.11=H', 'RX.11=H', 'U2.2=H', 'U2.5=H', 'U7.8=H')
+    pairs = [(x, y) for x in ev if x[0] in first for y in late if y[0] in then and not clash(parts, x, y)]
+    count += len(pairs)
+    while len(pairs) < count:
+        x, y = ev[pick.integers(len(ev))], late[pick.integers(len(late))]
+        if y is not NONE and not clash(parts, x, y):
+            pairs.append((x, y))
+    with Pool() as pool:
+        for name, after in (('先', False), ('後', True)):
+            r = simulate(parts, [[x] for x, _ in pairs], a, b, late=[y[1] for _, y in pairs], after=after)
+            jobs = [(m, [x[1]] if x[1] else [], dict(dict(a=a, b=b), **x[2]), y[1], k, '先' if name == '先' else True) for x, y in pairs for k in TIMES]
+            for q, want in enumerate(pool.imap(onecase, jobs, chunksize=20)):
+                i, bit = divmod(q, len(TIMES))
+                for key, w in zip(('WE_n', 'WR_n'), want):
+                    have = [k for k, x in dict(r[key], 整定しない=r['整定しない']).items() if int(x[i, 0]) >> bit & 1]
+                    t[w] = t.get(w, 0) + 1
+                    if have != [w]:
+                        diff += 1
+                        print('違う', name, key, pairs[i][0][0], pairs[i][1][0], TIMES[bit], w, have)
+    print(f"{m}: {count} 組 × 始まり {len(TIMES)} 行 × 先と後 × 2 つの線、違い {diff}、内訳 {t}")
     return diff
 
 
@@ -419,6 +621,7 @@ def sides(d):
     for k in (0, 1):
         x = sorted(i for i in side if side[i] == k)
         print(f"- 側 {k + 1}: 気づけない {sum(h[i] for i in x)} 種（{'、'.join(n[i] for i in x if h[i])}）、気づける {sum(not h[i] for i in x)} 種（{'、'.join(n[i] for i in x if not h[i])}）")
+    return side
 
 
 if __name__ == '__main__':
@@ -427,4 +630,14 @@ if __name__ == '__main__':
     if sys.argv[1] == 'report':
         report(sys.argv[2])
         sys.exit()
+    if sys.argv[1] == 'mid':
+        midway(sys.argv[2], sys.argv[3])
+        sys.exit()
+    if sys.argv[1] == 'ordercheck':
+        sys.exit(any([ordercheck(p) for p in sys.argv[2:]]))
+    if sys.argv[1] == 'orders':
+        orders(sys.argv[2])
+        sys.exit()
+    if sys.argv[1] == 'midcheck':
+        sys.exit(any([midcheck(m) for m in sys.argv[2:]]))
     main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 32768 if GPU else 256)

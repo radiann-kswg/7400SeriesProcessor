@@ -195,9 +195,10 @@ def run(events, parts, fault=None, rc='ok', rc2='ok', a=WAIT, b=WAIT, after=Fals
     def step(ch, index):
         nonlocal seen
         cur.update(ch)
-        if after and 'K' in ch:  # 固着の始まりを、同じ行の出来事（時計の縁など）が落ち着いた後に入れる
-            c.settle({k: v for k, v in ch.items() if k not in ('K', 'KN')})
-            ch = dict(K=ch['K'], KN=ch['KN'])
+        if after and 'K' in ch:  # 固着の始まりを、同じ行の出来事（時計の縁など）が落ち着いた後（'先' なら出来事の前）に入れる
+            k, rest = {n: ch[n] for n in ('K', 'KN')}, {n: x for n, x in ch.items() if n not in ('K', 'KN')}
+            first, ch = (k, rest) if after == '先' else (rest, k)
+            c.settle(first)
         seen = dict(c.settle(ch))
         rows.append(dict(seen, LINK=st['LINK'], index=index))
     for index, raw in enumerate([{}] + list(events)):
@@ -218,7 +219,7 @@ def run(events, parts, fault=None, rc='ok', rc2='ok', a=WAIT, b=WAIT, after=Fals
             if w % 3 == 0:
                 watch ^= 1
         log = st['logged'] & st['LINK'] & st['armed']
-        step(dict(cur if index == 0 else {}, **e, WATCH=watch, LOG=log, HOT=hot), index)
+        step(dict(cur if index == 0 else {}, **e, WATCH=watch, LOG=log, HOT=hot, HOT2=hot2), index)
         if seen['DRIVE'] == 1:
             high, low = high + 1, 0
         else:
