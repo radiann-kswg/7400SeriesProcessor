@@ -54,7 +54,7 @@ LOADER_NOW = {
 # 回路の担当の見積もり（2026-12-23_loader/README.md「EEPROM の案に条件を入れた場合の数」「記憶を SRAM のままにする場合のローダ」、main fea8c40、2026-12-24）。
 # 配線して数えた値ではない。審査待ち。(ローダの基板の下, 上) mA、単純な和。判定（bad）には入れない
 LOADER_EST = {
-    'SRAM の案（IC 39〜41 個）': (203.656, 250.268),            # check_power.py sram の丸める前の値
+    'SRAM の案（IC 43〜45 個）': (203.656 + .544, 250.268 + .544),   # check_power.py sram の丸める前の値に、手順の IC 7 → 11 個（2026-12-25_sram_seq、main 5d2190c）の静止 0.320 と動く分 0.224 を足した。TTL の H を受ける入力は RUN の 1 本のまま。pmem から戻る線 3 本は CMOS と置いた
     # 下の 3 行の増分は、loader_forms.py が回路の担当の配線の写し（2026-12-24_loader_mark16/mark16.py）から数えた値。同 README の 58.9 mA より 5.8 mA 大きいのは、U37 が新しく受ける PD9・PD10 の 2 本（2.9 mA ずつ）
     'EEPROM の案＋印の条件（IC 44 個）': (261.653 + 64.738,)*2,   # 印を語から作り 2 つとも 16 bit で比べる 7 個
     'EEPROM の案＋印の条件と完了の記録（IC 48 個）': (261.653 + 65.282,)*2,  # さらに IC ごと・組ごとの完了の記録 4 個（同 README 3 章）
@@ -283,16 +283,16 @@ def main():
     est = [(f'{n}{"" if lo == hi else "・" + w}', x + hexadd) for n, (lo, hi) in LOADER_EST.items() for w, x in (('下', lo), ('上', hi)) if w == '下' or lo != hi]
     est.append(('EEPROM の案（いまの配線の 37 個）', 261.653 + hexadd))
     up = lambda x: math.ceil(x - 1e-9)                    # 上限なので、足してから切り上げる（設計側の照合 2026-12-24 14:22）
-    print(f'\n見積もりの値（回路の担当、2026-12-24。配線していない。判定には入れない）。故障は 1 つと数える（表示の故障 {HEX_FAULT} mA か、PD がぶつかり続ける故障 {"・".join(f"{r} で {x:.1f} mA" for r, x in PD_CLASH.items())}）')
+    print(f'\n見積もりの値（回路の担当、2026-12-24。配線していない。判定には入れない）。故障は 1 つと数える（表示の故障 {HEX_FAULT} mA か、PD がぶつかり続ける故障（16 本が 1 本ずつ。二重故障は pd_two.py） {"・".join(f"{r} で {x:.1f} mA" for r, x in PD_CLASH.items())}）')
     print(f'| 見積もり | ＋16 進表示 | ＋表示の故障 | 仮の値 {cap} mA の残り |' + ''.join(f' ＋PD のぶつかり（{r}） | 仮の値 {cap} mA の残り |' for r in PD_CLASH) + '\n|---|---:|---:|---:|' + '---:|---:|'*len(PD_CLASH))
     for n, h in est: print(f'| {n} | {up(h)} | {up(h + HEX_FAULT)} | {cap - up(h + HEX_FAULT):+d} |' + ''.join(f' {up(h + x)} | {cap - up(h + x):+d} |' for x in PD_CLASH.values()))
     # 記憶の 2 案を 1 枚で並べる（二者 DR の材料）。pmem の側に置く保護の最終段の仮の割り当ては、EEPROM の案では足す IC が 0 個（2026-12-23_pmem_sdp/README.md の表）なので 0 と置く
     share, d = ALLOC['保護の最終段・保持・照合'], dict(est)
     print(f'\n記憶の 2 案を並べた表（mA。ローダ＋16 進表示。上限の側）\n| 記憶の案 | 故障なし | ＋表示の故障 | 仮の値 {cap} mA の残り | pmem の側の保護（仮の割り当て） | 両方の計（故障なし・＋表示の故障） |\n|---|---:|---:|---:|---:|---:|')
     sram = [h for n, h in est if n.startswith('SRAM')]
-    for n, hs, x in (('SRAM の案（IC 39〜41 個）', sram, share), ('EEPROM の案、いまの配線（37 個）', [h for k, h in est if 'いまの配線' in k], 0),
+    for n, hs, x in (('SRAM の案（IC 43〜45 個）', sram, share), ('EEPROM の案、いまの配線（37 個）', [h for k, h in est if 'いまの配線' in k], 0),
                      ('同、印の条件（44 個）', [h for k, h in est if '44 個' in k], 0), ('同、印の条件と完了の記録（48 個）', [h for k, h in est if '48 個' in k], 0), ('同、合わない側の確かめと待機中の見張りも（52 個）', [h for k, h in est if '52 個' in k], 0),
-                     ('同、条件と見張りを全部（58〜60 個）', [h for k, h in est if '58〜60' in k], 0)):
+                     ('同、条件と見張りを全部（復旧記録を除く小計 58〜60 個）', [h for k, h in est if '58〜60' in k], 0)):
         r = lambda f, plus=0: '〜'.join(dict.fromkeys(f'{up(h + f) + plus}' for h in hs))
         print(f'| {n} | {r(0)} | {r(HEX_FAULT)} | {"〜".join(dict.fromkeys(f"{cap - up(h + HEX_FAULT):+d}" for h in hs))} | {x} | {r(0, x)}・{r(HEX_FAULT, x)} |')
     print('EEPROM の案に待機中に止める形を足すと（52 個と 58〜60 個の行には watchx が入っている）、' + '、'.join(f'{k} で＋{x} mA' for k, x in IDLE_STOP.items()) + '。EEPROM の案で一時的な故障を止める回路と、復旧記録（D107・D109）を pmem の側に置く分は決まっておらず、表に入っていない。')
