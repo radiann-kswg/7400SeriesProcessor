@@ -57,30 +57,33 @@ class Unsettled(Exception):
 
 
 class Circuit:
-    """fault: ref・pin（足 1 本）か ref・all（出力の全部）を v に固着。ref・pins={足: 値} は出力ごとに別の値。sw: 直列のスイッチの開放と短絡。"""
+    """fault: ref・pin（足 1 本）か ref・all（出力の全部）を v に固着。ref・pins={足: 値} は出力ごとに別の値。sw: 直列のスイッチの開放と短絡。
+    故障のリストを渡すと重ねる（同じ足に 2 つ当たるときは先のほう）。"""
 
     def __init__(self, parts, fault=None):
-        f = fault or {}
+        fs = fault if isinstance(fault, list) else [fault or {}]
         self.gates, self.ffs, self.const = [], [], {}
-        hit = lambda p, pin: f.get('ref') == p['ref'] and (f.get('pin') == pin or pin in f.get('pins', ()) or (f.get('all') and pin in outs(p)))
-        val = lambda pin: f['pins'][pin] if 'pins' in f else f['v']
-        late = lambda net, to: self.gates.append(('or', [net, 'KN'], to) if f['v'] else ('and', [net, 'K'], to)) or to
+        hit = lambda p, pin: next((f for f in fs if f.get('ref') == p['ref'] and (f.get('pin') == pin or pin in f.get('pins', ()) or (f.get('all') and pin in outs(p)))), None)
+        val = lambda f, pin: f['pins'][pin] if 'pins' in f else f['v']
+        late = lambda f, net, to: self.gates.append(('or', [net, 'KN'], to) if f['v'] else ('and', [net, 'K'], to)) or to
         for p in parts:
             def src(pin):
-                if not hit(p, pin):
+                f = hit(p, pin)
+                if not f:
                     return p['pins'][pin]
-                return late(p['pins'][pin], f"{p['ref']}.late{pin}") if f.get('late') else 'VCC' if val(pin) else 'GND'
+                return late(f, p['pins'][pin], f"{p['ref']}.late{pin}") if f.get('late') else 'VCC' if val(f, pin) else 'GND'
 
             def dst(pin):
                 net = p['pins'][pin]
                 if net.startswith('NC'):
                     return p['ref'] + '.nc' + str(pin)
-                if hit(p, pin):
+                f = hit(p, pin)
+                if f:
                     cut = p['ref'] + '.cut' + str(pin)
                     if f.get('late'):
-                        late(cut, net)
+                        late(f, cut, net)
                     else:
-                        self.const[net] = val(pin)
+                        self.const[net] = val(f, pin)
                     return cut
                 return net
             if p['part'] == '74x74':
@@ -89,8 +92,9 @@ class Circuit:
             else:
                 for u in UNITS.get(p['part'], TWO):
                     self.gates.append(({'74x11': 'and', '74x32': 'or', '74x132': 'nand'}[p['part']], [src(i) for i in u[:-1]], dst(u[-1])))
-        a = 'GND' if f.get('sw') == 'openA' else 'VCC' if f.get('sw') == 'shortA' else 'PULSE'
-        b = 'GND' if f.get('sw') == 'openB' else 'VCC' if f.get('sw') == 'shortB' else 'OPEN'
+        sw = [f['sw'] for f in fs if 'sw' in f]
+        a = 'GND' if 'openA' in sw else 'VCC' if 'shortA' in sw else 'PULSE'
+        b = 'GND' if 'openB' in sw else 'VCC' if 'shortB' in sw else 'OPEN'
         self.gates += [('nand', [a, b], 'WE_n'), ('and', ['A', 'B'], 'AB_MON'), ('and', ['AB_MON', 'PF_n'], 'PWR')]
         self.v = {'VCC': 1, 'GND': 0, 'K': 1, 'KN': 0}
         for g in self.gates:
@@ -354,6 +358,21 @@ def inside(ref='DA'):
     return jobs
 
 
+def pairs():
+    """OPEN の反転が H に固着したうえで、ほかの IC の故障がもう 1 つ重なる場合。
+    da の形: DA.11 だけ（反転を単独の IC に置いたのと同じ）、DA の出力が全部（期限の IC と同居）、同じく 8 番も H（A の期限も切れない）。
+    rx の形: RX.11 だけ、RX の出力が全部。2 つ目は every() のうち、1 つ目と同じ IC を除いた全部。"""
+    first = [('da', 'DA.11=H', dict(ref='DA', pin=11, v=1), {}), ('da', 'DA の出力が全部 H', dict(ref='DA', all=True, v=1), {}),
+             ('da', 'DA の出力が全部 H（8 番も）', dict(ref='DA', all=True, v=1), dict(a=10**9)),
+             ('rx', 'RX.11=H', dict(ref='RX', pin=11, v=1), {}), ('rx', 'RX の出力が全部 H', dict(ref='RX', all=True, v=1), {})]
+    jobs = []
+    for m, n1, f1, k1 in first:
+        for n2, f2, k2 in every(chips(m)):
+            if not n2.startswith(f1['ref']) and not (k1 and k2.keys() & k1.keys()):
+                jobs.append((m, f'{n1} ＋ {n2}', [f1] + ([f2] if f2 else []), {**k2, **k1}))
+    return jobs
+
+
 def one(job):
     m, name, f, kw = job
     t = tally(chips(m), f, **kw)
@@ -392,6 +411,12 @@ def report(res):
 if __name__ == '__main__':
     if 'sweep' in sys.argv:
         report(sweep())
+        sys.exit()
+    if 'pairs' in sys.argv:
+        from multiprocessing import Pool
+        with Pool() as pool:
+            got = pool.map(one, pairs(), chunksize=4)
+        (Path(sys.argv[sys.argv.index('pairs') + 1]) if sys.argv[-1] != 'pairs' else HERE / 'pairs.json').write_text(json.dumps(got, ensure_ascii=False), 'utf-8')
         sys.exit()
     if 'midway' in sys.argv:
         print('## 途中から足 1 本が固着（台本の 21〜33 行目）')
