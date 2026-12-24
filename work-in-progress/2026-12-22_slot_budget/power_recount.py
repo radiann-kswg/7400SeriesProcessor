@@ -56,7 +56,8 @@ LOADER_NOW = {
 LOADER_EST = {
     'SRAM の案（IC 39〜41 個）': (203.656, 250.268),            # check_power.py sram の丸める前の値
     'EEPROM の案＋印の条件（IC 44 個）': (261.653 + 58.9,)*2,   # 印を語から作り 2 つとも 16 bit で比べる 7 個。これだけは配線して数えた値（2026-12-24_loader_mark16/README.md、main 433e4db）
-    'EEPROM の案＋所有者 2026-12-24 の条件と 36 通りの見張り（IC 53〜55 個）': (261.653 + 58.9 + 11.6 + 11*.08,)*2,  # さらに番地の写しが U18 の出力を受ける 4 本 11.6＋残る 9〜11 個の静止 0.08 ずつ（11 個で数えた）。印の 7 個のほかは配線していない
+    'EEPROM の案＋印の条件と完了の記録（IC 48 個）': (261.653 + 58.9 + .5,)*2,  # さらに IC ごと・組ごとの完了の記録 4 個。約 0.5 は回路の担当の値（同 README 3 章、main 7566611）
+    'EEPROM の案＋所有者 2026-12-24 の条件と 36 通りの見張り（IC 54〜56 個）': (261.653 + 58.9 + .5 + 11.6 + 8*.08,)*2,  # さらに番地の写しが U18 の出力を受ける 4 本 11.6＋残る 6〜8 個の静止 0.08 ずつ（8 個で数えた）。印と完了の記録の 11 個のほかは配線していない
 }
 IDLE_STOP = {'stopx': 0.12, 'watchx': 0.25}               # EEPROM の案で、待機中の書込みの許可を止める形の増分 mA（2026-12-24_loader_idle/README.md 4 章。RUNX から取る形）
 PD_CLASH = {n: 16*5250/(.95*r) for n, r in (('680 Ω', 680), ('1 kΩ', 1000))}  # 同 README「直列抵抗の値」（main 05c2688）。PD の直列抵抗（±5 %）ごとの、16 本がぶつかり続ける故障の上乗せ mA。値は未採用で、判定の条件しだいで変わる
@@ -288,7 +289,7 @@ def main():
     print(f'\n記憶の 2 案を並べた表（mA。ローダ＋16 進表示。上限の側）\n| 記憶の案 | 故障なし | ＋表示の故障 | 仮の値 {cap} mA の残り | pmem の側の保護（仮の割り当て） | 両方の計（故障なし・＋表示の故障） |\n|---|---:|---:|---:|---:|---:|')
     sram = [h for n, h in est if n.startswith('SRAM')]
     for n, hs, x in (('SRAM の案（IC 39〜41 個）', sram, share), ('EEPROM の案、いまの配線（37 個）', [h for k, h in est if 'いまの配線' in k], 0),
-                     ('同、印の条件（44 個）', [h for k, h in est if '印の条件' in k], 0), ('同、条件と見張りを全部（53〜55 個）', [h for k, h in est if '36 通り' in k], 0)):
+                     ('同、印の条件（44 個）', [h for k, h in est if '44 個' in k], 0), ('同、印の条件と完了の記録（48 個）', [h for k, h in est if '48 個' in k], 0), ('同、条件と見張りを全部（54〜56 個）', [h for k, h in est if '36 通り' in k], 0)):
         r = lambda f, plus=0: '〜'.join(dict.fromkeys(f'{up(h + f) + plus}' for h in hs))
         print(f'| {n} | {r(0)} | {r(HEX_FAULT)} | {"〜".join(dict.fromkeys(f"{cap - up(h + HEX_FAULT):+d}" for h in hs))} | {x} | {r(0, x)}・{r(HEX_FAULT, x)} |')
     print('EEPROM の案に待機中に止める形を足すと、' + '、'.join(f'{k} で＋{x} mA' for k, x in IDLE_STOP.items()) + '。EEPROM の案で一時的な故障を止める回路と、復旧記録（D107・D109）を pmem の側に置く分は決まっておらず、表に入っていない。')
