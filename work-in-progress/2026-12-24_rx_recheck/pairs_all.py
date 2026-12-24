@@ -3,7 +3,8 @@
 回路・台本・時間の測定・判定は recheck.py と同じもの（結線と台本は recheck.py から読む）。675 場面を 64 個ずつ 1 語に詰め、組を縦に並べて一度に回す。
 使い方:
   python3 -B pairs_all.py check da          # recheck.py の答えと組ごとに突き合わせる（標本）
-  <torch の入った python> -B pairs_all.py da out.json [batch]   # 全部の組。形は da・rx・wait
+  <torch の入った python> -B pairs_all.py da out.json [batch]   # 全部の組。形は da・rx・wait（torch が無ければ NumPy を芯の数だけ並べる）
+  python3 -B pairs_all.py report out.json   # 表と、2 つの側の分け方だけを出し直す
 """
 import json
 import sys
@@ -341,27 +342,43 @@ def check(m, count=30):
     return diff
 
 
+KEYS = ('D146', 'D152', '遅い')
+JOB = {}
+
+
+def pop(x):
+    return np.bitwise_count(x.view(np.uint64)).sum(1)
+
+
+def work(part):
+    ev, solo = JOB['ev'], JOB['solo']
+    part = np.array(part)
+    r = simulate(JOB['parts'], [[ev[i], ev[j]] for i, j in part], *JOB['limit'])
+    cols = [pop(r[x]) for x in KEYS] + [pop(r[x] & ~solo[x][part[:, 0]] & ~solo[x][part[:, 1]]) for x in KEYS]
+    return [[int(part[h, 0]), int(part[h, 1])] + [int(c[h]) for c in cols] for h in np.flatnonzero(sum(cols) > 0)], int((pop(r['整定しない']) > 0).sum()), len(part)
+
+
 def main(m, path, batch):
+    from multiprocessing import Pool
     parts, (a, b) = R.chips(m), limits(m)
     ev = R.every(parts)
     t0 = time.time()
     solo = simulate(parts, [[x] for x in ev], a, b)
     quiet = [hidden(parts, a, b, x) for x in ev]
     pairs = [(i, j) for i, j in combinations(range(len(ev)), 2) if not clash(parts, ev[i], ev[j])]
+    JOB.update(parts=parts, ev=ev, solo=solo, limit=(a, b))
     print(m, '故障', len(ev), '種、単独で気づけない', sum(quiet), '種、組', len(pairs), '、装置', torch.cuda.get_device_name(0) if GPU else 'NumPy', flush=True)
-    rows, keys = [], ('D146', 'D152', '遅い')
-    pop = lambda x: np.bitwise_count(x.view(np.uint64)).sum(1)
-    unsettled = 0
-    for k in range(0, len(pairs), batch):
-        part = np.array(pairs[k:k + batch])
-        r = simulate(parts, [[ev[i], ev[j]] for i, j in part], a, b)
-        cols = [pop(r[x]) for x in keys] + [pop(r[x] & ~solo[x][part[:, 0]] & ~solo[x][part[:, 1]]) for x in keys]
-        unsettled += int((pop(r['整定しない']) > 0).sum())
-        hit = np.flatnonzero(sum(cols) > 0)
-        rows += [[int(part[h, 0]), int(part[h, 1])] + [int(c[h]) for c in cols] for h in hit]
-        print(f'{min(k + batch, len(pairs))}/{len(pairs)} {time.time() - t0:.0f} 秒', flush=True)
-    Path(path).write_text(json.dumps(dict(form=m, limit=[a, b], faults=[x[0] for x in ev], hidden=quiet, solo={x: pop(solo[x]).tolist() for x in keys},
-                                          pairs=len(pairs), unsettled=unsettled, columns=['i', 'j', *keys, *(f'新しく {x}' for x in keys)], rows=rows), ensure_ascii=False), 'utf-8')
+    rows, unsettled, done, said = [], 0, 0, t0
+    chunks = [pairs[k:k + batch] for k in range(0, len(pairs), batch)]
+    pool = None if GPU else Pool()  # NumPy のときは芯の数だけ並べる（JOB は fork で渡る）
+    for r, u, n in (pool.imap if pool else map)(work, chunks):
+        rows += r
+        unsettled, done = unsettled + u, done + n
+        if time.time() - said > 30 or done == len(pairs):
+            said = time.time()
+            print(f'{done}/{len(pairs)} {said - t0:.0f} 秒', flush=True)
+    Path(path).write_text(json.dumps(dict(form=m, limit=[a, b], faults=[x[0] for x in ev], hidden=quiet, solo={x: pop(solo[x]).tolist() for x in KEYS},
+                                          pairs=len(pairs), unsettled=unsettled, columns=['i', 'j', *KEYS, *(f'新しく {x}' for x in KEYS)], rows=rows), ensure_ascii=False), 'utf-8')
     report(path)
 
 
@@ -375,6 +392,33 @@ def report(path):
     for c, name in ((2, '2 つとも気づけない'), (1, '片方だけ気づけない'), (0, '2 つとも気づける')):
         x = [r for r in d['rows'] if h[r[0]] + h[r[1]] == c]
         print(f'| {name} | ' + ' | '.join(str(sum(r[k] > 0 for r in x)) for k in (5, 6, 7)) + ' |')
+    sides(d)
+
+
+def sides(d):
+    """新しく D152 の違反が出る組を線、故障を点とみて、線が必ず 2 つの側の間に渡るように分ける（分けられなければそう書く）。"""
+    n, h, link, side = d['faults'], d['hidden'], {}, {}
+    ic = lambda i: n[i].split('.')[0].split(' の出力')[0]
+    pairs = [r[:2] for r in d['rows'] if r[6]]
+    for i, j in pairs:
+        link.setdefault(i, []).append(j)
+        link.setdefault(j, []).append(i)
+    ok, lumps = True, 0
+    for s in link:
+        if s in side:
+            continue
+        side[s], todo, lumps = 0, [s], lumps + 1
+        while todo:
+            x = todo.pop()
+            for y in link[x]:
+                if y not in side:
+                    side[y] = 1 - side[x]
+                    todo.append(y)
+                ok &= side[y] != side[x]
+    print(f"新しく D152 の違反が出る {len(pairs)} 組: 故障 {len(link)} 種、2 つの側に{'分かれる' if ok else '分けられない'}（つながりのかたまり {lumps}）、同じ IC の中の組 {sum(ic(i) == ic(j) for i, j in pairs)}")
+    for k in (0, 1):
+        x = sorted(i for i in side if side[i] == k)
+        print(f"- 側 {k + 1}: 気づけない {sum(h[i] for i in x)} 種（{'、'.join(n[i] for i in x if h[i])}）、気づける {sum(not h[i] for i in x)} 種（{'、'.join(n[i] for i in x if not h[i])}）")
 
 
 if __name__ == '__main__':
@@ -383,4 +427,4 @@ if __name__ == '__main__':
     if sys.argv[1] == 'report':
         report(sys.argv[2])
         sys.exit()
-    main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 8192)
+    main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 32768 if GPU else 256)
