@@ -7,8 +7,10 @@
     python -B hold_mc.py confirm out.npz            grid の保持の値 60 通りのそれぞれで J10 が一番低くなった 1 通りを、同じ値のまま ngspice にかけて比べる（ngspice が要る）
     python -B hold_mc.py card card.json             回路の文から読んだ値を書き出す。ngspice も図も無い機械では grid に --card=card.json を付けて、これを読む
 
-模型: 降圧器が止まった後の、コンデンサ 5 組・コイル 1 個・配線の抵抗・一定の電流の負荷だけの回路（状態 6 個）を台形則で 20 ns ずつ 120 µs まで解く。
+模型: 降圧器が止まった後の、コンデンサ 5 組・コイル 1 個・配線の抵抗・一定の電流の負荷だけの回路（状態 6 個）を台形則で 20 ns ずつ 250 µs まで解く。
 D6 は check_entry3.py と同じ式の電流を 1 刻み遅れで入れる。監視は、分圧のコンデンサの遅れ（1 次）と比較器の遅れ（1 次、1.9 µs）だけを持つ。
+止まる直前に許可が出ているのは、「無負荷の電圧（出力の設定）が 3 つの監視の上昇のしきい値を超えていて（一度は許可が出た）、止まる直前の電圧が下降のしきい値より上」の組だけ。
+書込みの終わりは 2 通り数える: PWR が L になってから 0.83・10.5 µs 後（e）と、D149 の「止まって 5 µs 後に誤って始まる書込み」を入れて、PWR が L か 5 µs の遅いほうから数えた同じ長さ（d）。
 値は ../2026-12-23_power_entry3/check_entry3.py が作る回路の文から読む（図と検査は変えない）。降圧器が動いている間の動き・リップル・温度は入っていない。
 範囲を絞るための計算で、合否は ngspice と実物で確かめる。
 """
@@ -17,10 +19,12 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-H, T_ALL = 20e-9, 120e-6                                  # 刻みと、見る長さ
+H, T_ALL = 20e-9, 250e-6                                  # 刻みと、見る長さ
 TQ = 1.9e-6                                               # 比較器の模型の遅れ（check_dual.py の CMP: 1 kΩ × 1.9 nF）
 T_END = (0.83e-6, 10.5e-6)                                # PWR が L になってから書込みが終わるまで（hold_step.py と同じ 2 通り）
 KEYS = ("v", "c3", "e3", "c4", "e4", "ccr", "ecr", "ccl", "ecl", "r21", "L", "rl", "r10", "cj", "ej", "far", "iright", "ileft", "i0", "di", "at", "rise", "thv", "thr", "thl")
+T_BAD = 5e-6                                              # D149: 止まってから誤った書込みが始まるまで
+LINE = 5.0                                                # J10 が守る電圧（D134）
 
 
 def card():
@@ -42,6 +46,8 @@ def card():
                 thv=(2.5 + (low - 2.5) * two("RR47") / (two("RR47") + two("RR48"))) / kv, thr=(5.0 + (low - 5.0) * two("RR42") / (two("RR42") + two("RR43"))) / kr,
                 thl=(2.5 + (low - 2.5) * two("RR52") / (two("RR52") + two("RR53"))) / kl)
     tau = dict(v=par(two("RR45"), two("RR46")) * two("CC45"), r=par(two("RR40"), two("RR41")) * two("CC40"), l=par(two("RR50"), two("RR51")) * two("CC50"), k=(kv, kr, kl))
+    up = lambda ref, a, b, k: (ref + (5.14 - ref) * two(a) / (two(a) + two(b) + two("RR44"))) / k                     # 上昇: 比較器の出力は引き上げ（4.7 kΩ）を通して 5.14 V。個体のしきい値が動くと同じ比で動く
+    tau["up"] = [up(2.5, "RR47", "RR48", kv) / base["thv"], up(5.0, "RR42", "RR43", kr) / base["thr"], up(2.5, "RR52", "RR53", kl) / base["thl"]]
     tau["th"] = dict(thv=(C.Vt[0][0], C.Vt[0][2]), thr=(C.D["R"][0][0], C.D["R"][0][2]), thl=(C.D["L"][0][0], C.D["L"][0][2]))    # 下降のしきい値の最小と最大（部品の許容差。check_dual.py の計算）
     return S, base, tau
 
@@ -63,7 +69,7 @@ class TH:
 
 
 def solve(xp, P, tau):
-    """P: KEYS の名前 → 長さ N の配列。戻り: pre・d5・d10・d15（mV）・tl（PWR が L になる時刻。ならなければ inf）・e083・e105（L の後の 2 通りの終わりまでの J10 の最低 V）・idmax（D6 の電流の山）"""
+    """P: KEYS の名前 → 長さ N の配列。戻り: pre・d5・d10・d15（mV）・tl（PWR が L になる時刻。ならなければ inf）・e083・e105（L の後の 2 通りの終わりまでの J10 の最低 V）・d083・d105（L か 5 µs の遅いほうから数えた同じもの）・t5（同じ起点から J10 が 5.00 V を切るまで。切らなければ inf）・idmax（D6 の電流の山）"""
     p = {k: xp.f(P[k]) for k in KEYS}; N = p["v"].shape[0]; far = p["far"] > 0.5
     g3, g4, gcr, gcl, g21, g10, gj = (1 / p[k] for k in ("e3", "e4", "ecr", "ecl", "r21", "r10", "ej"))
     z = xp.zeros(N); gjf = xp.where(far, gj, z); gjn = gj - gjf
@@ -90,7 +96,7 @@ def solve(xp, P, tau):
     x = xp.stack([p["v"], p["v"], p["v"], left, vcap, p["i0"]], 1)
     fv, fr, fl = p["v"] + 0, j10 + 0, left + 0; q = xp.stack([one, one, one], 1); pre = j10 + 0
     inf = xp.full(N, math.inf); tl = inf + 0; low = j10 + 0; idi = z + 0; idmax = z + 0; out = {}
-    marks = {round(u * 1e-6 / H): f"d{u}" for u in (5, 10, 15)}; e = [j10 + 0, j10 + 0]
+    marks = {round(u * 1e-6 / H): f"d{u}" for u in (5, 10, 15)}; e = [j10 + 0 for _ in range(4)]; t5 = inf + 0
     for k in range(round(T_ALL / H)):
         t = k * H; ij = p["i0"] + p["di"] * xp.clip((t + H / 2 - p["at"]) / p["rise"], 0.0, 1.0)
         x = (M1 @ x[:, :, None] + M2 @ (f0 + bj * ij[:, None] + bd * idi[:, None])[:, :, None])[:, :, 0]
@@ -101,9 +107,12 @@ def solve(xp, P, tau):
         q = q + (1 / (1 + xp.exp(xp.clip(-d / 0.2e-3, -40.0, 40.0))) - q) * (H / TQ)                                                  # CMP の模型と同じ: 0.2 mV の幅で切り替わり、1.9 µs の 1 次遅れ
         tl = xp.where((tl == inf) & (q.min(1) < 0.5 if xp is NP else q.min(1).values < 0.5), xp.full(N, t), tl)
         low = xp.minimum(low, n[:, 3])
+        s0 = xp.where(tl > T_BAD, tl, xp.full(N, T_BAD)); t5 = xp.where((t5 == inf) & (t >= s0) & (low < LINE), t - s0, t5)
+        for i, end in enumerate(T_END): e[i + 2] = xp.where(t <= s0 + end + 0.5e-6, xp.minimum(e[i + 2], n[:, 3]), e[i + 2])
         for i, end in enumerate(T_END): e[i] = xp.where(t <= tl + end + 0.5e-6, xp.minimum(e[i], n[:, 3]), e[i])     # hold_step.py と同じく 0.5 µs 先まで含める
         if k + 1 in marks: out[marks[k + 1]] = 1e3 * (pre - low)
-    out.update(pre=pre, tl=tl, e083=e[0], e105=e[1], idmax=idmax, ok=xp.where((p["v"] > p["thv"]) & (j10 > p["thr"]) & (left > p["thl"]), one, z))     # ok: 止まる直前に許可が出ている
+    u = tau["up"]; ok = (p["v"] > p["thv"]) & (j10 > p["thr"]) & (left > p["thl"]); was = (p["v"] > p["thv"] * u[0]) & (p["v"] > p["thr"] * u[1]) & (p["v"] > p["thl"] * u[2])
+    out.update(pre=pre, tl=tl, e083=e[0], e105=e[1], d083=e[2], d105=e[3], t5=t5, idmax=idmax, fall=xp.where(ok, one, z), ok=xp.where(ok & was, one, z))     # ok: 止まる直前に許可が出ている。fall: 戻り幅を見ない前の数え方
     return {k: xp.np(v) for k, v in out.items()}
 
 
@@ -151,23 +160,23 @@ def grid(xp, path, n, src=None, chunk=1000000):
     P = {k: np.concatenate([q[k] for q in Ps]) for k in KEYS}; N = len(P["v"]); parts = []                 # 刻みごとの手間が大きいので、保持の値をまたいでまとめて解く
     for i in range(0, N, chunk):
         parts.append(solve(xp, {k: v[i:i + chunk] for k, v in P.items()}, tau)); print(f"  {min(i + chunk, N):,}／{N:,} 通り、{time.time() - t0:.0f} 秒", flush=True)
-    r = {k: np.concatenate([q[k] for q in parts]).reshape(len(GRID), n) for k in ("tl", "e083", "e105", "pre", "ok", "idmax")}; r["v"] = P["v"].reshape(len(GRID), n)
-    w = np.argmin(np.where(r["ok"] > 0, r["e105"], 9), 1)                                                  # 許可が出ている中で J10 が一番低くなる 1 通り
-    keep = [[Ps[i][k][w[i]] for k in KEYS] + [r["e083"][i, w[i]], r["e105"][i, w[i]], r["tl"][i, w[i]]] for i in range(len(GRID))]
+    r = {k: np.concatenate([q[k] for q in parts]).reshape(len(GRID), n) for k in ("tl", "e083", "e105", "d083", "d105", "t5", "pre", "ok", "fall", "idmax")}; r["v"] = P["v"].reshape(len(GRID), n)
+    w = np.argmin(np.where(r["ok"] > 0, r["d105"], 9), 1)                                                  # 許可が出ている中で J10 が一番低くなる 1 通り
+    keep = [[Ps[i][k][w[i]] for k in KEYS] + [r["d083"][i, w[i]], r["d105"][i, w[i]], r["tl"][i, w[i]]] for i in range(len(GRID))]
     np.savez_compressed(path, grid=np.array(GRID), worst=np.array(keep), keys=np.array(KEYS), **{k: v.astype(np.float32) for k, v in r.items()}); print(f"[{xp.name}] {len(GRID)} × {n:,} 通り、{time.time() - t0:.0f} 秒 → {path}")
 
 
 def report(path):
     z = np.load(path); G = z["grid"]; ok = z["ok"] > 0; n = ok.shape[1]; W = z["worst"]; K = list(z["keys"])
-    print(f"保持の値 {len(G)} 通り × {n:,} 通り（うち止まる直前に許可が出ているもの {100 * ok.mean():.0f} %）。J10 の最低は、PWR が L になってから書込みが終わるまで（0.83 µs 後／10.5 µs 後）に見た値。D6 の電流の山は最大 {1e3 * z['idmax'].max():.0f} mA")
+    print(f"保持の値 {len(G)} 通り × {n:,} 通り（うち止まる直前に許可が出ているもの {100 * ok.mean():.1f} %。戻り幅を見ない前の数え方では {100 * (z['fall'] > 0).mean():.1f} %）。J10 の最低は、許可が出ている中で、書込みが終わるまでに見た値。D149 込み = 止まって 5 µs 後に始まる誤った書込みも入れて、PWR が L か 5 µs の遅いほうから数えたもの。D6 の電流の山は最大 {1e3 * z['idmax'].max():.0f} mA")
     for far in (0, 1):
         print(f"\n### コンデンサを{'J10 までの配線（5〜10 mΩ）の手前に置く' if far else 'J10 の端子の横に置く'}\n")
-        print("|合成の値（悪い側）|PWR が L µs（最小〜最大）|0.83 µs 後まで: 最低 V|5.00 V を切る割合|10.5 µs 後まで: 最低 V|5.00 V を切る割合|同じ、設定 5.13 V 以上だけ: 最低 V|一番低い 1 通り（設定 V・立上り µs 後・立上りの時間 µs・始めの負荷 A）|")
-        print("|---|---:|---:|---:|---:|---:|---:|---|")
+        print("|合成の値（悪い側）|PWR が L µs（最小〜最大）|0.83 µs 後まで: 最低 V|同、D149 込み|10.5 µs 後まで: 最低 V|5.00 V を切る割合|同、D149 込み: 最低 V|5.00 V を切る割合|D149 込みの起点から 5.00 V を切るまで: 最小 µs|一番低い 1 通り（設定 V・立上り µs 後・立上りの時間 µs・始めの負荷 A）|")
+        print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|")
         for i, (c, e, f) in enumerate(G):
             if f != far: continue
-            m = ok[i]; a, b, tl = z["e083"][i][m], z["e105"][i][m], z["tl"][i][m]; hi = m & (z["v"][i] >= 5.13); pc = lambda q: f"{100 * q.mean():.3f} %" if q.any() else "0"; w = dict(zip(K, W[i]))
-            print(f"|{c} µF・{e} mΩ|{1e6*tl.min():.1f}〜{1e6*tl.max():.1f}|{a.min():.4f}|{pc(a < 5)}|{b.min():.4f}|{pc(b < 5)}|{z['e105'][i][hi].min():.4f}|{w['v']:.3f}・{1e6*w['at']:.1f}・{1e6*w['rise']:.2f}・{w['i0']:.2f}|")
+            m = ok[i]; a, b, da, db, t5, tl = (z[k][i][m] for k in ("e083", "e105", "d083", "d105", "t5", "tl")); pc = lambda q: f"{100 * q.mean():.3f} %" if q.any() else "0"; w = dict(zip(K, W[i]))
+            print(f"|{c} µF・{e} mΩ|{1e6*tl.min():.1f}〜{1e6*tl.max():.1f}|{a.min():.4f}|{da.min():.4f}|{b.min():.4f}|{pc(b < 5)}|{db.min():.4f}|{pc(db < 5)}|{1e6*t5.min():.1f}|{w['v']:.3f}・{1e6*w['at']:.1f}・{1e6*w['rise']:.2f}・{w['i0']:.2f}|")
 
 
 def spice(S, base, w, far):
@@ -175,7 +184,7 @@ def spice(S, base, w, far):
     しきい値は、分圧の上側の抵抗（監視 2 組とも）を比で動かして合わせる。2 回走らせる: PWR が L になる時刻 → その後の窓（この模型と同じく 0.5 µs 先まで）の J10 の最低。"""
     C = S.C; sw = S.swap1
     def go(meas):
-        t = C.net(C.ON + S.STOP, "40.13m", [".meas tran pre FIND V(j10) AT=39.99m", ".meas tran pb FIND V(pwr) AT=39.99m", *meas], step="0.1u", **C.BAD, v=round(w["v"], 5))
+        t = C.net(C.ON + S.STOP, "40.27m", [".meas tran pre FIND V(j10) AT=39.99m", ".meas tran pb FIND V(pwr) AT=39.99m", *meas], step="0.1u", **C.BAD, v=round(w["v"], 5))
         t = S.patch(t, 1e6 * w["cj"], 1e3 * w["ej"], None, far)
         for name in ("RC3e e3", "CC3 c3", "Ccr ccr", "Ccl ccl", "Rj21 r21", "LL2 L", "RL2 rl", "Rj10 r10"):
             name, k = name.split(); t = sw(t, rf"^{name} (\S+) (\S+) \S+$", rf"{name} \1 \2 {w[k]:.6e}")
@@ -189,23 +198,23 @@ def spice(S, base, w, far):
         return C.sim(sw(t, r"^Bj10 j10 0 I=[\d.]+\*", f"Vstep step 0 PWL(0 0 {40 + at/1000:.6f}m 0 {40 + (at + rise)/1000:.6f}m {w['di']:.4f})\nBj10 j10 0 I=({w['i0']:.4f}+V(step))*"))
     g = go([".meas tran tp WHEN V(pwr)=2.5 FALL=1 TD=40m"])
     if g["pb"] < 2.5 or "tp" not in g: return dict(pre=g["pre"], on=g["pb"] > 2.5)
-    tl = 1e6 * (g["tp"] - .04); h = go([f".meas tran m{i} MIN V(j10) FROM=40m TO={40 + (tl + 1e6 * e + .5) / 1000:.6f}m" for i, e in enumerate(T_END)])
+    tl = 1e6 * (g["tp"] - .04); h = go([f".meas tran m{i} MIN V(j10) FROM=40m TO={40 + (max(tl, 1e6 * T_BAD) + 1e6 * e + .5) / 1000:.6f}m" for i, e in enumerate(T_END)])
     return dict(pre=g["pre"], on=True, tl=tl, lo=[h["m0"], h["m1"]])
 
 
 def confirm(path):
     """grid の 60 通りのそれぞれで J10 が一番低くなった 1 通りを、同じ値のまま ngspice で解いて比べる"""
-    S, base, tau = card(); z = np.load(path); G = z["grid"]; K = list(z["keys"]) + ["e083", "e105", "tl"]; W = [dict(zip(K, map(float, r))) for r in z["worst"]]
+    S, base, tau = card(); z = np.load(path); G = z["grid"]; K = list(z["keys"]) + ["d083", "d105", "tl"]; W = [dict(zip(K, map(float, r))) for r in z["worst"]]
     ref = S.pmap(lambda i: spice(S, base, W[i], bool(G[i][2])), [dict(i=i) for i in range(len(G))]); d = []; off = 0
     print("grid の保持の値 60 通りのそれぞれで、J10 が一番低くなった 1 通りを、部品・負荷・しきい値とも同じ値で ngspice にかけた（左: この模型、右: ngspice）\n")
-    print("|J10 側（悪い側の合成の値）|設定 V・始めの負荷 A・立上り µs 後・立上りの時間 µs|PWR が L µs|0.83 µs 後までの最低 V|10.5 µs 後までの最低 V|差 mV（模型 − ngspice）|")
+    print("|J10 側（悪い側の合成の値）|設定 V・始めの負荷 A・立上り µs 後・立上りの時間 µs|PWR が L µs|D149 込み 0.83 µs 後までの最低 V|同 10.5 µs 後まで|差 mV（模型 − ngspice）|")
     print("|---|---|---:|---:|---:|---:|")
     for (c, e, far), w, g in zip(G, W, ref):
         head = f"|{c} µF・{e} mΩ、{'配線の手前' if far else '端子の横'}|{w['v']:.3f}・{w['i0']:.2f}・{1e6*w['at']:.1f}・{1e6*w['rise']:.2f}|"
         if not g["on"]: off += 1; print(head + "ngspice では止まる直前に許可が出ていない|—|—|—|"); continue
-        if "tl" not in g: off += 1; print(head + "ngspice では 130 µs までに PWR が L にならない|—|—|—|"); continue
-        x = [1e3 * (w["e083"] - g["lo"][0]), 1e3 * (w["e105"] - g["lo"][1])]; d += x
-        print(head + f"{1e6*w['tl']:.1f}／{g['tl']:.1f}|{w['e083']:.4f}／{g['lo'][0]:.4f}|{w['e105']:.4f}／{g['lo'][1]:.4f}|{x[0]:+.1f}／{x[1]:+.1f}|")
+        if "tl" not in g: off += 1; print(head + "ngspice では 270 µs までに PWR が L にならない|—|—|—|"); continue
+        x = [1e3 * (w["d083"] - g["lo"][0]), 1e3 * (w["d105"] - g["lo"][1])]; d += x
+        print(head + f"{1e6*w['tl']:.1f}／{g['tl']:.1f}|{w['d083']:.4f}／{g['lo'][0]:.4f}|{w['d105']:.4f}／{g['lo'][1]:.4f}|{x[0]:+.1f}／{x[1]:+.1f}|")
     print(f"\n比べられた {len(d)//2} 通りで、最低の電圧の差（模型 − ngspice）は {min(d):+.1f}〜{max(d):+.1f} mV。ngspice で許可が出ていない・L にならないもの {off} 通り")
     return max(map(abs, d)) < 3.0
 
