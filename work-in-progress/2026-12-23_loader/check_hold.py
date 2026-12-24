@@ -3,6 +3,7 @@
 模型（sim_loader.py）を check_loader.py の操作で動かし、線が変わるたびに「どの縁から、どの IC の出力を通って来たか」を付けて回る。
 FF の時計の縁の前後 W ns にデータ（または消去の解除）が変わり、両方が同じ元の縁（OSC の立下り）から来ていれば 1 件と数える。
 元が別（キー・スイッチ・本体・記憶）のものは、時計と無関係に変わる入力として、配線から別に洗い出す。
+操作は check_loader.py の 3 種類（1 個ずつ・同時押し・RUN と WI の競合）と、読み返しが合わず異常の記憶が立つ場合（miss）。
 引数: 種の数（省くと 12）。slip を付けると、保持時間が外れた場合にどちらへ倒れるかの試験だけ。slip16 を付けると、桁送りの 4 本（U15 → U16）が外れた場合の試験だけ。電圧は見ない。動かした操作に出てこない経路は、配線から数えた一覧（同じ時計の線で動く FF どうし）と、走査の位置の表で補う。
 """
 import random, sys
@@ -17,6 +18,12 @@ SEQ = {"74x74", "74x174", "74x175", "74x273", "74x161", "74x163", "74x393", "74x
 # 模型の FF 表に無い分。193 は LOAD_n（11 番）が H に戻るときにデータを離す。RELEASE は、消去・設定の線が H に戻る縁と時計の縁。
 LATCH = {"74x193": ((15, 11), (1, 11), (10, 11), (9, 11))}
 RELEASE = {"74x74": ((1, 3), (4, 3), (13, 11), (10, 11)), "74x174": ((1, 9),), "74x175": ((1, 9),), "74x273": ((1, 11),), "74x161": ((1, 2),)}
+# 配線にはあるが、時計の縁では通らない経路（受ける IC, データの足, 時計の足, 送る FF の出力）。値は、その経路が必ず通る線。
+# 配線から「この線を切れば経路が無くなること」、操作の全部で「時計の縁のとき、送る FF の出力を逆にしてもこの線が変わらないこと」を確かめ、
+# 両方が成り立つときだけ「通らない」と数える。成り立たなければ「表に無い組」に入り、検査は通らない。
+# U22.9 → U22.12: 異常の記憶 ERR は U23 を閉じて LOE_n を H にする。LOE_n は 541 の許可（WOE_n・MOE_n・UOE_n）になり、PD と比較を通って自分のデータ NE に戻る。
+# 時計の VZ_n↑は ROW6_n↑で出る。そのとき U23 は ROW6_n で閉じていて、ERR が変わっても LOE_n は H のまま。
+BLOCKED = {("U22", 12, 11, ("U22", 9)): "LOE_n"}
 PULSE = {"74x74": (3, 11, 1, 13), "74x174": (9, 1), "74x175": (9, 1), "74x273": (11, 1), "74x163": (2,), "74x161": (2, 1), "74x393": (1, 13), "74x193": (4, 5, 11, 14)}
 
 
@@ -76,7 +83,7 @@ class Trace(Sim):
     def __init__(s, *a, **k):
         s.cur, s.eclk, s.pairs, s.loose = {}, {}, {}, {}
         s.cpos, s.dpos, s.pw, s.chg, s.tick, s.lost, s.vague = {}, {}, {}, {}, 0, 0, 0
-        s.nosc, s.cat, s.dat, s.same = 0, {}, {}, {}
+        s.nosc, s.cat, s.dat, s.same, s.blk = 0, {}, {}, {}, {}
         s.outs = {c["ref"]: set(DEPS[c["part"]]) for c in CARD["components"] if "part" in c}
         super().__init__(*a, **k)
 
@@ -137,6 +144,13 @@ class Trace(Sim):
                 k = (r, p, int(-p in ks))             # 終わった側のレベル
                 if (r, p) in s.chg: s.pw[k] = min(s.pw.get(k, 10**9), s.t - s.chg[r, p])
                 s.chg[r, p] = s.t
+        for key, gate in BLOCKED.items():      # 時計の縁のとき、送る FF の出力を逆にしても gate が変わらないか
+            if key[0] == r and key[2] in ks:
+                src = s.ics[key[3][0]][1][key[3][1]]
+                g, k = next((g, k) for g in s.ics for k in s.outs[g] if s.ics[g][1][k] == gate)
+                gp, gpin = s.ics[g]
+                out = [logic(gp, lambda n: s.v[gpin[n]] ^ (flip and gpin[n] == src), s.q[g], ())[k] for flip in (0, 1)]
+                b = s.blk.setdefault(key, [0, 0]); b[0] += 1; b[1] += out[0] != out[1]
         for d, c in FF.get(part, ()) + LATCH.get(part, ()) + RELEASE.get(part, ()):
             if pin[d] in ("VCC", "GND"): continue
             rel = (d, c) in RELEASE.get(part, ())
@@ -151,11 +165,18 @@ class Trace(Sim):
                     s.note(r, d, c, "縁→解除" if rel else "後", s.t - s.eclk[r, c][0], s.cur[pin[d]][1], s.eclk[r, c][1])
 
 
+def miss(seed):
+    """読み返しが合わない場合。PD0 を L に固定して、bit 0 が 1 の語を書く。異常の記憶（U22.9）が立つ縁を通す。"""
+    s = check_loader.Sim(seed, lambda a: check_loader.OLD); s.switch(write=True)
+    s.load(0x34, 0x2F01); s.fault("PD0", 0); s.press(check_loader.WI); check_loader.done(s)
+    return 1, None if s.v["ERR"] else ("読み返しが合わないのに ERR が立たない", seed), s
+
+
 def job(a):
     kind, seed = a
     check_loader.Sim = Trace
-    n, bad, s = getattr(check_loader, kind)(seed)
-    return bad, s.pairs, s.loose, s.cpos, s.dpos, s.same, s.pw, s.lost, s.vague
+    n, bad, s = (globals().get(kind) or getattr(check_loader, kind))(seed)
+    return bad, s.pairs, s.loose, s.cpos, s.dpos, s.same, s.pw, s.lost, s.vague, s.blk
 
 
 class Slip(Sim):
@@ -276,17 +297,18 @@ if __name__ == "__main__":
         print(f"見立てと違う動き（別の語、番地や記憶が変わる、止まる、異常の印） {len(bad)} 件", *bad, sep="\n  ")
         raise SystemExit(bool(bad))
     n = next((int(a) for a in sys.argv[1:] if a.isdigit()), 12)
-    pairs, loose, cpos, dpos, same, pw, bad, lost, vague = {}, {}, {}, {}, {}, {}, [], 0, 0
+    pairs, loose, cpos, dpos, same, pw, bad, lost, vague, blk = {}, {}, {}, {}, {}, {}, [], 0, 0, {}
     with Pool(3) as pool:
-        for b, p, lo, cp, dp, sm, w, ls, vg in pool.imap_unordered(job, [(k, i) for k in ("keys", "chord", "race") for i in range(1, n + 1)]):
+        for b, p, lo, cp, dp, sm, w, ls, vg, bk in pool.imap_unordered(job, [(k, i) for k in ("keys", "chord", "race", "miss") for i in range(1, n + 1)]):
             bad += [b] * bool(b); lost += ls; vague += vg
+            for k, (edges, moved) in bk.items(): t = blk.setdefault(k, [0, 0]); t[0] += edges; t[1] += moved
             for k, (a, z, c) in p.items():
                 a0, z0, c0 = pairs.get(k, (W, 0, 0)); pairs[k] = (min(a, a0), max(z, z0), c + c0)
             for k, v in lo.items(): loose[k] = min(loose.get(k, W), v)
             for src, dst in ((cp, cpos), (dp, dpos), (sm, same)):
                 for k, v in src.items(): dst.setdefault(k, set()).update(v)
             for k, v in w.items(): pw[k] = min(pw.get(k, 10**9), v)
-    print(f"種 {n}（1 個ずつ・同時押し・RUN と WI の競合）。操作の外れ {len(bad)}、元をたどれなかった変化 {lost}、元の縁を 1 つに絞れなかった変化 {vague}")
+    print(f"種 {n}（1 個ずつ・同時押し・RUN と WI の競合・読み返しが合わない場合）。操作の外れ {len(bad)}、元をたどれなかった変化 {lost}、元の縁を 1 つに絞れなかった変化 {vague}")
 
     print("\n== 1. 同じ元の縁から出て、時計の縁の前後 2 µs に入るデータの変化")
     undecided = unknown = cross = 0
@@ -306,10 +328,16 @@ if __name__ == "__main__":
     wired = {(r, d, c, src) for r, (part, pin) in ICS.items() for d, c in FF.get(part, ()) + LATCH.get(part, ())
              for src in cone(pin[d], set())[0] if pin[c] in {ICS[src[0]][1][i] for i in DEPS[ICS[src[0]][0]][src[1]][:1 if ICS[src[0]][0] != "74x193" else 3]}}
     seen = {(r, d, c, hd[0]) for (r, d, c, side, hd, hc) in pairs if hd}
-    for r, d, c, src in sorted(wired - seen): print(f"配線にあるが操作では動かなかった: {src[0]}.{src[1]} → {r}.{d}（時計 {ICS[r][1][c]}）")
+    shut = 0
+    for k in sorted(wired - seen):
+        r, d, c, src = k
+        gate, (edges, moved) = BLOCKED.get(k), blk.get(k, (0, 0))
+        if gate and src not in cone(ICS[r][1][d], {gate})[0] and edges and not moved:
+            shut += 1; print(f"配線にあるが、時計の縁では通らない: {src[0]}.{src[1]} → {r}.{d}（時計 {ICS[r][1][c]}）。{gate} を切ると配線の経路が無くなり、縁の {edges} 回とも、{ICS[src[0]][1][src[1]]} を逆にしても {gate} は変わらない")
+        else: unknown += 1; print(f"配線にあるが操作では動かなかった: {src[0]}.{src[1]} → {r}.{d}（時計 {ICS[r][1][c]}）")
     for r, d, c, src in sorted(seen - wired): print(f"表にあるが配線からは数えていない: {src[0]}.{src[1]} → {r}.{d}（時計 {ICS[r][1][c]}）")
-    unknown += len(wired ^ seen)
-    print(f"配線から数えた、同じ時計の線で動く FF どうしの経路は {len(wired)} 本。上の表と違うもの {len(wired ^ seen)} 本")
+    unknown += len(seen - wired)
+    print(f"配線から数えた、同じ時計の線で動く FF どうしの経路は {len(wired)} 本。上の表に出たもの {len(wired & seen)} 本、時計の縁では通らないもの {shut} 本、どちらでもないもの {len(wired ^ seen) - shut} 本")
 
     print("\n== 2. FF ごとの、時計の縁とデータの変化の走査位置（P は 1 区間の中の刻み 0〜7、S は区間 0〜31）")
     odd = 0                                    # 同じ周の同じ位置で動いたのに、1 の表に出ていない組
@@ -331,5 +359,5 @@ if __name__ == "__main__":
     for r, (part, pin) in sorted(ICS.items(), key=lambda x: int(x[0][1:])):
         row = [f"{p} 番 {pin[p]} {pw.get((r, p, 1), '—')}・{pw.get((r, p, 0), '—')}" for p in PULSE.get(part, ()) if pin[p] not in ("VCC", "GND")]
         if row: print(f"{r}: " + "、".join(row))
-    print(f"\n資料で決まらない経路 {undecided} 件、時計の届く順が条件の経路 {cross} 件、表に無い組 {unknown} 件、同じ周の同じ位置で動いたのに 1 の表に無い組 {odd} 件")
+    print(f"\n資料で決まらない経路 {undecided} 件、時計の届く順が条件の経路 {cross} 件、配線にあるが時計の縁では通らない経路 {shut} 件、表に無い組 {unknown} 件、同じ周の同じ位置で動いたのに 1 の表に無い組 {odd} 件")
     raise SystemExit(bool(bad or lost or unknown or odd))

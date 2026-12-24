@@ -102,7 +102,7 @@ class Sim:
         s.t, s.n, s.heap = 0, 0, []
         s.ics = {c["ref"]: (c["part"], {int(k): v for k, v in c["pins"].items()}) for c in CARD["components"] if "part" in c}
         s.v = {n: s.rnd.getrandbits(1) for _, p in s.ics.values() for n in p.values()} | {"VCC": 1, "GND": 0}
-        s.drv, s.fan, s.last, s.bump, s.fight = {}, {}, {}, {}, {}
+        s.drv, s.fan, s.last, s.bump, s.fight, s.clash = {}, {}, {}, {}, {}, {}      # fight は続いた長さの最長、clash は合計
         s.stuck = stuck or {}
         s.q = {r: [s.rnd.getrandbits(4 if p in ("74x393", "74x161", "74x163", "74x193") else 1) for _ in range(8)] for r, (p, _) in s.ics.items()}
         for r, (_, p) in s.ics.items():
@@ -128,7 +128,7 @@ class Sim:
         s.cols()
         s.after(HALF, ("osc",)); s.after(500_000, ("ck4",))
         s.go(3_000_000); s.put("POR_RC", 1, "ext"); s.go(20_000_000)
-        s.bad.clear(); s.fight.clear()
+        s.bad.clear(); s.fight.clear(); s.clash.clear()
 
     def after(s, d, job):
         s.n += 1; heapq.heappush(s.heap, (s.t + d, s.n, job))
@@ -139,7 +139,8 @@ class Sim:
         vals = {y for y in s.drv[net].values() if y is not None}
         new = s.stuck.get(net, min(vals) if vals else 1)
         if len(vals) > 1: s.bump.setdefault(net, s.t)
-        elif net in s.bump: s.fight[net] = max(s.fight.get(net, 0), s.t - s.bump.pop(net))
+        elif net in s.bump:
+            d = s.t - s.bump.pop(net); s.fight[net] = max(s.fight.get(net, 0), d); s.clash[net] = s.clash.get(net, 0) + d
         if new == s.v.get(net): return
         s.v[net] = new
         s.last[net] = s.t
