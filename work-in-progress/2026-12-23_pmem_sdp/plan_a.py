@@ -39,6 +39,12 @@ BLOCKS = [
     ("復旧記録（D107・D109）", (10, 10), (10, 10), "SRAM 1、8 バイトの切替 7、読み返しの比較 1、番地の計数 1。保持電源の側"),
     ("閉じるパルスが出ないことの見張り", (0, 1), (0, 1), "FF 半分 1 と反転 1。いまの書込み経路の U13 前半と U11 の 1 ゲートが空けば 0、空かなければ下降縁の JK 1 個"),
 ]
+# 最終段に足す比較用の形（どれも採用していない。README 2 章の 4. と、その後の 2026-12-24 の記録）。板の分け方は split の探索 1 回の結果
+EXTRA = [
+    ("時刻の照合（`slot`）", (3, 4), (1, 2), "74x74 を経路ごとに 2 個で +4。種類ごとに詰め直すと +3（SRAM の隣 11 → 12、別の板 13 → 15）"),
+    ("開始待ちの期限（`wait`）", (2, 2), (0, 0), "74x132 を経路ごとに 1 個（1 回路ずつ使う）。ほかに経路ごとに R と C。探索では別の板の側"),
+    ("OPEN の反転を別の IC へ（`sep`）", (0, 0), (0, 0), "`wait` の期限の IC の空きに入れるので 0（`join`）。`wait` を入れないなら 74x132 を 1 個。板の分け方は見ていない"),
+]
 
 
 def inventory():
@@ -124,6 +130,9 @@ def tally():
     for name, total, same, how in BLOCKS: print(f"|{name}|{rng(total)}|{rng(same)}|{how}|")
     add = [tuple(sum(b[k][i] for b in BLOCKS) for i in (0, 1)) for k in (1, 2)]
     print(f"|**足す分の合計**|**{rng(add[0])}**|**{rng(add[1])}**||")
+    for name, total, same, how in EXTRA: print(f"|{name}。比較用の形|{rng(total)}|{rng(same)}|{how}|")
+    more = [tuple(add[k][i] + sum(b[k + 1][i] for b in EXTRA) for i in (0, 1)) for k in (0, 1)]
+    print(f"|**比較用の形も入れた合計**|**{rng(more[0])}**|**{rng(more[1])}**|上の 3 行は採用していない。12/28 の比較用|")
     least = sum(b[2][0] for b in BLOCKS[:2])
     mm = lambda n: f"{CARD[0]} × {n * TIGHT / CARD[0]:.0f} mm"
     print(f"\npmem の空きは約 {FREE} 個ぶん。SRAM と同じ板に足す数は、最終段の残りと保持・照合だけで {least} 個（詰めて {mm(least)}）、"

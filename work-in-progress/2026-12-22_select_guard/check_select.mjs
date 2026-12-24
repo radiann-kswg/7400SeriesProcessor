@@ -21,6 +21,10 @@ const put=(a,b)=>{ if (src.split(a).length!==2) throw Error('差し込み先が 
 const tick=has('tick')||has('tick_live')||has('series')
 // series: Codex の直列スイッチ案（設計側 fac6aea の select_guard.md 2 節）。端子の表から結線し直し、こちらの試験をそのまま通す
 const series=has('series')
+// join: wait の期限のシュミット入力のゲートを、試験の入力ではなく IC のゲートとして載せる（DA.8 = A の経路、DB.8 = B の経路。74x132 を経路ごとに 1 個）。
+//   sep と一緒に使うと、OPEN の反転は A の期限の IC の空き（DA.11）に入る（設計側の分離案と同じ同居）。sepb は B の期限の IC の空き（DB.11）に入れる比較用。
+//   試験の入力は RC の節（RCA・RCB。期限が切れたら H）になり、EXP_n は DA.8・DB.8 の出力になる。故障が無ければ join なしと同じ値になる
+const home=has('join')&&has('wait')&&has('slot')&&series, sepb=has('sepb')&&home, sep=(has('sep')||sepb)&&tick
 // WINDOW: FIRE が H の最初の TICK↑ で OPEN が立ち、次の TICK↑ で必ず閉じる。DONE は OPEN↑ で立ち INIT_n まで残るので、2 度目は開かない。
 // OPEN は RX の余りのゲートで OPEN_n を反転して作る。Y1.6 は PRE が L の間の TICK↑ で細いひげが出る形が 7474 の NAND 6 個の模型にあり、使わない。
 const ROWS=tick?[['74x74',`VCC FD_n TICK ${series?'SAFE_B':has('tick_live')?'LIVE':'RESP'} OPEN_n NC1 GND DONE_n NC2 VCC ${series?'OPEN_CLK INIT_n':'OPEN VCC'} INIT_n VCC`],
@@ -35,7 +39,9 @@ if (isMainThread && ${has('back')}) for (const list of [chips,split]) list.find(
 if (isMainThread && ${tick}) for (const list of [chips,split]) Object.assign(list.find(p=>p.ref==='RX').pins,{12:'OPEN_n',13:'VCC',11:'OPEN'})
 // sep: OPEN の反転を RX から別の IC（DA。74x132 の 1 回路だけ使う）へ移す比較用（2026-12-24。採用していない）。
 //   RX には HOT の遮断（TRIP_n・CUT・READY）と OPEN の反転が同居していて、RX の出力が全部 H に固着すると両方が一緒に効かなくなる（設計側の 12/24 04:00 の反例。下の latent）
-if (isMainThread && ${has('sep')&&tick}) for (const list of [chips,split]) {Object.assign(list.find(p=>p.ref==='RX').pins,{12:'GND',13:'GND',11:'NC'}); list.push(row('DA','74x132','VCC VCC NC VCC VCC NC GND NC VCC VCC OPEN OPEN_n VCC VCC'))}
+if (isMainThread && ${sep}) for (const list of [chips,split]) Object.assign(list.find(p=>p.ref==='RX').pins,{12:'GND',13:'GND',11:'NC'})
+if (isMainThread && ${home||sep}) for (const list of [chips,split]) list.push(row('DA','74x132','VCC VCC NC VCC VCC NC GND ${home?'EXPA_n RCA VCC':'NC VCC VCC'} ${sep&&!sepb?'OPEN OPEN_n VCC':'NC VCC VCC'} VCC'))
+if (isMainThread && ${home}) for (const list of [chips,split]) list.push(row('DB','74x132','VCC VCC NC VCC VCC NC GND EXPB_n RCB VCC ${sepb?'OPEN OPEN_n VCC':'NC VCC VCC'} VCC'))
 if (isMainThread && ${series}) for (const list of [chips,split]) {
   const pin=(ref,o)=>Object.assign(list.find(p=>p.ref===ref).pins,o)
   pin('U1',{12:'INIT_n'}); pin('U2',{6:'WA_n',12:'DA'}); pin('U6',{12:'OPEN'}); pin('U7',{11:'WA_n'}); pin('X2',{4:'OPEN',5:'PREARM',6:'OPEN_CLK'})
@@ -116,19 +122,21 @@ put('VCC:1,GND:0,STOP:1','VCC:1,GND:0,K:1,KN:0,STOP:1')
 // wait: 開始待ちの期限（比較用）。許可が H の行を経路ごとに数え、WAIT 行で EXP_n を L にする。許可が L に戻ればすぐ数え直す
 if (has('wait') && has('slot') && series) {
   const WAIT=+(process.argv.find(a=>/^wait=/.test(a))??'wait=24').slice(5)
-  put("const INPUTS=['HOT2',","const INPUTS=['HOT2','EXPA_n','EXPB_n',")
+  // join では入力の名前と向きが変わる（RC の節。期限が切れたら H）
+  const [NA,NB,INV]=home?['RCA','RCB','1-']:['EXPA_n','EXPB_n','']
+  put("const INPUTS=['HOT2',","const INPUTS=['HOT2','"+NA+"','"+NB+"',")
   put("'RC_OK','ON_TIME','SEL_n','WR_n'","'RC_OK','ON_TIME','PASS2','SEL_n','WR_n'")
-  put("VCC:1,GND:0,K:1,KN:0,STOP:1","VCC:1,GND:0,K:1,KN:0,EXPA_n:1,EXPB_n:1,STOP:1")
+  put("VCC:1,GND:0,K:1,KN:0,STOP:1","VCC:1,GND:0,K:1,KN:0,"+NA+":"+(home?0:1)+","+NB+":"+(home?0:1)+",STOP:1")
   // ea・eb は回路に入っている値、pa・pb は数えた結果。
   // 時間切れ（H→L）は次の行の入力と一緒に入れる（行を足さない。足すと WR_n が L の行の数が変わり、「短い」「長い」の判定がずれる）。
   // 戻り（L→H）は、書込みの幅の RC と同じく 1 行足して入れる（時計の縁と重ねない）。waitedge を付けると戻りも次の行の入力と一緒に入れる:
   // 戻りと TICK↑ が重なると、PAST のプリセットの解除と取り込みが重なり、PAST の時計の足に途中固着の試験の切替えが入った模型では値が決まらない（整定しない）
   put("let hot2=0,on2=0,off2=OFF, seen={DRIVE:0},","let hot2=0,on2=0,off2=OFF, wa=0,wb=0,ea=1,eb=1,pa=1,pb=1, seen={DRIVE:0},")
   put("      if (raw.PREARM) s.live=true","      wa=seen.TOKEN===1?wa+1:0; wb=seen.PASS2===1?wb+1:0; pa=+(wa<"+WAIT+"); pb=+(wb<"+WAIT+")\n      if (raw.PREARM) s.live=true")
-  put("yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot}]","yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot,EXPA_n:(ea=pa),EXPB_n:(eb=pb)}]")
+  put("yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot}]","yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot,"+NA+":"+INV+"(ea=pa),"+NB+":"+INV+"(eb=pb)}]")
   if (!has('waitedge')) {
     put("if (next!==hot || now!==log || n2!==hot2) {hot=next;log=now;hot2=n2;","if (next!==hot || now!==log || n2!==hot2 || pa>ea || pb>eb) {hot=next;log=now;hot2=n2;ea=Math.max(ea,pa);eb=Math.max(eb,pb);")
-    put("{HOT:hot,HOT2:hot2,LOG:log}]","{HOT:hot,HOT2:hot2,LOG:log,EXPA_n:ea,EXPB_n:eb}]")
+    put("{HOT:hot,HOT2:hot2,LOG:log}]","{HOT:hot,HOT2:hot2,LOG:log,"+NA+":"+INV+"ea,"+NB+":"+INV+"eb}]")
   }
 }
 // 2 つ目の故障 also（hidden で使う）。固着の値は足ごとに引く
@@ -217,6 +225,45 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
     const rawLong=r=>{let n=0,m=0; for (const v of r.slice(9)) m=Math.max(m,n=v.WE_n===0?n+1:0); return m}
     const list=Object.entries(SCENES).flatMap(([k,l])=>l.map(x=>[k,x])), base=list.map(([,x])=>run(script(x))), lim=Math.max(...base.map(rawLong))
     console.log('故障なし',list.length,'場面: 最後に WE_n が L',base.filter(r=>r.at(-1).WE_n===0).length,'、素の WE_n が L の最長',lim,'行')
+    // pair=DA.11H,DA.8H,DAH: 挙げた故障（足 1 本は「IC.足」に H か L、IC の出力の全部は「IC」に H か L）を 1 つ目に置き、refs の故障を 2 つ目として重ねる（2 つの IC にまたがる故障。合格の条件ではなく、所有者の 12/24 10:00 の条件の確かめ）。
+    // 同じ IC の同じ足と、同じ IC の出力の全部が絡む組は除く。part=i/N は 2 つ目を N 組に分けた i 番目だけを数える（並べて走らせるため）
+    const pairArg=(process.argv.find(a=>a.startsWith('pair='))??'pair=').slice(5).split(',').filter(Boolean)
+    if (pairArg.length) {
+      const [pi,pn]=(process.argv.find(a=>a.startsWith('part='))??'part=0/1').slice(5).split('/').map(Number)
+      const firsts=pairArg.map(c=>{const m=c.match(/^(\\w+)\\.(\\d+)([HL])$/)??c.match(/^(\\w+)([HL])$/); if (!m) throw Error('pair: '+c)
+        return m.length===4?{name:m[1]+'.'+m[2]+'='+m[3],f:{ref:m[1],pin:m[2],v:+(m[3]==='H')}}:{name:m[1]+' の出力が全部 '+m[2],f:{ref:m[1],all:true,v:+(m[2]==='H')}}})
+      for (const a of firsts) if (!chips.some(p=>p.ref===a.f.ref&&(a.f.all||!['VCC','GND','NC'].includes(p.pins[a.f.pin]??'NC')))) throw Error('pair: その IC・足は無い '+a.name)
+      const g0=STEPS.findIndex(e=>e.GRANT===1), still=(r,i)=>r.slice(i,i+12).length===12&&r.slice(i,i+12).every(v=>v.TICK===r[i].TICK)
+      const one=s.slice(0,HEAD.length+3*STEPS.length), fine=v=>['TOKEN','USED','WE_n','RC_OK','ON_TIME','READY','LOG','LOE_n','PWE_n'].every(n=>v[n]===1)&&v.BADR_n!==0
+      // quiet: 正常な 1 語を最後まで終えて、完了の条件も見張りも正常なまま（hidden と同じ決まり）
+      const quiet=o=>{try {const r=run(one,o); return falls(r)===1&&longest(r)>=3&&longest(r)<=4&&fine(r.at(-1))&&(!('SEEN' in r.at(-1))||r.at(-1).SEEN===1)} catch(e) {if (!/未整定/.test(e.message)) throw e; return false}}
+      // 1 場面の判定。a: 素の WE_n が元の上限（LONG 行）より長い・最後まで L（D146）、a9: 故障なしの最長より長い、w: 元の判定 wrong() の決まりを素の WE_n に当てたもの（D146。枠の担当の照合と同じ数え方）、
+      // b: 同じ決まりを SRAM に届く書込み WR_n だけに当てたもの（D152）、c: 許可の後に時計が止まり、止まった後に書き始める。
+      // wrong() そのものは、STOP の場面でだけ「STOP が落ちた行の素の WE_n」も見ている（WR_n と WE_n が混ざる）。ここでは信号ごとに分けて当てる。wrong() が真の場面は、b か w のどちらかが必ず真になる
+      const by=key=>{const fl=(r,from=0)=>r.reduce((n,v,i)=>n+(i>from&&r[i-1][key]===1&&v[key]===0),0), lg=r=>{let n=0,m=0; for (const v of r) m=Math.max(m,n=v[key]===0?n+1:0); return m}
+        return new Function('LONG','falls','longest','return ('+wrong.toString().replace(/\\.W[ER]_n/g,'.'+key)+')')(LONG,fl,lg)}
+      const onWR=by('WR_n'), onWE=by('WE_n')
+      const flags=(x,o)=>{let r; try {r=run(script(x),o)} catch(e) {if (!/未整定/.test(e.message)) throw e; return null}
+        const m=rawLong(r), st=x.stop&&!x.event&&g0<=x.cut?r.findIndex((v,i)=>i>8&&still(r,i)):-1
+        const b=onWR(r,x), w=onWE(r,x); if (wrong(r,x)&&!b&&!w) throw Error('判定の分け方が元の wrong() より狭い')
+        return {a:r.at(-1).WE_n===0||m>LONG, a9:m>lim, w, b, c:st>=0&&r.findIndex((v,i)=>i>8&&v.WR_n===0)>st, m}}
+      const seconds=faults.filter(f=>f.chip!=='split'&&(refs.includes('all')||refs.includes('chips')&&f.chip===true||refs.includes(f.o.fault?.ref)||refs.includes('sw')&&f.o.fault?.sw)).filter((_,k)=>k%pn===pi)
+      for (const a of firsts) {
+        const oa={fault:a.f}, qa=quiet(oa), hit=[], memoA={}; let n=0
+        for (const g of seconds) {const gf=g.o.fault
+          if (gf&&gf.ref===a.f.ref&&(gf.pin===a.f.pin||gf.all||a.f.all)) continue
+          n++; const o={...g.o,fault:{...(gf??{}),also:a.f}}, memoG={}, t={a:0,a9:0,w:0,b:0,c:0,loose:0,mx:0}, where={}
+          list.forEach(([k,x],i)=>{const q=flags(x,o); if (!q) {t.loose++; return}
+            if (!(q.a||q.a9||q.w||q.b||q.c)) return
+            // 片方だけでも同じ場面で同じ判定になるものは「重ねて新しく出た」に数えない
+            const pa=memoA[i]??=flags(x,oa), pg=memoG[i]??=flags(x,g.o)
+            for (const key of ['a','a9','w','b','c']) if (q[key]&&!(pa&&pa[key])&&!(pg&&pg[key])) {t[key]++; if (key!=='a9') mark(where,key+':'+k); if (key==='a'||key==='a9') t.mx=Math.max(t.mx,q.m)}})
+          if (t.a||t.b||t.c||t.a9||t.w) hit.push(g.name+(quiet(g.o)?'（単独では気づけない）':'')+(quiet(o)?'［重ねても正常な 1 語は書ける］':'')+': D146 '+t.a+'（9 行より長い '+t.a9+'、最長 '+t.mx+' 行、元の判定を素の WE_n に当てると '+t.w+'）、D152 '+t.b+'、止まった後に書き始める '+t.c+(t.loose?'、整定しない '+t.loose:'')+'　'+Object.entries(where).map(([k,c])=>k+' '+c).join('、'))}
+        console.log('1 つ目',a.name+(qa?'（単独では正常な 1 語が書けて気づけない）':'（単独で正常な 1 語が書けないか完了しないので気づける）'),'× 2 つ目',n,'種（'+refs.join('・')+(pn>1?'、'+pi+'/'+pn:'')+'） ×',list.length,'場面: 重ねて新しく違反が出る 2 つ目',hit.length,'種')
+        for (const h of hit) console.log('  ',h)
+      }
+      process.exit()
+    }
     let all=0; const hit=[]
     for (const f of faults.filter(f=>f.chip!=='split'&&(refs.includes('all')||refs.includes('chips')&&f.chip===true||refs.includes(f.o.fault?.ref)||refs.includes('sw')&&f.o.fault?.sw))) {
       all++; let end=0,long=0,mx=0,loose=0,only=0; const where={}, len={}
