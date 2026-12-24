@@ -40,6 +40,10 @@ FF = [(1, 2, 3, 4, 5, 6), (13, 12, 11, 10, 9, 8)]
 
 def chips(move):
     c = {p['ref']: dict(ref=p['ref'], part=p['part'], pins={int(k): v for k, v in p['pins'].items()}) for p in BASE}
+    if move == 'wait':  # 回路の担当の check_select.mjs の wait sep join の形（INIT 案の IC 8 個は無し。DA は OPEN の反転だけ。DA.8・DB.8 は期限の入力に置き換え）
+        c['RX']['pins'].update({12: 'GND', 13: 'GND', 11: 'NC'})
+        c['DA'] = dict(ref='DA', part='74x132', pins=dict(enumerate('VCC VCC NC VCC VCC NC GND NC VCC VCC OPEN OPEN_n VCC VCC'.split(), 1)))
+        return list(c.values())
     for ref, part, nets in ADD:
         c[ref] = dict(ref=ref, part=part, pins=dict(enumerate(nets.split(), 1)))
     for ref, pin, old, new in REWIRE + MOVES[move]:
@@ -178,13 +182,13 @@ ALL = [s for l in SCENES.values() for s in l]
 assert len(ALL) == 675
 
 
-def run(events, parts, fault=None, rc='ok', a=WAIT, b=WAIT, after=False):
+def run(events, parts, fault=None, rc='ok', rc2='ok', a=WAIT, b=WAIT, after=False):
     """1 行 = 台本の出来事 1 つ（時間の測定が変わったら 1 行足す）。返すのは行ごとの値と、台本の何行目か（index）。"""
     c = Circuit(parts, fault)
     cur = dict.fromkeys(INPUTS, 0) | dict(STOP=1, FIX=1, Z=1, LOE_n=1, PWE_n=1)
     st = dict(logged=0, LINK=1, armed=1, frozen=False, live=False)
-    high = low = w = watch = age2 = idle2 = hot2 = agea = ageb = 0
-    hot = int(rc == 'high')
+    high = low = w = watch = age2 = idle2 = agea = ageb = 0
+    hot, hot2 = int(rc == 'high'), int(rc2 == 'high')
     seen = {}
     rows = []
 
@@ -198,8 +202,8 @@ def run(events, parts, fault=None, rc='ok', a=WAIT, b=WAIT, after=False):
         rows.append(dict(seen, LINK=st['LINK'], index=index))
     for index, raw in enumerate([{}] + list(events)):
         e = dict(raw)
-        agea = agea + 1 if seen.get('CHGA') == 1 else 0
-        ageb = ageb + 1 if seen.get('CHGB') == 1 else 0
+        agea = agea + 1 if seen.get('CHGA', seen.get('TOKEN')) == 1 else 0  # CHGA・CHGB が無い wait の形は、許可（TOKEN・PASS2）が H の行を数える
+        ageb = ageb + 1 if seen.get('CHGB', seen.get('PASS2')) == 1 else 0
         e['EXPA_n'], e['EXPB_n'] = int(index > 0 and agea < a), int(index > 0 and ageb < b)
         if 'LOGGED' in e:
             st['logged'] = e.pop('LOGGED')
@@ -233,7 +237,7 @@ def run(events, parts, fault=None, rc='ok', a=WAIT, b=WAIT, after=False):
             idle2 += 1
             if idle2 >= OFF:
                 age2 = 0
-        lim2 = int(age2 >= LIMIT or bool(hot2 and idle2 < OFF))
+        lim2 = 0 if rc2 == 'low' else 1 if rc2 == 'high' else int(age2 >= LIMIT or bool(hot2 and idle2 < OFF))
         if nxt != hot or now != log or lim2 != hot2:
             hot, hot2 = nxt, lim2
             step(dict(HOT=hot, HOT2=hot2, LOG=now), index)
@@ -319,7 +323,7 @@ def every(parts):
             if net not in ('VCC', 'GND', 'INIT0_n') and not net.startswith('NC'):
                 out += [(f"{p['ref']}.{pin}={'LH'[v]}", dict(ref=p['ref'], pin=pin, v=v), {}) for v in (0, 1)]
         out += [(f"{p['ref']} の出力が全部 {'LH'[v]}", dict(ref=p['ref'], all=True, v=v), {}) for v in (0, 1)]
-    out += [(f'1 本目の RC {m}', None, dict(rc=m)) for m in ('low', 'high')]
+    out += [(f'{i + 1} 本目の RC {m}', None, {k: m}) for i, k in enumerate(('rc', 'rc2')) for m in ('low', 'high')]
     out += [(f'スイッチ {m}', dict(sw=m), {}) for m in ('shortA', 'shortB', 'openA', 'openB')]
     out += [('A の期限が切れない', None, dict(a=10**9)), ('B の期限が切れない', None, dict(b=10**9))]
     return out
@@ -381,6 +385,17 @@ def one(job):
     return m, name, dict(D146=t['D146'], D152=t['D152'], 遅い=t['遅い'], 最長=t['最長'], 最後にL=t['最後にL'], 整定しない=t['整定しない'])
 
 
+def compare():
+    """回路の担当の数との食い違いの確かめ。同じ故障の組を、INIT 案（da。期限 36 行）と wait の形（期限 24 行）で数える。"""
+    def h(ref, pin=None):
+        return dict(ref=ref, v=1, **(dict(pin=pin) if pin else dict(all=True)))
+    d11, rx, x1, g1 = h('DA', 11), h('RX'), h('X1'), h('G1')
+    pick = [('故障なし', None, {}), ('DA.11=H ＋ X1 の出力が全部 H', [d11, x1], {}), ('DA の出力が全部 H（8 番も） ＋ X1 の出力が全部 H', [h('DA'), x1], dict(a=10**9)),
+            ('G1 の出力が全部 H だけ', g1, {}), ('RX の出力が全部 H ＋ G1 の出力が全部 H', [rx, g1], {}), ('RX の出力が全部 H ＋ G1.8=H', [rx, h('G1', 8)], {}),
+            ('2 本目の RC low だけ', None, dict(rc2='low')), ('RX の出力が全部 H ＋ 2 本目の RC low', [rx], dict(rc2='low')), ('RX の出力が全部 H ＋ 2 本目の RC high', [rx], dict(rc2='high'))]
+    return [(m, n, f, dict(dict(a=t, b=t), **k)) for m, t in (('da', WAIT), ('wait', 24)) for n, f, k in pick]
+
+
 def sweep():
     from multiprocessing import Pool
     jobs = [(m, *x) for m in MOVES for x in every(chips(m))]
@@ -419,6 +434,12 @@ if __name__ == '__main__':
         with Pool() as pool:
             got = pool.map(one, pairs(), chunksize=4)
         (Path(sys.argv[sys.argv.index('pairs') + 1]) if sys.argv[-1] != 'pairs' else HERE / 'pairs.json').write_text(json.dumps(got, ensure_ascii=False), 'utf-8')
+        sys.exit()
+    if 'compare' in sys.argv:
+        from multiprocessing import Pool
+        with Pool() as pool:
+            for m, n, t in pool.imap(one, compare()):
+                print(f"| `{m}` | {n} | {len(t['D146'])} | {len(t['D152'])} | {t['最長']} |", flush=True)
         sys.exit()
     if 'midway' in sys.argv:
         print('## 途中から足 1 本が固着（台本の 21〜33 行目）')
