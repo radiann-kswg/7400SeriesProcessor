@@ -119,7 +119,7 @@
 
 `rsel_*.png`・`clk_*.png` の 4 枚は 2026-12-17 に `hw/cards/rsel`・`hw/cards/clk` の `card.json` と `DESIGN.md`（draft）から作図し、書き出した（キャンバスの頁「rsel カード」の RselContext・RselJ1、頁「clk カード」の ClkContext・ClkJ1）。J1 は回路図の記号に合わせて番号順に並べた。同日、`SYSTEM.md` v0.10（`hw/system.json` 0.9-draft）に合わせて次の 3 枚を書き出し直した。`arch_phase.png` は CK4 の作り方（分周出力と MAN の反転、手動と自動の NAND 選択、速さの目安）の節を足し、PH-HOLD を SN74F157AN、EN を PHDEC（SN74LS139AN）の第 2 群とし、停止解除後の最初の CK4↑ は RUN の取り込みだけで T0 に留まることを書いた。`arch_leds.png` は R の表示を 0 で点灯（SN74ALS760N、00h で全点灯）とし、草案のあるカード（rsel・clk）の駆動 IC を実型番にした。`ccp_family.png` は rsel・clk の草案化に合わせ、8 bit 欄の内訳を草案 23 種＋システム定義 18 種に直した（41 種は変わらない）。
 
-2026-12-16 から、書き出した PNG は 64 色に減色して保存している（見た目の差は出ない範囲で、大きさは約 4 分の 1）。
+2026-12-16 から 12-23 までは、書き出した PNG を 64 色に減色して保存していた（見た目の差は出ない範囲で、大きさは約 4 分の 1）。
 
 
 `ctrl_*.png`・`pmem_*.png` の 4 枚は 2026-12-18 に `hw/cards/ctrl`・`hw/cards/pmem` の `card.json` と `DESIGN.md`（draft）から作図し、書き出した（キャンバスの頁「ctrl カード」の CtrlContext・CtrlJ1、頁「pmem カード」の PmemContext・PmemJ1）。J1 は回路図の記号に合わせて番号順に並べた。同日、`SYSTEM.md` v0.12（`hw/system.json` 0.11-draft）に合わせて次の 7 枚を書き出し直した。`arch_control.png` は IR11 を GLUE へ、分岐条件を IR8..10 とし、COND への G_n と、ACK・RST_n で動く A VALID を足した。`arch_leds.png` は 86 灯とし、草案のあるカードの駆動 IC を実型番にして、ctrl の緑に A VALID と停止（HLT）を足した。`arch_loader.png` は LGLUE からの LOE_n の矢印を PM-GUARD からの LBUF_n（停止 T0 だけ）に替え、ローダ線を 29 本とした。`arch_boards.png` は ctrl・pmem の部品と 29 本のリボンケーブルを直した。`arch_phase.png` は RESET の復帰経路と、復電後は READ と WI の解除まで書き込みを拒むことを書いた。`pc_pmem_stop.png` は LOE_n・PWE_n の要求、LBUF_n・WE_n の許可と再開の保留を足した。`ccp_family.png` は ctrl・pmem の草案化に合わせ、8 bit 欄の内訳を草案 31 種＋システム定義 10 種に直した（41 種は変わらない）。`arch_datapath.png` は v0.12 と食い違いが無いので書き出し直していない。
@@ -148,15 +148,19 @@
 
 `main_key.png`・`main_stand.png` は 2026-12-22 に、囲いと台の検討図（基準 `612f15c`、突起の割当は同日 09:07 の計算）から描いた。札は「採用前の案」「仮の配置案」。囲いの傾きに対する限界は計算し直しているので、数字を載せていない。保護基板・ローダ・操作部・16 進表示・ニキシー表示・電池の大きさは仮。キャンバス「7400sCCP8 アーキテクチャ図」の頁「基板の構成と io・ローダ」に MainKey・MainStand を置いた（版 1797898272-32d0）。
 
-## 図の約束（2026-12-11 から）
+## 図の約束（2026-12-24 から）
 
-- 緑の地が基板、白い字と線がシルク、黒い箱が IC、四隅の金の輪が取付穴。線の色は、金がデータ、水色が制御。LED は実物の色で描く。
-- 書体はドット文字の 3 つで、どれも患者長ひっく（hicc）さんの作。本文がマルミーニャ（x12y12pxMaruMinya、SIL OFL 1.1）、型番・信号名・ファイル名がでんきチップ（x8y12pxDenkiChip、SIL OFL 1.1）、18 px 以上の行にある電気特性の値（電圧・抵抗・時間など）がヘッドアップデイジー（x14y24pxHeadUpDaisy、作者サイトの独自ライセンス）。でんきチップに無い Ω は、線の太さがそろうようにヘッドアップデイジーを倍の大きさで補う。
-- マルミーニャとでんきチップは、作者の GitHub のリポジトリ（`hicchicc/x12y12pxMaruMinya`・`hicchicc/x8y12pxDenkiChip`）をサブモジュールとして `third_party/fonts/` に置いている。取得は `git submodule update --init third_party/fonts/x12y12pxMaruMinya third_party/fonts/x8y12pxDenkiChip`。ライセンスは各サブモジュールの `OFL.txt` にある。
-- ヘッドアップデイジーは単独のリポジトリが無いので、作者サイト（`hicchicc.github.io/00ff/`）の `x14y24pxHeadUpDaisy.ttf` を `third_party/fonts/` に手で置く（Git 管理外）。
-- ドットをくずさないよう、文字は 12 px の倍数（ヘッドアップデイジーは 24 px）にそろえ、2 倍の解像度で書き出す。
-- 書き出しは、アートボードの `<x-dc>` の中身を HTML にして、ヘッドレス Chrome で 2 倍の解像度で撮る（2026-12-06 までは等倍で、Web フォントを読み込ませずに撮っていた）。
-- 基板の見た目への変換は、7400SeriesCollection の `scripts/pcb_style.py`（`collection/scripts/pcb_style.py`）と同じ対応表で行った。キャンバスのアートボードも同じ見た目にしてある。
+見た目は、7400SeriesEmulator のサンドボックスの画面（ライトモードのターミナル風）にそろえる。色・書体・部品の正本は、Claude Design の Design System「7400 Series ターミナル」。2026-12-11 から 12-24 までの基板の見た目（緑の地にドット文字）は、この約束に置き換えた。
+
+- 紙の色の地に、1 px の罫線の枠。角丸・影・ぼかし・階調は使わない。枠の見出しは上の罫線に載せる。題の左に `>` を置き、下端の緑の行にファイル名を書く。
+- 線の色は、茶がデータ、青緑が制御。色だけに頼らないよう、データの矢は塗り、制御の矢は中抜きにする。端子の表の左端の印は、塗りの帯がデータ、破線が制御、二重線が VCC、細かい縞が外部条件。白黒で印刷しても区別できる。
+- 点いた LED は実物の色に太い輪郭、消えた LED は輪郭だけで描く。桁の表示は濃い地にする。
+- 赤は、未確定・不足・禁止のように、読み手に止まってほしい所だけに使う。
+- 書体は BIZ UDGothic（SIL Open Font License 1.1）。フォントのファイルはこのリポジトリに置かない。
+- 書き出しは、アートボードの `<x-dc>` の中身を HTML にして、ヘッドレス Chrome で 2 倍の解像度で撮り、使用数の多い 160 色の固定パレットに減色する。
+- ファイル名と縦横の大きさは、資料の頁の割り付けに関わるので変えない。
+
+2026-12-24 に、66 枚すべてをこの見た目に描き直した。数字・信号名・結線・札（「未採用」「審査待ち」など）は変えていない。図の中の色の呼び名だけを、新しい色に合わせて直した（金 → 茶、水色 → 青緑。24 枚）。`manual_step.png`・`loader_write_steps.png` の「変わった所」の枠は、濃い地でも見えるように太くした。
 
 `manual_parts.png`・`manual_step.png`・`manual_word.png`・`manual_loop.png` は 2026-12-22 に、操作マニュアル（`docs/handouts/7400sCCP8_manual/`、基準 `e1aa1a0`）のために描いた。プログラムの値は `sim/asm.py`・`sim/run.py`、STEP の順は `sim/clock.py` で確かめた。準備の合図（READY・INIT ERR）と再試行は本体、照合のキーはローダに置く（D75・D78・D79・D105）。解除の場所と細かな並びは決まっていない。`manual_parts.png` は同日にこの区別を入れて描き直した（版 1797898272-32d0）。キャンバス「7400sCCP8 アーキテクチャ図」の頁「操作マニュアル」に ManualParts・ManualStep・ManualWord・ManualLoop を置いた（版 1797896073-be01）。
 
