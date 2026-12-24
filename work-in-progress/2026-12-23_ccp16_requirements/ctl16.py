@@ -39,7 +39,7 @@ AE1_n = 00 MRD A15        ; WER_n = 00 MWR NODATA     ; st = 11 HLT_n NOENT_n AE
 CLOCK = '''
 q0 = 00 q0_n              ; q2 = 00 q2_n              ; q3 = 00 q3_n              ; IRCK = 32 T0_n q3_n        ; XCK = 00 XEN q3          ; CCK = 00 CEN q3
 ZCK = 32 Z3_n q3_n        ; PRL = 32 U3_n q3_n *      ; PRH = 32 U6_n q3_n *       ; DOEL_n = 32 c2 q0 *       ; DOEH_n = 32 c2_n q0 *
-B245_n = 11 MRD_n DW_n DE_n ; OSTB_n = 32 HD_n q3_n   ; WE_n = 00 WE q12          ; hold = 00 STOP q2
+B245_n = 11 MRD_n DW_n DE_n ; OSTB_n = 32 HD_n q3_n   ; DATA = 00 NODATA          ; WE_n = 10 WE q12 DATA     ; hold = 00 STOP q2
 '''
 PER = {'00': 4, '10': 3, '11': 3, '30': 1, '32': 4}
 def parse(text): return [(o, t, a, bool(star)) for o, t, a, star in re.findall(r'(\w+) = (\d\d) ([\w ]+?) *(\*?)\s*(?:;|$)', text, re.M)]
