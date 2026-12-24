@@ -2,10 +2,10 @@
  "part": "SCHOTTKY-SUPPLY",
  "package_pins": 2,
  "source": {
-  "doc_id": "1N5822（供給元の資料は未取得）",
-  "checked": "2026-12-22",
-  "method": "帯のある側が K。VBULK の唯一の供給元として扱うため、2 端子の DIODE と別に置く",
-  "confidence": 80
+  "doc_id": "onsemi 1N5820/D Rev. 11 (2023-11), p.1",
+  "checked": "2026-12-24",
+  "method": "1N5822。p.1 を目視: 軸リード（DO-201AD、CASE 267-05 STYLE 1）、帯のある側が陰極（K）。VBULK の唯一の供給元として扱うため、2 端子の DIODE と別に置く",
+  "confidence": 90
  },
  "pins": {
   "1": {

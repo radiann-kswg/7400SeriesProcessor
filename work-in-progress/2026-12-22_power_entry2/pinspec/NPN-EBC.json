@@ -2,10 +2,10 @@
  "part": "NPN-EBC",
  "package_pins": 3,
  "source": {
-  "doc_id": "KiCad 10 の 2N3904",
-  "checked": "2026-12-22",
-  "method": "KiCad の記号だけが根拠",
-  "confidence": 70
+  "doc_id": "onsemi 2N3903/D Rev. 9 (2021-08), p.1",
+  "checked": "2026-12-24",
+  "method": "2N3904。p.1 の記号と外形の図（TO-92、CASE 29 STYLE 1）を目視: 1 = EMITTER、2 = BASE、3 = COLLECTOR。印字の面を手前、足を下にして左から 1・2・3。この資料には Obsolete の表示がある。別のメーカーの同名品を使うときは、そのメーカーの資料で照合し直す",
+  "confidence": 90
  },
  "pins": {
   "1": {
