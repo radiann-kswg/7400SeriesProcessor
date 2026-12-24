@@ -60,6 +60,9 @@ class Unsettled(Exception):
     pass
 
 
+POWER = None  # 電源を入れた直後の 74x74 の Q（回路に出てくる順の 0・1 の並び）。None は全部 0
+
+
 class Circuit:
     """fault: ref・pin（足 1 本）か ref・all（出力の全部）を v に固着。ref・pins={足: 値} は出力ごとに別の値。sw: 直列のスイッチの開放と短絡。
     故障のリストを渡すと重ねる（同じ足に 2 つ当たるときは先のほう）。"""
@@ -104,10 +107,10 @@ class Circuit:
         for g in self.gates:
             for n in g[1] + [g[2]]:
                 self.v.setdefault(n, 0)
-        for x in self.ffs:
+        for x, up in zip(self.ffs, POWER or [0] * len(self.ffs)):
             for n in (x['clr'], x['d'], x['clk'], x['pre']):
                 self.v.setdefault(n, 0)
-            self.v[x['q']], self.v[x['n']] = 0, 1
+            self.v[x['q']], self.v[x['n']] = up, 1 - up
         self.v.update(self.const)
 
     def settle(self, changes):

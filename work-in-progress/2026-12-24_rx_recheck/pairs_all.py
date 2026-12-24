@@ -5,6 +5,7 @@
   python3 -B pairs_all.py check da          # recheck.py の答えと組ごとに突き合わせる（標本）
   <torch の入った python> -B pairs_all.py da out.json [batch]   # 全部の組。形は da・rx・wait（torch が無ければ NumPy を芯の数だけ並べる）
   python3 -B pairs_all.py report out.json   # 表と、2 つの側の分け方だけを出し直す
+  python3 -B pairs_all.py power wait out.json   # 電源を入れた直後の FF の状態を変えて、故障 1 つと 2 つを数え直す
 """
 import json
 import sys
@@ -23,6 +24,7 @@ except ImportError:
     GPU = False
 S, W = len(R.ALL), -(-len(R.ALL) // 64)
 FULL = -1
+FIRST = '最初の書込みが停止の後'  # 回路の担当の「止まった後に書き始める」と同じ数え方
 
 
 def pack(bits):
@@ -77,7 +79,7 @@ def tables(specs):
     ev = [[{}] + R.script(**s) for s in specs]
     n = max(map(len, ev))
     plain = ['INIT0_n', 'INIT_n', 'A', 'B', 'PF_n', 'STOP', 'FIX', 'Z', 'GRANT', 'TICK', 'WATCH', 'PREARM', 'PROBE', 'TRACK', 'FIRE', 'LOE_n', 'PWE_n', 'RECOVER']
-    t = {k: np.zeros((n, S), np.uint8) for k in plain + ['on', 'logged', 'drop', 'live', 'at', 'late']}
+    t = {k: np.zeros((n, S), np.uint8) for k in plain + ['on', 'logged', 'drop', 'live', 'at', 'late', 'pre', 'pre0']}
     for s, rows in enumerate(ev):
         cur = dict.fromkeys(plain, 0) | dict(STOP=1, FIX=1, Z=1, LOE_n=1, PWE_n=1)
         link, frozen, live, logged, w, watch, spec = 1, False, 0, 0, 0, 0, specs[s]
@@ -87,6 +89,11 @@ def tables(specs):
             back = next((i for i, e in enumerate(sc) if e.get('FREEZE') is False), None) if spec['stop'] == 'both' else None
             if back is None:
                 back = next(i for i in range(len(sc)) if all(not x for x in sc[i:i + 12]) and len(sc[i:i + 12]) == 12) + R.IDLE - 1
+            tk = [0]
+            for e in rows:
+                tk.append(e.get('TICK', tk[-1]))
+            st = next(i for i in range(9, len(rows)) if len(tk[i + 1:i + 13]) == 12 and len(set(tk[i + 1:i + 13])) == 1)  # check_select.mjs の「止まった行」
+            t['pre'][:st + 1, s], t['pre0'][:st, s] = 1, 1
         prev = dict(cur, LINK=1)
         for i in range(n):
             e = rows[i] if i < len(rows) else {}
@@ -114,6 +121,7 @@ def tables(specs):
         assert not spec.get('down') or t['at'][:, s].sum() == 1
     kind = {k: np.array([[f(s.get('down')) for s in specs]], np.uint8) for k, f in (
         ('none', lambda d: not d), ('LINK', lambda d: d == 'LINK'), ('INIT', lambda d: d == 'INIT_n'), ('other', lambda d: bool(d) and d not in ('LINK', 'INIT_n')))}
+    kind['stop'] = np.array([[bool(s.get('stop')) and not s.get('event') and s['cut'] >= 2 for s in specs]], np.uint8)  # 回路の担当が「止まった後に書き始める」を数える場面
     return plain, {k: put(pack(v)) for k, v in t.items()}, {k: put(pack(v)) for k, v in kind.items()}, n
 
 
@@ -201,8 +209,8 @@ def simulate(parts, sets, a, b, late=None, after=False, at=None):
     gates = order(gates)
     for n in [x[0] for g in gates for x in g[1]] + [x[k][0] for x in ffs for k in ('clr', 'd', 'clk', 'pre')] + [g[2] for g in gates]:
         v.setdefault(n, zero)
-    for x in ffs:
-        v[x['q']], v[x['n']] = zero, one
+    for x, up in zip(ffs, R.POWER or [0] * len(ffs)):
+        v[x['q']], v[x['n']] = (one, zero) if up else (zero, one)
     for n, m in out.items():
         v[n] = force(v.get(n, zero), m)
 
@@ -243,12 +251,17 @@ def simulate(parts, sets, a, b, late=None, after=False, at=None):
     high, low, age2, idle2 = Count(zero, R.LIMIT), Count(zero, R.OFF), Count(zero, R.LIMIT), Count(zero, R.OFF)
     armed, bad, lastlow = one, zero, zero
     m = {k: dict(prev=zero, run=Count(zero, R.LONG + 1), long=zero, f=Count(zero, 2), g=Count(zero, 2), at=zero, late=zero) for k in ('WE_n', 'WR_n')}
-    begun = past = zero
+    begun = past = before = after_stop = zero
+    ninth = Count(zero, 9)
     lows = {'WE_n': [], 'WR_n': []}
 
     def record(on, i, main):
-        nonlocal begun, past, lastlow
+        nonlocal begun, past, lastlow, before, after_stop
         we = v['WE_n']
+        if not short:
+            low, pre = ~(we | v['SEL_n']) & on & ninth.at_least(9), T['pre' if main else 'pre0'][i]
+            ninth.step(on)
+            before, after_stop = before | low & pre, after_stop | low & ~pre
         for key, x in (('WE_n', we), ('WR_n', we | v['SEL_n'])):
             c = m[key]
             fall = c['prev'] & ~x & on & begun
@@ -324,6 +337,7 @@ def simulate(parts, sets, a, b, late=None, after=False, at=None):
         res['整定しない'] = get(bad)
         return res
     res['遅い'], res['最後にL'], res['整定しない'] = m['WR_n']['late'] & ~bad, lastlow & ~bad, bad
+    res[FIRST] = KIND['stop'] & ~before & after_stop & ~bad
     return {k: get(x) for k, x in res.items()}
 
 
@@ -581,6 +595,7 @@ def clean(m, step=512):
 
 
 KEYS = ('D146', 'D152', '遅い')
+MORE = []  # 列の後ろに足す判定（power だけが使う）
 JOB = {}
 
 
@@ -592,7 +607,8 @@ def work(part):
     ev, solo = JOB['ev'], JOB['solo']
     part = np.array(part)
     r = simulate(JOB['parts'], [[ev[i], ev[j]] for i, j in part], *JOB['limit'])
-    cols = [pop(r[x]) for x in KEYS] + [pop(r[x] & ~solo[x][part[:, 0]] & ~solo[x][part[:, 1]]) for x in KEYS]
+    new = lambda x: pop(r[x] & ~solo[x][part[:, 0]] & ~solo[x][part[:, 1]])
+    cols = [pop(r[x]) for x in KEYS] + [new(x) for x in KEYS] + [new(x) for x in MORE]
     return [[int(part[h, 0]), int(part[h, 1])] + [int(c[h]) for c in cols] for h in np.flatnonzero(sum(cols) > 0)], int((pop(r['整定しない']) > 0).sum()), len(part)
 
 
@@ -616,8 +632,72 @@ def main(m, path, batch):
             said = time.time()
             print(f'{done}/{len(pairs)} {said - t0:.0f} 秒', flush=True)
     Path(path).write_text(json.dumps(dict(form=m, limit=[a, b], faults=[x[0] for x in ev], hidden=quiet, solo={x: pop(solo[x]).tolist() for x in KEYS},
-                                          pairs=len(pairs), unsettled=unsettled, columns=['i', 'j', *KEYS, *(f'新しく {x}' for x in KEYS)], rows=rows), ensure_ascii=False), 'utf-8')
+                                          pairs=len(pairs), unsettled=unsettled, columns=['i', 'j', *KEYS, *(f'新しく {x}' for x in (*KEYS, *MORE))], rows=rows), ensure_ascii=False), 'utf-8')
     report(path)
+
+
+def powerwork(q):
+    """電源を入れた直後の FF の状態 1 通りで、故障なしと故障 1 つの全部。(判定ごとの場面の数, 単独で気づけないか)"""
+    R.POWER = q
+    parts, ev, lim = JOB['parts'], JOB['ev'], JOB['limit']
+    r = simulate(parts, [[]] + [[x] for x in ev], *lim)
+    return {k: pop(r[k]) for k in ('D146', 'D152', '整定しない')}, [hidden(parts, *lim, x) for x in ev]
+
+
+def powerpairs(q):
+    """同じく状態 1 通りで、JOB['sets'] の組。どちらの故障も 1 つだけでは出ない違反の場面の数。"""
+    R.POWER = q
+    parts, ev, lim, sets = JOB['parts'], JOB['ev'], JOB['limit'], JOB['sets']
+    solo, i, out = simulate(parts, [[x] for x in ev], *lim), np.array(sets), []
+    for k in range(0, len(sets), 256):
+        r = simulate(parts, [[ev[x], ev[y]] for x, y in sets[k:k + 256]], *lim)
+        out.append([pop(r[x] & ~solo[x][i[k:k + 256, 0]] & ~solo[x][i[k:k + 256, 1]]) for x in ('D146', 'D152')])
+    return np.concatenate(out, 1)
+
+
+def power(m, path):
+    """電源を入れた直後の FF の状態（いつもは全部 Q=0）を変えて数え直す。故障 1 つは 128 通り、故障 2 つの全部の組は 7 通り（path が - なら省く）。"""
+    from multiprocessing import Pool
+    parts, ev = R.chips(m), R.every(R.chips(m))
+    n, pick = 2 * sum(p['part'] == '74x74' for p in parts), np.random.default_rng(1224)
+    one = [[int(k == i) for k in range(n)] for i in range(n)]
+    some = [[0] * n, [1] * n, *one, *([1 - x for x in q] for q in one)]
+    some += pick.integers(0, 2, (128 - len(some), n)).tolist()
+    JOB.update(parts=parts, ev=ev, limit=limits(m))
+    with Pool() as pool:
+        got = pool.map(powerwork, some)
+    names = ['故障なし'] + [x[0] for x in ev]
+    print(f'{m}: FF {n} 個、状態 {len(some)} 通り')
+    for k in got[0][0]:
+        x = np.array([g[0][k] for g in got])
+        print(f'故障 0・1 つで {k} が出るもの:', '、'.join(f'{names[i]}（{(x[:, i] > 0).sum()} 通り）' for i in np.flatnonzero(x.any(0))) or 'なし')
+    h = np.array([g[1] for g in got]).sum(0)
+    print('単独で気づけるかが状態で変わる故障:', '、'.join(f'{x[0]}（気づけない {c}／{len(some)}）' for x, c in zip(ev, h) if 0 < c < len(some)) or 'なし', flush=True)
+    turn = [i for i, c in enumerate(h) if 0 < c < len(some)]  # この故障が入る組だけは、状態の全部で数える
+    JOB['sets'] = [(i, j) for i, j in combinations(range(len(ev)), 2) if (i in turn or j in turn) and not clash(parts, ev[i], ev[j])]
+    if turn:
+        with Pool() as pool:
+            x = np.array(pool.map(powerpairs, some))
+        for k, key in enumerate(('D146', 'D152')):
+            hit = np.flatnonzero(x[:, k].any(0))
+            print(f"その故障が入る {len(JOB['sets'])} 組 × 状態の全部で、新しく {key}: {len(hit)} 組（状態で出たり出なかったりするもの:",
+                  '、'.join(f"{names[JOB['sets'][s][0] + 1]} ＋ {names[JOB['sets'][s][1] + 1]} {(x[:, k, s] > 0).sum()}／{len(some)}" for s in hit if not x[:, k, s].all()) or 'なし', '）', flush=True)
+    if path == '-':
+        return
+    MORE[:] = [FIRST]
+    base, seen = None, {}
+    for name, q in (('全部 0', some[0]), ('全部 1', some[1]), ('0 と 1 を交互', [k % 2 for k in range(n)]), *((f'ばらばら {k + 1}', some[-1 - k]) for k in range(4))):
+        R.POWER = q
+        out = Path(path).with_name(f'{Path(path).stem}_{len(seen)}.json')
+        main(m, out, 32768 if GPU else 256)
+        d = json.loads(out.read_text('utf-8'))
+        sets = {k: {(r[0], r[1]): r[c] for r in d['rows'] if r[c]} for k, c in (('D146', 5), ('D152', 6), (FIRST, 8))}
+        base = base or sets
+        seen[name] = {k: dict(組=len(x), 増えた=sorted([d['faults'][i], d['faults'][j]] for i, j in x.keys() - base[k].keys()), 減った=sorted([d['faults'][i], d['faults'][j]] for i, j in base[k].keys() - x.keys()),
+                              場面の数が違う=sum(x[p] != base[k][p] for p in x.keys() & base[k].keys())) for k, x in sets.items()}
+        print('=====', name, {k: (v['組'], len(v['増えた']), len(v['減った']), v['場面の数が違う']) for k, v in seen[name].items()}, '整定しない', d['unsettled'], flush=True)
+    R.POWER = None
+    Path(path).write_text(json.dumps(dict(form=m, pairs=seen), ensure_ascii=False, indent=1), 'utf-8')
 
 
 def report(path):
@@ -676,6 +756,9 @@ if __name__ == '__main__':
         sys.exit()
     if sys.argv[1] == 'clean':
         Path(sys.argv[3]).write_text(json.dumps([clean(m) for m in sys.argv[2].split(',')], ensure_ascii=False), 'utf-8')
+        sys.exit()
+    if sys.argv[1] == 'power':
+        power(sys.argv[2], sys.argv[3])
         sys.exit()
     if sys.argv[1] == 'midcheck':
         sys.exit(any([midcheck(m) for m in sys.argv[2:]]))
