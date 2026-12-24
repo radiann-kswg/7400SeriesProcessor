@@ -12,7 +12,7 @@ P, H, E = C.P, C.H, C.E
 R, alloc = P.R, P.R.nodes('alloc')
 CAP = R.OUTSIDE['J12・J13（ローダ・操作部）'][1]
 R.nodes = lambda ma: dict(alloc, right=alloc['right'] + (ma - CAP)/1000)   # compare_hold の halt・hand に mA をそのまま渡せるようにする
-LOADS = (CAP, 556, 585, 627)                             # 仮の値、8.7 節の見積もり（表示の故障、PD のぶつかり 1 kΩ、同 680 Ω）
+LOADS = (CAP, 576, 606, 648)                             # 仮の値、8.7 節の EEPROM の案の全部入り（表示の故障、PD のぶつかり 1 kΩ、同 680 Ω）
 PAIR = dict(cj=440, esr=(25, 15))                        # J10 側 220 µF 2 個（第 3 案の C19・C20）
 WAYS = (('470 µF', {}), ('220 µF 2 個', PAIR), ('220 µF 2 個、コイル 15 µH', dict(PAIR, L=15)))
 
