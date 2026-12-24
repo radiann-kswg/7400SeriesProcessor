@@ -33,6 +33,9 @@ if (isMainThread) for (const list of [chips,split]) list.push(
 ${ROWS.map(([part,nets],i)=>`row('Y${i+1}','${part}','${nets}')`)})
 if (isMainThread && ${has('back')}) for (const list of [chips,split]) list.find(p=>p.ref==='U7').pins[13]='WE_n'
 if (isMainThread && ${tick}) for (const list of [chips,split]) Object.assign(list.find(p=>p.ref==='RX').pins,{12:'OPEN_n',13:'VCC',11:'OPEN'})
+// sep: OPEN の反転を RX から別の IC（DA。74x132 の 1 回路だけ使う）へ移す比較用（2026-12-24。採用していない）。
+//   RX には HOT の遮断（TRIP_n・CUT・READY）と OPEN の反転が同居していて、RX の出力が全部 H に固着すると両方が一緒に効かなくなる（設計側の 12/24 04:00 の反例。下の latent）
+if (isMainThread && ${has('sep')&&tick}) for (const list of [chips,split]) {Object.assign(list.find(p=>p.ref==='RX').pins,{12:'GND',13:'GND',11:'NC'}); list.push(row('DA','74x132','VCC VCC NC VCC VCC NC GND NC VCC VCC OPEN OPEN_n VCC VCC'))}
 if (isMainThread && ${series}) for (const list of [chips,split]) {
   const pin=(ref,o)=>Object.assign(list.find(p=>p.ref===ref).pins,o)
   pin('U1',{12:'INIT_n'}); pin('U2',{6:'WA_n',12:'DA'}); pin('U6',{12:'OPEN'}); pin('U7',{11:'WA_n'}); pin('X2',{4:'OPEN',5:'PREARM',6:'OPEN_CLK'})
@@ -184,11 +187,47 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
     const [n,t]=sweep({})
     console.log('正常な 1 回: WR_n が L の行',L0,'、始まりは',t0,'回目の TICK↑、終わりは',t1,'回目')
     console.log('故障なしで、手順の線',lines.join('・'),'が',W.join('・'),'段だけ逆になって戻る',n,'通り:',show(t,top),'／ 危険（'+bad.join('・')+'）',sum(t,bad),'件、時刻が正常な 1 回と違う（'+note.join('・')+'。D152）',sum(t,note),'件　内訳',show(t,k=>!top(k)))
+    // shift: 手順の線の何本かが、そろって 1・2 周期だけ早く・遅く動く（設計側の 12/24 03:47 の試験と同じ組: PWE_n・TRACK・FIRE・PROBE・GRANT の空でない組 31 通り × ±1・±2 周期 = 124 通り）。
+    // 1 周期は台本の 3 行。時刻の基準（TICK の番号）は動かさない。set=線,... で動かす線を替える（LOG は回路の外の記憶から作るので、ここでは動かせない）
+    if (process.argv.includes('shift')) {
+      const names=arg('set','PWE_n,TRACK,FIRE,PROBE,GRANT'), u={}, ex=[]
+      const move=(set,d)=>{const out=s.map((e,i)=>i<HEAD.length?e:Object.fromEntries(Object.entries(e).filter(([k])=>!set.includes(k))))
+        s.forEach((e,i)=>{if (i>=HEAD.length) for (const k of set) if (k in e) {const j=i+d; if (j<HEAD.length||j>=s.length) throw Error('台本の外: '+k); out[j]={...out[j],[k]:e[k]}}})
+        return out}
+      for (let m=1;m<1<<names.length;m++) for (const d of [-6,-3,3,6]) {
+        const set=names.filter((_,i)=>m>>i&1), q=safe(move(set,d),{}); mark(u,q)
+        if (!['正常','書かない'].includes(q)) ex.push(set.join('+')+' '+(d>0?'+':'')+d/3+' 周期: '+q)}
+      const n=Object.values(u).reduce((a,b)=>a+b,0)
+      console.log('故障なしで、手順の線',names.join('・'),'の組がそろって ±1・±2 周期ずれる',n,'通り:',show(u,()=>true),'／ 危険（'+bad.join('・')+'）',sum(u,bad),'件、時刻のずれ（D152）',sum(u,note),'件')
+      for (const e of ex) console.log('  ',e)
+      process.exit()
+    }
     let all=0, worst=0, off=0
     for (const f of faults.filter(f=>f.chip!=='split'&&(refs.includes('all')||refs.includes(f.o.fault?.ref)||refs.includes('sw')&&f.o.fault?.sw))) {
       const alone=safe(s,f.o), [,u]=sweep(f.o), nb=sum(u,bad); all++; if (nb) worst++; if (sum(u,note)) off++
       console.log(' ',f.name,'固着だけ:',alone,'／ 重ねると:',show(u,top),'／ 危険',nb,'件、時刻のずれ',sum(u,note),'件',nb?'　内訳 '+show(u,k=>!top(k)&&bad.some(b=>k.endsWith(b))):'')}
     if (refs.length) console.log(refs.join('・'),'の故障',all,'種のうち、再入力と重ねて危険が出るもの',worst,'種、時刻のずれ（D152）が出るもの',off,'種')
+    process.exit()
+  }
+  // latent: 元の試験の場面の全部に故障を 1 つ重ね、選択を見ない素の WE_n が L のまま残るかを数える（D146 は WE_n そのもので判定する。設計側の 12/24 04:00 の反例）。
+  // 元の判定は SRAM に届く書込み WR_n（WE_n と SEL_n の OR）で見ているので、選択が先に閉じると、WE_n が L のままでも 0 件に見える。
+  // refs=chips は IC 1 個の出力が全部固着する故障、refs=all は試験にある故障の全部、refs=IC,... はその IC の故障
+  if (process.argv.includes('latent')) {
+    const refs=(process.argv.find(a=>a.startsWith('refs='))??'refs=chips').slice(5).split(',').filter(Boolean)
+    const rawLong=r=>{let n=0,m=0; for (const v of r.slice(9)) m=Math.max(m,n=v.WE_n===0?n+1:0); return m}
+    const list=Object.entries(SCENES).flatMap(([k,l])=>l.map(x=>[k,x])), base=list.map(([,x])=>run(script(x))), lim=Math.max(...base.map(rawLong))
+    console.log('故障なし',list.length,'場面: 最後に WE_n が L',base.filter(r=>r.at(-1).WE_n===0).length,'、素の WE_n が L の最長',lim,'行')
+    let all=0; const hit=[]
+    for (const f of faults.filter(f=>f.chip!=='split'&&(refs.includes('all')||refs.includes('chips')&&f.chip===true||refs.includes(f.o.fault?.ref)||refs.includes('sw')&&f.o.fault?.sw))) {
+      all++; let end=0,long=0,mx=0,loose=0,only=0; const where={}
+      for (const [k,x] of list) {
+        let r; try {r=run(script(x),f.o)} catch(e) {if (!/未整定/.test(e.message)) throw e; loose++; continue}
+        const m=rawLong(r), e=r.at(-1).WE_n===0; mx=Math.max(mx,m); if (e) end++; if (m>lim) long++
+        // only: 素の WE_n では長い・残るが、SRAM に届く書込みの判定（元の wrong）では誤りにならない場面
+        if ((e||m>lim)&&!wrong(r,x)) {only++; mark(where,k)}}
+      if (end||long) hit.push(f.name+': '+lim+' 行より長い '+long+' 場面（最長 '+mx+' 行）、最後まで L '+end+' 場面、そのうち元の判定では誤りにならない '+only+' 場面'+(only?'（'+Object.entries(where).map(([k,n])=>k+' '+n).join('、')+'）':'')+(loose?'、整定しない '+loose:''))}
+    console.log(refs.join('・'),'の故障',all,'種 ×',list.length,'場面: 素の WE_n が長く L になる・L のまま残る故障',hit.length,'種')
+    for (const h of hit) console.log('  ',h)
     process.exit()
   }
   // stale: 許可の前後・書込みの前後で時計が止まり、IDLE 行のあとにまた動く場面（元の試験の「TICK の停止」「両方の停止」の 45 場面ずつ）で、止まった後に書き始めるかを数える。
@@ -208,7 +247,7 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
         const k=w<0?'書かない':w<=st?'止まる前に書き始めた':'止まった後に書き始める'
         mark(t,k); if (w>st) late.push(STEPS[x.cut]&&Object.keys(STEPS[x.cut]).length?Object.keys(STEPS[x.cut])[0]+'='+Object.values(STEPS[x.cut])[0]+['の直後','の後の TICK↑ の後','の後の TICK↓ の後'][x.half]:'段'+x.cut+['の直後','の後の TICK↑ の後','の後の TICK↓ の後'][x.half])
         endH+=r.at(-1).WE_n; long=Math.max(long,longest(r))}
-      console.log(name,list.length,'場面'+(N?'（止まって '+N+' 行で LINK を落とす）':'')+':',Object.entries(t).map(([k,n])=>k+' '+n).join('、'),'／ 最後に WE_n が H',endH,'、WE_n が L の最長',long,'行')
+      console.log(name,list.length,'場面'+(N?'（止まって '+N+' 行で LINK を落とす）':'')+':',Object.entries(t).map(([k,n])=>k+' '+n).join('、'),'／ 最後に WE_n が H',endH,'、SRAM に届く書込み（WR_n）が L の最長',long,'行')
       if (late.length) console.log('  止まった後に書き始める場面（止まった所）:',late.join(' '))
     }
     // refs=IC,... を付けると、その IC の足 1 本・IC 1 個の固着（始めから）を重ねて、許可の後に止まった場面で止まった後に書き始めるものを数える
