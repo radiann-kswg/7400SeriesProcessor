@@ -396,6 +396,7 @@ def main():
         print(f'| {n} | {k} | {x:.1f} | {x + sram:.1f} |')
     for name, l in zip(('仮の割り当て', '保持（D134）で残る分'), lim):
         print(f'{name} {l:.0f} mA に入る本数: SRAM 待機 {int((l - n_ic[1]*st)//dicc)} 本、SRAM 動作 {int((l - n_ic[1]*st - sram)//dicc)} 本。')
+    print(f'保持の残りは保持回路 {HOLD_AUX} mA（復旧記録用の SRAM。Codex 2026-12-24 15:51）を引いた後なので、比べるのは「SRAM 待機」の本数。')
     assert n_ic[1]*st + sram <= min(lim)                  # 書込みの間（TTL の H の入力なし）は、SRAM が動いていても入る
 
     print(f'\n外れ {len(bad)} 件'); [print('-', b) for b in bad]
