@@ -52,20 +52,22 @@ def wave(cfix=(), line=(), con=0., cells=60, halt=None):
         weq = lf.get('WEQ', int(all((lf.get('WE', we), q2b, lf.get('DATA', int(k == WRITE))))))
         if weq != last or moved: out.append((t, weq, moved)); last = weq
     return out, phases
-def sim(P=2.5, tw=TW[1], t2=T2[0], cfix=(), line=(), con=0., wfix={}, won=0., power=(), cells=60, guard=True, back=False):
-    """wave の WEQ を見張りに入れる。con は区切り、won と power は us。返り値は 窓ごとの (始まり us, 長さ us, 中で番地が動いた回数, 番地が動く縁と一緒に始まったか) と、FAULT、進んだ位相の数"""
-    ws, phases = wave(cfix, line, con, cells); w = dict.fromkeys(WLINE + ['T2'], 0) | dict(MONO_n=1, T2_n=1, FAULT_n=1, PWROK=1, ARM=1); end, win, op, wf, tf, last = {}, [], None, {}, None, cells*P
-    ev = sorted([(t*P, 1, 'weq', x, m) for t, x, m in ws] + [(won, 0, 'won', 0, 0)] + [(t, 0, 'power', x, 0) for t, x in power]); i = 0
+def sim(P=2.5, tw=TW[1], t2=T2[0], cfix=(), line=(), con=0., wfix={}, won=0., power=(), cells=60, guard=True, back=False, clear=(), see=None):
+    """wave の WEQ を見張りに入れる。con は区切り、won・power・clear（解除のボタン。0 で押す）は us。see に時刻の辞書を渡すと、その時の線の値を書き込む。返り値は 窓ごとの (始まり us, 長さ us, 中で番地が動いた回数, 番地が動く縁と一緒に始まったか) と、FAULT、進んだ位相の数"""
+    ws, phases = wave(cfix, line, con, cells); w = dict.fromkeys(WLINE + ['T2'], 0) | dict(MONO_n=1, T2_n=1, FAULT_n=1, PWROK=1, ARM=1, CLR_n=1); end, win, op, wf, tf, last = {}, [], None, {}, None, cells*P
+    ev = sorted([(t*P, 1, 'weq', x, m) for t, x, m in ws] + [(won, 0, 'won', 0, 0)] + [(t, 0, 'PWROK', x, 0) for t, x in power] + [(t, 0, 'CLR_n', x, 0) for t, x in clear] + [(t, 2, 'see', 0, 0) for t in see or ()]); i = 0
     while i < len(ev) or end:
         nt = min(end.values(), default=9e9); moved = 0; old = dict(w)
         if i < len(ev) and ev[i][0] < nt:
             t, _, what, x, moved = ev[i]; i += 1
             if what == 'weq': w['WEQ'] = x
             elif what == 'won': wf = wfix
-            else: w['PWROK'] = x
+            elif what == 'see': see[t] = dict(w); continue
+            else: w[what] = x
+            if not w['CLR_n']: w['FAULT'], w['FAULT_n'] = wf.get('FAULT', 0), wf.get('FAULT_n', 1)
         else:
             t = nt; n = next(n for n in end if end[n] == t); del end[n]; bad = w['BAD']; w[n], w[n + '_n'] = wf.get(n, 0), wf.get(n + '_n', 1)
-            if n == 'T2' and not old['T2_n'] and w['T2_n'] and bad: w['FAULT'], w['FAULT_n'] = wf.get('FAULT', 1), wf.get('FAULT_n', 0); tf = t if tf is None else tf
+            if n == 'T2' and not old['T2_n'] and w['T2_n'] and bad and w['CLR_n']: w['FAULT'], w['FAULT_n'] = wf.get('FAULT', 1), wf.get('FAULT_n', 0); tf = t if tf is None else tf
         if t >= last: break
         w = watch(w, wf)
         if (w['WEQ'] and not old['WEQ'] and not w['INH']) or (old['INH'] and not w['INH'] and w['WEQ']):
