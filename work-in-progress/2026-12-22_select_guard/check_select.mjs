@@ -225,6 +225,28 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
     const rawLong=r=>{let n=0,m=0; for (const v of r.slice(9)) m=Math.max(m,n=v.WE_n===0?n+1:0); return m}
     const list=Object.entries(SCENES).flatMap(([k,l])=>l.map(x=>[k,x])), base=list.map(([,x])=>run(script(x))), lim=Math.max(...base.map(rawLong))
     console.log('故障なし',list.length,'場面: 最後に WE_n が L',base.filter(r=>r.at(-1).WE_n===0).length,'、素の WE_n が L の最長',lim,'行')
+    // gpu=ファイル: 故障 2 つの全部の組を GPU で数える道具（../2026-12-24_pair_gpu/）へ渡す表を JSON に書いて終わる。
+    // 中身は、ゲートの表（故障なしと、故障 1 つごと）、場面の台本、ゲートの真理値表、突き合わせ用の行の記録（故障なし・故障 1 つ・2 つ。値は 0・1・X・Z の順の番号）。判定はここではしない
+    const gpuOut=(process.argv.find(a=>a.startsWith('gpu='))??'').slice(4)
+    if (gpuOut) {
+      const {behavior}=await import(pathToFileURL(resolve('emulator','behavior.mjs'))), LV=[0,1,'X','Z'], names=[...PROBES,...INPUTS,'LINK']
+      const tables=Object.fromEntries(['AND','NAND','OR'].map(m=>[m,LV.flatMap(a=>LV.map(b=>LV.indexOf(behavior.get(m).evaluate([a,b]))))]))
+      const use=faults.filter(f=>f.chip!=='split'), pin=f=>f.o.fault&&f.o.fault.ref
+      const tr=(sc,o)=>{try {return run(sc,o).map(v=>names.map(n=>LV.indexOf(v[n])))} catch(e) {if (!/未整定/.test(e.message)) throw e; return null}}
+      const one=s.slice(0,HEAD.length+3*STEPS.length), pick=[0,7,45,100,200,300,400,500,600,674].filter(i=>i<list.length)
+      const samp=use.filter((_,k)=>k%37===0), both=(a,g)=>({...g.o,fault:{...(g.o.fault??{}),also:a.o.fault}})
+      const firsts=use.filter(f=>pin(f)).filter((_,k)=>k%97===5), pairs=firsts.flatMap(a=>use.filter((_,k)=>k%53===11).filter(g=>!(pin(g)&&g.o.fault.ref===a.o.fault.ref)).map(g=>[a,g]))
+      const traces=[...pick.map(i=>({a:null,g:null,scene:i,rows:tr(script(list[i][1]),{})})),{a:null,g:null,scene:-1,rows:tr(one,{})},
+        ...samp.flatMap(g=>[...pick.map(i=>({a:null,g:g.name,scene:i,rows:tr(script(list[i][1]),g.o)})),{a:null,g:g.name,scene:-1,rows:tr(one,g.o)}]),
+        ...pairs.flatMap(([a,g])=>[45,300,674].filter(i=>i<list.length).map(i=>({a:a.name,g:g.name,scene:i,rows:tr(script(list[i][1]),both(a,g))})))]
+      const {writeFileSync}=await import('node:fs')
+      writeFileSync(gpuOut,JSON.stringify({tables,inputs:['VCC','GND',...INPUTS,'K','KN'],names,base:gates(NONE),
+        faults:use.map(f=>({name:f.name,chip:!!f.chip,o:f.o,gates:f.o.fault?gates(f.o.fault):null})),
+        scenes:list.map(([k,x])=>({kind:k,x,script:script(x)})),one,
+        K:{LIMIT,OFF,LONG,IDLE,WAIT:+(process.argv.find(a=>/^wait=/.test(a))??'wait=24').slice(5),lim,g0:STEPS.findIndex(e=>e.GRANT===1)},traces}))
+      console.log('GPU 用の表:',gpuOut,'故障',use.length,'種、場面',list.length,'、突き合わせ用の記録',traces.length,'本')
+      process.exit()
+    }
     // pair=DA.11H,DA.8H,DAH: 挙げた故障（足 1 本は「IC.足」に H か L、IC の出力の全部は「IC」に H か L）を 1 つ目に置き、refs の故障を 2 つ目として重ねる（2 つの IC にまたがる故障。合格の条件ではなく、所有者の 12/24 10:00 の条件の確かめ）。
     // 同じ IC の同じ足と、同じ IC の出力の全部が絡む組は除く。part=i/N は 2 つ目を N 組に分けた i 番目だけを数える（並べて走らせるため）
     const pairArg=(process.argv.find(a=>a.startsWith('pair='))??'pair=').slice(5).split(',').filter(Boolean)
