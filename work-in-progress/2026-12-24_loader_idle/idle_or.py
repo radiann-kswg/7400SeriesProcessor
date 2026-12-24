@@ -6,12 +6,13 @@
     python3 -B idle_or.py gate ff suites fixed=2      正常な操作だけを、足した IC の遅れを 2 ns（か 60 ns）に固定して
 
 ../2026-12-23_loader/ の card.json・sim_loader.py・check_loader.py は書き換えない。読み込んだ配線の写しに部品を足して、同じ模型で動かす。
-形は 6 つ。
+形は 8 つ。
     元     足す前（比べる相手）
     or     U38（74x32。U30 とは別の IC）で BUF_SAFE_n = LOE_n OR LBUF_n を作り、541 の 6 個の許可（LBUF_n をつないでいた側）へ配る
     gate   or に、見張りを足す。U39（74x21）で 6 本の許可の線の AND、U38 の 2 つめの OR で ALM_n = LOCK OR（6 本とも H）。ALM_n は異常の記憶 U22 のプリセット（10 番）へ
     stop   Codex の比較の形（2026-12-24 15:44）。U38 の 3 回路で WSAFE_n = LOCK_n OR RUN OR LOE_n と BUF_SAFE_n = WSAFE_n OR LBUF_n を作る。WSAFE_n は書込みの合図 PWE_n を作る U25 の許可（1 番）へ、BUF_SAFE_n は 541 の許可へ
     watch  stop に、見張りを足す。U39（74x21）で 7 本の許可の線の AND、U38 の残りの OR で ALM_n = LOCK OR（7 本とも H）。ALM_n は U22 のプリセット（10 番）へ
+    stopx・watchx  stop・watch の U38 の 2 番を、本体から来る RUN でなく RUNX（U30.6 = RUN OR RUNQ）から取った形（本体の出力につながる入力を増やさない）
     ff     or に、見張りを足す。U39（74x30）で「どれかが L」、U40（74x74 の片方）が周の終わり（UPD）ごとに取り込む。書込み中（LOCK）は消去。Q_n を U22 の 10 番へ
 足した IC の足の番号は模型の中の割り当てで、照合済みの端子表から取ったものではない（配線に入れるときに照合する）。
 元の IC の遅れは、同じ種なら足す前と同じ値になるようにしてある（足した IC の遅れは別の乱数。fixed で 2 ns・60 ns に固定できる）。
@@ -29,7 +30,7 @@ from check_loader import OLD, WI, Sim   # noqa: E402
 BASE = copy.deepcopy(sim_loader.CARD["components"])
 LINES = ("LOE_n", "LBUF_n", "WOE_n", "MOE_n", "UOE_n", "BUF_SAFE_n", "WSAFE_n")
 MOVED = (("U19", 19), ("U20", 19), ("U33", 19), ("U34", 19), ("U31", 1), ("U32", 1))     # LBUF_n をつないでいた許可の足
-FORMS = ("元", "or", "gate", "ff", "stop", "watch")
+FORMS = ("元", "or", "gate", "ff", "stop", "watch", "stopx", "watchx")
 _logic = sim_loader.logic
 
 
@@ -63,7 +64,7 @@ def pins(n, **used):
 
 def set_form(form, fixed=None):
     """配線の写しを作り直す。Pool を作る前に呼ぶ。"""
-    comp = copy.deepcopy(BASE); new = []
+    comp = copy.deepcopy(BASE); new = []; run = "RUNX" if form.endswith("x") else "RUN"; form = form.removesuffix("x")
     if form != "元":
         for c in comp:
             for r, k in MOVED:
@@ -72,7 +73,7 @@ def set_form(form, fixed=None):
         if form in ("stop", "watch"):
             for c in comp:
                 if c.get("ref") == "U25": assert c["pins"]["1"] == "LOE_n"; c["pins"]["1"] = "WSAFE_n"
-            u38 = dict(p1="LOCK_n", p2="RUN", p3="HOLD_A", p4="HOLD_A", p5="LOE_n", p6="WSAFE_n", p9="WSAFE_n", p10="LBUF_n", p8="BUF_SAFE_n", p12="GND", p13="GND")
+            u38 = dict(p1="LOCK_n", p2=run, p3="HOLD_A", p4="HOLD_A", p5="LOE_n", p6="WSAFE_n", p9="WSAFE_n", p10="LBUF_n", p8="BUF_SAFE_n", p12="GND", p13="GND")
         if form == "watch":
             u38 |= dict(p12="LOCK", p13="ALLH", p11="ALM_n")
             new.append({"ref": "U39", "part": "74x21", "pins": pins(14, p1="LOE_n", p2="LBUF_n", p4="WOE_n", p5="MOE_n", p6="ALLH_A", p9="UOE_n", p10="BUF_SAFE_n", p12="ALLH_A", p13="WSAFE_n", p8="ALLH")})
