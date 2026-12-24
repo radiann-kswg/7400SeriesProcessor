@@ -10,6 +10,7 @@
     python -B pair_gpu.py first model.npz DA.11=H ...    挙げた 1 つ目に全部の 2 つ目を重ね、check_select.mjs の pair= と同じ行を出す（突き合わせ用）
     python -B pair_gpu.py all model.npz out.npz          故障 2 つの全部の組
     python -B pair_gpu.py report model.npz out.npz       まとめ
+    python -B pair_gpu.py pre model.npz model.json       許可の前の停止も入れて、止まった後に書き始める場面を数える（故障なしと故障 1 つ。--pairs=out.json で故障 2 つの全部の組も）
 
 計算の形: 値は 0・1・不定の 3 通り（JS の X と Z はゲートの表で同じ扱いなので 1 つにまとめる）を「0 になり得る」「1 になり得る」の 2 本で持ち、
 64 個の（組, 場面）を 1 語に詰めて、ゲートをビット演算で一斉に回す（単位遅延の同期反復。JS は変化のあったゲートだけ評価するが、結果は同じ）。
@@ -19,7 +20,6 @@ numpy（既定）でも PyTorch（--torch。CUDA があれば GPU）でも動く
 import json, os, sys, time
 import numpy as np
 
-NI = 26                                   # 入力の線: VCC GND ＋ INPUTS 22 本 ＋ K KN
 KEYS = ("a", "a9", "w", "b", "c")         # D146／9 行より長い／元の判定を素の WE_n に／D152／止まった後に書き始める
 
 
@@ -46,8 +46,9 @@ def overrides(base, fg):
 def prep(src, dst):
     d = json.load(open(src, encoding="utf-8"))
     inputs, base, names = d["inputs"], d["base"], d["names"]
-    assert len(inputs) == NI and inputs[:2] == ["VCC", "GND"] and inputs[-2:] == ["K", "KN"]
-    INP = inputs[2:24]
+    NI = len(inputs)                          # 入力の線: VCC GND ＋ INPUTS（22 本。waitx は 24 本）＋ K KN
+    assert inputs[:2] == ["VCC", "GND"] and inputs[-2:] == ["K", "KN"]
+    INP = inputs[2:-2]; NV = len(INP)
     # 2 本のレールの式が、JS のゲートの表（0・1・X・Z）と同じ答えになることを確かめる
     enc = {0: (1, 0), 1: (0, 1), 2: (1, 1), 3: (1, 1)}; dec = {(1, 0): 0, (0, 1): 1, (1, 1): 2}
     for m, f in (("AND", lambda a, b: (a[0] | b[0], a[1] & b[1])), ("NAND", lambda a, b: (a[1] & b[1], a[0] | b[0])), ("OR", lambda a, b: (a[0] & b[0], a[1] | b[1]))):
@@ -79,7 +80,7 @@ def prep(src, dst):
     # 場面の台本（末尾に「正常な 1 語」）。0 行めは初めの行
     scripts = [s["script"] for s in d["scenes"]] + [d["one"]]
     L = max(map(len, scripts)) + 1; S = len(scripts)
-    EV = np.full((S, L, 22), 255, np.uint8); EM = np.full((S, L, 4), 255, np.uint8); EM[:, :, 3] = 0
+    EV = np.full((S, L, NV), 255, np.uint8); EM = np.full((S, L, 4), 255, np.uint8); EM[:, :, 3] = 0
     first = {n: 0 for n in INP}; first.update(STOP=1, FIX=1, Z=1, LOE_n=1, PWE_n=1)
     for s, sc in enumerate(scripts):
         for t, e in enumerate([first] + sc):
@@ -91,10 +92,11 @@ def prep(src, dst):
     down = [-1] * S; cstop = [0] * S; kind = [len(KIND)] * S
     for s, sc in enumerate(d["scenes"]):
         x = sc["x"]; n = (x.get("down") or [None])[0]
-        down[s] = -1 if n is None else 22 if n == "LINK" else INP.index(n)
+        down[s] = -1 if n is None else NV if n == "LINK" else INP.index(n)
         cstop[s] = int(bool(x.get("stop")) and not x.get("event") and g0 <= x["cut"]); kind[s] = KIND.index(sc["kind"])
-    meta = dict(G=G, nA=nA, nN=nN, nf=nf, INP=INP, names=names, nameidx=[net.get(n, -1) for n in names], KIND=KIND, K=d["K"], faults=[{k: f[k] for k in ("name", "kind", "key", "ref", "all", "mode", "rc2")} for f in F],
-                net={n: net[n] for n in ("WE_n", "WR_n", "DRIVE", "SENSE", "TOKEN", "PASS2", "PWR", "READY", "USED", "RC_OK", "ON_TIME", "SEEN", "BADR_n")})
+    timers = d["K"].get("timers") or [["RCA" if "RCA" in INP else "EXPA_n", "TOKEN", d["K"]["WAIT"]], ["RCB" if "RCB" in INP else "EXPB_n", "PASS2", d["K"]["WAIT"]]]     # 期限の RC: 入力の名前・充電する線・行の数
+    meta = dict(G=G, timers=timers, nA=nA, nN=nN, nf=nf, INP=INP, names=names, nameidx=[net.get(n, -1) for n in names], KIND=KIND, K=d["K"], faults=[{k: f[k] for k in ("name", "kind", "key", "ref", "all", "mode", "rc2")} for f in F],
+                net={n: net[n] for n in ("WE_n", "WR_n", "DRIVE", "SENSE", "TOKEN", "PASS2", "PWR", "READY", "USED", "RC_OK", "ON_TIME", "SEEN", "BADR_n", *(c for _, c, _ in timers))})
     fid = {f["name"]: i for i, f in enumerate(F)}
     tr = [dict(a=nf if t["a"] is None else fid[t["a"]], g=nf if t["g"] is None else fid[t["g"]], scene=S - 1 if t["scene"] < 0 else t["scene"], rows=t["rows"]) for t in d["traces"]]
     np.savez_compressed(dst, in0=np.array(in0, np.int64), in1=np.array(in1, np.int64), FI=FI, FO=FO, EV=EV, EM=EM, slen=np.array([len(s) + 1 for s in scripts]), down=np.array(down), cstop=np.array(cstop),
@@ -167,12 +169,12 @@ def simulate(xp, M, scene, fa, fg, cap=512, trace=False, stats=None):
     B0 = len(scene); B = -(-B0 // 64) * 64; W = B // 64; G, nA, nN, nf = M["G"], M["nA"], M["nN"], M["nf"]; K = M["K"]
     pad = lambda a, v: np.concatenate([np.asarray(a, np.int64), np.full(B - B0, v, np.int64)])
     scene_np, fa_np, fg_np = pad(scene, 0), pad(fa, nf), pad(fg, nf)
-    INP = M["INP"]; ix = {n: i for i, n in enumerate(INP)}; net = M["net"]
+    INP = M["INP"]; NV = len(INP); NI = NV + 4; timers = M["timers"]; ix = {n: i for i, n in enumerate(INP)}; net = M["net"]
     scene_t = xp.arr(scene_np); slen = xp.arr(M["slen"][scene_np].astype(np.int32)); ar = xp.arr(np.arange(B))
     fmode = np.array([f["mode"] for f in M["faults"]] + [0]); frc2 = np.array([f["rc2"] for f in M["faults"]] + [0])
     mode = xp.arr(np.maximum(fmode[fa_np], fmode[fg_np]).astype(np.int32)); rc2 = xp.arr(np.maximum(frc2[fa_np], frc2[fg_np]).astype(np.int32))
-    down_np = M["down"][scene_np]; down = xp.arr(down_np.astype(np.int32)); hasdown = down >= 0; isLINK = down == 22; isSTOP = down == ix["STOP"]; isINIT = down == ix["INIT_n"]
-    downc = xp.arr(np.clip(down_np, 0, 21)); cstop = xp.arr(M["cstop"][scene_np].astype(bool))
+    down_np = M["down"][scene_np]; down = xp.arr(down_np.astype(np.int32)); hasdown = down >= 0; isLINK = down == NV; isSTOP = down == ix["STOP"]; isINIT = down == ix["INIT_n"]
+    downc = xp.arr(np.clip(down_np, 0, NV - 1)); cstop = xp.arr(M["cstop"][scene_np].astype(bool))
     EV, EM, in0, in1 = xp.arr(M["EV"]), xp.arr(M["EM"]), xp.arr(M["in0"]), xp.arr(M["in1"])
     # 故障の上書きを、ゲートごとのビットの面にする。同じ（ゲート, 位置）を 2 回足さないこと（組を作る側で除く）
     word = xp.arr(np.arange(B) // 64); bit = xp.arr(np.left_shift(np.int64(1), (np.arange(B) % 64).astype(np.int64)))
@@ -193,16 +195,17 @@ def simulate(xp, M, scene, fa, fg, cap=512, trace=False, stats=None):
     CA0, CB0, CO0 = MA & ~CA, MB & ~CB, MO & ~CO; nMA, nMB, nMO = ~MA, ~MB, ~MO
     del msk, MA, MB, MO
     P1 = xp.full((NI + G, W), -1, np.int64); P0 = xp.full((NI + G, W), -1, np.int64)      # 初めは全部が不定
-    P0[0] = 0; P1[1] = 0; P0[24] = 0; P1[25] = 0                                          # VCC GND K KN
-    cur = xp.zeros((22, B), np.uint8)
+    P0[0] = 0; P1[1] = 0; P0[NI - 2] = 0; P1[NI - 1] = 0                                          # VCC GND K KN
+    cur = xp.zeros((NV, B), np.uint8)
     z = lambda v=0: xp.full((B,), v, np.int32); zb = lambda: xp.zeros((B,), bool)
     logged, LINKs, armed, frozen, live = z(), z(1), z(1), z(), zb()
-    hot2, on2, off2, wa, wb, ea, eb, pa, pb, high, low, w3, watch, log = z(), z(), z(K["OFF"]), z(), z(), z(1), z(1), z(1), z(1), z(), z(), z(), z(), z()
+    hot2, on2, off2, high, low, w3, watch, log = z(), z(), z(K["OFF"]), z(), z(), z(), z(), z()
+    tw_, te, tp = [z() for _ in timers], [z(1) for _ in timers], [z(1) for _ in timers]      # 期限ごとの、充電の行数・回路に入っている値・数えた結果（1 = 切れていない）
     hot = xp.i32(mode == 2); pos = z(); pend = zb(); nrows = z(); odd = zb(); deferred = zb()
     J = {k: dict(tot=z(), run=z(), lng=z(), prev1=zb(), cfb=z(), cfa=z(), k0at=zb()) for k in ("WE_n", "WR_n")}
     rrun, rl, lastWE0, prevd, atfound, trun, prevtk, st, stfound, fw, fwfound = z(), z(), zb(), z(1), zb(), z(), z(), z(-1), zb(), z(-1), zb()
     ign = xp.zeros((W,), np.int64); hasdef = False; t = 0; iters = 0; rows = []
-    LIMIT, OFF, WAIT, LONG, lim = K["LIMIT"], K["OFF"], K["WAIT"], K["LONG"], K["lim"]
+    LIMIT, OFF, LONG, lim = K["LIMIT"], K["OFF"], K["LONG"], K["lim"]
     sA, sN, sO = slice(0, nA), slice(nA, nA + nN), slice(nA + nN, G)
     while True:
         m = (~pend) & (pos < slen); ex = pend; act = m | ex
@@ -214,12 +217,12 @@ def simulate(xp, M, scene, fa, fg, cap=512, trace=False, stats=None):
         haslk = m & (lk != 255); LINKs = xp.where(haslk, xp.i32(lk), LINKs); armed = xp.where(haslk & (lk == 0), 0, armed)
         frozen = xp.where(m & (fz != 255), xp.i32(fz), frozen)
         tw = m & (frozen == 0); w3 = xp.where(tw, (w3 + 1) % 3, w3); watch = xp.where(tw & (w3 == 0), 1 - watch, watch)
-        log = xp.where(m, logged & LINKs & armed, log); ea = xp.where(m, pa, ea); eb = xp.where(m, pb, eb)
+        log = xp.where(m, logged & LINKs & armed, log); te = [xp.where(m, p, e) for p, e in zip(tp, te)]
         cur = xp.where(m[None, :] & (ev != 255), ev, cur)
         cur[ix["WATCH"]] = xp.u8(xp.where(m, watch, xp.i32(cur[ix["WATCH"]])))
-        for n, v in (("LOG", log), ("HOT", hot), *((("RCA", 1 - ea), ("RCB", 1 - eb)) if "RCA" in ix else (("EXPA_n", ea), ("EXPB_n", eb)))): cur[ix[n]] = xp.u8(xp.where(act, v, xp.i32(cur[ix[n]])))
+        for n, v in (("LOG", log), ("HOT", hot), *((n, e if n.endswith("_n") else 1 - e) for (n, _, _), e in zip(timers, te))): cur[ix[n]] = xp.u8(xp.where(act, v, xp.i32(cur[ix[n]])))
         cur[ix["HOT2"]] = xp.u8(xp.where(ex, hot2, xp.i32(cur[ix["HOT2"]])))
-        P1[2:24] = xp.pack(cur == 1); P0[2:24] = ~P1[2:24]
+        P1[2:2 + NV] = xp.pack(cur == 1); P0[2:2 + NV] = ~P1[2:2 + NV]
         k = 0
         while True:                                                                       # 整定するまで、全部のゲートを同時に 1 段ずつ進める
             k += 1
@@ -261,13 +264,14 @@ def simulate(xp, M, scene, fa, fg, cap=512, trace=False, stats=None):
         nxt = xp.where(mode == 1, 0, xp.where(mode == 2, 1, xp.where(mode == 3, xp.i32(dr1), xp.i32((high >= LIMIT) | ((hot == 1) & (low < OFF))))))
         on2n = xp.where(se1, on2 + 1, xp.where(off2 + 1 >= OFF, 0, on2)); off2n = xp.where(se1, 0, off2 + 1); on2 = xp.where(m, on2n, on2); off2 = xp.where(m, off2n, off2)
         n2 = xp.where(rc2 == 1, 0, xp.where(rc2 == 2, 1, xp.where(rc2 == 3, xp.i32(se1), xp.i32((on2 >= LIMIT) | ((hot2 == 1) & (off2 < OFF))))))
-        wa = xp.where(m, xp.where(one("TOKEN"), wa + 1, 0), wa); wb = xp.where(m, xp.where(one("PASS2"), wb + 1, 0), wb)
-        pa = xp.where(m, xp.i32(wa < WAIT), pa); pb = xp.where(m, xp.i32(wb < WAIT), pb)
+        tw_ = [xp.where(m, xp.where(one(c), w + 1, 0), w) for (_, c, _), w in zip(timers, tw_)]
+        tp = [xp.where(m, xp.i32(w < n), p) for (_, _, n), w, p in zip(timers, tw_, tp)]
         live |= m & (em[:, 3] == 1)
         armed = xp.where(m & live & (zero("PWR") | zero("READY") | (cur[ix["STOP"]] == 0)), 0, armed)
         now = logged & LINKs & armed
-        trig = m & ((nxt != hot) | (now != log) | (n2 != hot2) | (pa > ea) | (pb > eb))
-        hot = xp.where(trig, nxt, hot); log = xp.where(trig, now, log); hot2 = xp.where(trig, n2, hot2); ea = xp.where(trig, xp.maximum(ea, pa), ea); eb = xp.where(trig, xp.maximum(eb, pb), eb)
+        trig = m & ((nxt != hot) | (now != log) | (n2 != hot2))
+        for p, e in zip(tp, te): trig |= m & (p > e)
+        hot = xp.where(trig, nxt, hot); log = xp.where(trig, now, log); hot2 = xp.where(trig, n2, hot2); te = [xp.where(trig, xp.maximum(e, p), e) for p, e in zip(tp, te)]
         pend = trig; pos = pos + xp.i32(m); t += 1
     # 判定（check_select.mjs の flags・quiet と同じ決まり）
     R = {}
@@ -363,7 +367,7 @@ def line(M, T, i, name, qg, qp):
 
 
 def main(argv):
-    if not argv or argv[0] not in ("prep", "check", "first", "all", "report"): sys.exit(__doc__)
+    if not argv or argv[0] not in ("prep", "check", "first", "all", "report", "pre"): sys.exit(__doc__)
     opts = [a for a in argv if a.startswith("--")]; argv = [a for a in argv if not a.startswith("--")]
     if argv[0] == "prep": return prep(argv[1], argv[2])
     M = load(argv[1]); xp = TH() if "--torch" in opts else NP()
@@ -395,6 +399,7 @@ def main(argv):
         np.savez_compressed(argv[2], fa=A, fg=Gs, squiet=sg["quiet"][:, S], sdead=sg["dead"][:, :S].sum(1), **{"s_" + k: sg[k][:, :S].sum(1) for k in KEYS}, **out)
         say(f"終わり {time.time() - t0:.0f} 秒 → {argv[2]}"); return report(M, argv[2])
     if argv[0] == "report": return report(M, argv[2])
+    if argv[0] == "pre": return pre(xp, M, argv[2], batch, next((a[8:] for a in opts if a.startswith("--pairs=")), None))
 
 
 def report(M, path):
@@ -407,6 +412,22 @@ def report(M, path):
     for name, sel in (("全部", np.ones(P, bool)), ("2 つとも単独では気づけない", qa & qg), ("片方だけ単独では気づけない", qa ^ qg), ("2 つとも単独で気づける", ~qa & ~qg)):
         print(f"|{name}|{int(sel.sum()):,}|{int((hit & sel).sum()):,}|" + "|".join(f"{int(((z[k] > 0) & sel).sum()):,}" for k in KEYS) + f"|{int((z['quiet'] & sel).sum()):,}（{int((z['quiet'] & hit & sel).sum()):,}）|")
     return z, hit
+
+
+def pre(xp, M, src, batch, out):
+    """「止まった後に書き始める」を、外乱の無い停止の場面の全部（許可の前の停止を含む）で数える。ほかの節の同じ列は、許可の後に止まった場面だけ。"""
+    sc = json.load(open(src, encoding="utf-8"))["scenes"]; use = [i for i, s in enumerate(sc) if s["x"].get("stop") and not s["x"].get("event")]
+    M["cstop"][use] = 1; nf, n = M["nf"], len(use); F = np.arange(nf + 1)
+    r = run_all(xp, M, np.tile(use, nf + 1), np.repeat(F, n), np.full((nf + 1) * n, nf), batch)
+    late = r["c"].reshape(nf + 1, n) & ~r["dead"].reshape(nf + 1, n); more = [M["faults"][i]["name"] for i in range(nf) if (late[i] & ~late[nf]).any()]
+    where = "、".join(f"{x['stop']} {x['cut']},{x['half']}" for x in (sc[use[k]]["x"] for k in np.flatnonzero(late[nf])))
+    print(f"停止の場面 {n}: 故障なしで止まった後に書き始める {int(late[nf].sum())}（{where or '無い'}）、故障 1 つで増えるもの {len(more)} 種 {more[:12]}、整定しない {int(r['dead'].sum())}")
+    if not out: return
+    A, Gs = pair_list(M); hit = []; dead = 0; step = max(1, (8 * batch) // n); names = [f["name"] for f in M["faults"]]
+    for s in range(0, len(A), step):
+        a, g = A[s:s + step], Gs[s:s + step]; r = run_all(xp, M, np.tile(use, len(a)), np.repeat(a, n), np.repeat(g, n), batch); bad = r["dead"].reshape(len(a), n); dead += int(bad.sum())
+        new = r["c"].reshape(len(a), n) & ~bad & ~late[a] & ~late[g]; hit += [[names[a[i]], names[g[i]], int(new[i].sum())] for i in np.flatnonzero(new.any(1))]
+    print(f"故障 2 つの組 {len(A):,}: 重ねて初めて止まった後に書き始める {len(hit)} 組、整定しない {dead}"); json.dump(hit, open(out, "w", encoding="utf-8"), ensure_ascii=False)
 
 
 if __name__ == "__main__":

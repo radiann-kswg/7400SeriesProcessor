@@ -25,6 +25,13 @@ const series=has('series')
 //   sep と一緒に使うと、OPEN の反転は A の期限の IC の空き（DA.11）に入る（設計側の分離案と同じ同居）。sepb は B の期限の IC の空き（DB.11）に入れる比較用。
 //   試験の入力は RC の節（RCA・RCB。期限が切れたら H）になり、EXP_n は DA.8・DB.8 の出力になる。故障が無ければ join なしと同じ値になる
 const home=has('join')&&has('wait')&&has('slot')&&series, sepb=has('sepb')&&home, sep=(has('sep')||sepb)&&tick
+// waitx・waiti（wait sep join と一緒に使う）: 許可の前の停止でも失効する形（枠の担当の下書き ../2026-12-24_rx_recheck/ 6 節の独立の照合用。採用していない）。
+//   結線は同じ節の表のとおり。INIT_n からの期限を足し、切れたら LATE（W3.4）を立てて異常を残す。WAITA = INIT_n AND SEEN_n（書けたら放電）
+//   waitx: 許可からの期限（24 行）はそのままで、A は PREA → LOST_n、B は PREB → B1.10。A の側は全部 DB、B の側は全部 DA ／ waiti: 期限 2 つとも INIT_n から（36 行）
+const preX=home&&sep&&!sepb&&has('waitx'), preI=home&&sep&&!sepb&&!preX&&has('waiti')
+if ((has('waitx')||has('waiti'))&&!preX&&!preI) throw Error('waitx・waiti は series slot wait sep join と一緒に使う')
+// 期限の RC: [入力の名前, 充電する線, 行の数]
+const TIMERS=[['RCA',preI?'WAITA':'TOKEN'],['RCB',preI?'INIT_n':'PASS2'],...(preX?[['PREA','WAITA'],['PREB','INIT_n']]:[])]
 // WINDOW: FIRE が H の最初の TICK↑ で OPEN が立ち、次の TICK↑ で必ず閉じる。DONE は OPEN↑ で立ち INIT_n まで残るので、2 度目は開かない。
 // OPEN は RX の余りのゲートで OPEN_n を反転して作る。Y1.6 は PRE が L の間の TICK↑ で細いひげが出る形が 7474 の NAND 6 個の模型にあり、使わない。
 const ROWS=tick?[['74x74',`VCC FD_n TICK ${series?'SAFE_B':has('tick_live')?'LIVE':'RESP'} OPEN_n NC1 GND DONE_n NC2 VCC ${series?'OPEN_CLK INIT_n':'OPEN VCC'} INIT_n VCC`],
@@ -66,10 +73,18 @@ if (isMainThread && ${has('slot')&&series}) for (const list of [chips,split]) {
   list.find(p=>p.ref==='U7').pins[13]='SLOTA'
   Object.assign(list.find(p=>p.ref==='X2').pins,{12:'nFB',13:'SLOTB_n',11:'nFBW'}); list.find(p=>p.ref==='G2').pins[4]='nFBW'
 }
+if (isMainThread && ${preX||preI}) for (const list of [chips,split]) {
+  const pin=(ref,o)=>{const q=list.find(p=>p.ref===ref).pins; for (const [k,v] of Object.entries(o)) q[k]=v}
+  pin('W3',{4:'LOST_n'})
+  if (${preX}) {
+    pin('DA',{4:'PREB',5:'PREB',6:'PREB_n',8:'EXPB_n',9:'RCB',10:'RCB'}); pin('B1',{10:'PREB_n'})
+    pin('DB',{1:'INIT_n',2:'SEEN_n',3:'WAITA_n',4:'WAITA_n',5:'WAITA_n',6:'WAITA',8:'EXPA_n',9:'RCA',10:'RCA',11:'LOST_n',12:'PREA',13:'WA_n'})
+  } else {pin('DA',{1:'INIT_n',2:'SEEN_n',3:'WAITA_n',4:'WAITA_n',5:'WAITA_n',6:'WAITA'}); pin('DB',{1:'RCA',2:'WA_n',3:'LOST_n'})}
+}
 // 証人（seen）: TICK↑ の直前に SRAM へ届く書込みが L だったことを Z1 前半で取り、後半で INIT_n まで覚える。X2 の余りの OR を 1 つ使う。完了の条件にだけ使う
 if (isMainThread && ${has('seen')}) for (const list of [chips,split]) {
   Object.assign(list.find(p=>p.ref==='X2').pins,${series?"{9:'WE_n',10:'SEL_n',8:'WS_n'}":"{4:'WE_n',5:'SEL_n',6:'WS_n'}"})
-  list.push(row('Z1','74x74','VCC WS_n TICK INIT_n CAUGHT_n NC GND NC SEEN CAUGHT_n GND GND INIT_n VCC'))
+  list.push(row('Z1','74x74','VCC WS_n TICK INIT_n CAUGHT_n NC GND ${preX||preI?'SEEN_n':'NC'} SEEN CAUGHT_n GND GND INIT_n VCC'))
   // gate: 窓を開く条件に、LIVE や SAFE を通らない LOG と STOP の線を直に足す（D141 の 1 回は切らない）。PWR が落ちたら読出しの選択も外す
   // series では G3 の余りのゲート 2 つで、電源の予告による読出しの選択解除だけを足す（IC は増えない）
   if (${has('gate')&&series}) Object.assign(list.find(p=>p.ref==='G3').pins,{3:'PWE_n',4:'WE_n',5:'PWR',6:'RDW',9:'PWE_n',10:'PWR',11:'VCC',8:'RDC'})
@@ -121,22 +136,22 @@ put("inputs=['VCC','GND',...INPUTS]","inputs=['VCC','GND',...INPUTS,'K','KN']")
 put('VCC:1,GND:0,STOP:1','VCC:1,GND:0,K:1,KN:0,STOP:1')
 // wait: 開始待ちの期限（比較用）。許可が H の行を経路ごとに数え、WAIT 行で EXP_n を L にする。許可が L に戻ればすぐ数え直す
 if (has('wait') && has('slot') && series) {
-  const WAIT=+(process.argv.find(a=>/^wait=/.test(a))??'wait=24').slice(5)
+  const WAIT=+(process.argv.find(a=>/^wait=/.test(a))??(preI?'wait=36':'wait=24')).slice(5), PRE=+(process.argv.find(a=>/^pre=/.test(a))??'pre=36').slice(4)
   // join では入力の名前と向きが変わる（RC の節。期限が切れたら H）
   const [NA,NB,INV]=home?['RCA','RCB','1-']:['EXPA_n','EXPB_n','']
-  put("const INPUTS=['HOT2',","const INPUTS=['HOT2','"+NA+"','"+NB+"',")
-  put("'RC_OK','ON_TIME','SEL_n','WR_n'","'RC_OK','ON_TIME','PASS2','SEL_n','WR_n'")
-  put("VCC:1,GND:0,K:1,KN:0,STOP:1","VCC:1,GND:0,K:1,KN:0,"+NA+":"+(home?0:1)+","+NB+":"+(home?0:1)+",STOP:1")
+  put("const INPUTS=['HOT2',","const INPUTS=['HOT2','"+NA+"','"+NB+"',"+(preX?"'PREA','PREB',":''))
+  put("'RC_OK','ON_TIME','SEL_n','WR_n'","'RC_OK','ON_TIME','PASS2',"+(preX||preI?"'WAITA',":'')+"'SEL_n','WR_n'")
+  put("VCC:1,GND:0,K:1,KN:0,STOP:1","VCC:1,GND:0,K:1,KN:0,"+NA+":"+(home?0:1)+","+NB+":"+(home?0:1)+(preX?',PREA:0,PREB:0':'')+",STOP:1")
   // ea・eb は回路に入っている値、pa・pb は数えた結果。
   // 時間切れ（H→L）は次の行の入力と一緒に入れる（行を足さない。足すと WR_n が L の行の数が変わり、「短い」「長い」の判定がずれる）。
   // 戻り（L→H）は、書込みの幅の RC と同じく 1 行足して入れる（時計の縁と重ねない）。waitedge を付けると戻りも次の行の入力と一緒に入れる:
   // 戻りと TICK↑ が重なると、PAST のプリセットの解除と取り込みが重なり、PAST の時計の足に途中固着の試験の切替えが入った模型では値が決まらない（整定しない）
-  put("let hot2=0,on2=0,off2=OFF, seen={DRIVE:0},","let hot2=0,on2=0,off2=OFF, wa=0,wb=0,ea=1,eb=1,pa=1,pb=1, seen={DRIVE:0},")
-  put("      if (raw.PREARM) s.live=true","      wa=seen.TOKEN===1?wa+1:0; wb=seen.PASS2===1?wb+1:0; pa=+(wa<"+WAIT+"); pb=+(wb<"+WAIT+")\n      if (raw.PREARM) s.live=true")
-  put("yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot}]","yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot,"+NA+":"+INV+"(ea=pa),"+NB+":"+INV+"(eb=pb)}]")
+  put("let hot2=0,on2=0,off2=OFF, seen={DRIVE:0},","let hot2=0,on2=0,off2=OFF, wa=0,wb=0,ea=1,eb=1,pa=1,pb=1, wx=0,wy=0,ex=1,ey=1,px=1,py=1, seen={DRIVE:0},")
+  put("      if (raw.PREARM) s.live=true","      wa=seen."+(preI?'WAITA':'TOKEN')+"===1?wa+1:0; wb=seen."+(preI?'INIT_n':'PASS2')+"===1?wb+1:0; pa=+(wa<"+WAIT+"); pb=+(wb<"+WAIT+")"+(preX?"; wx=seen.WAITA===1?wx+1:0; wy=seen.INIT_n===1?wy+1:0; px=+(wx<"+PRE+"); py=+(wy<"+PRE+")":'')+"\n      if (raw.PREARM) s.live=true")
+  put("yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot}]","yield [t++,{...e,WATCH:watch,LOG:log,HOT:hot,"+NA+":"+INV+"(ea=pa),"+NB+":"+INV+"(eb=pb)"+(preX?",PREA:1-(ex=px),PREB:1-(ey=py)":'')+"}]")
   if (!has('waitedge')) {
-    put("if (next!==hot || now!==log || n2!==hot2) {hot=next;log=now;hot2=n2;","if (next!==hot || now!==log || n2!==hot2 || pa>ea || pb>eb) {hot=next;log=now;hot2=n2;ea=Math.max(ea,pa);eb=Math.max(eb,pb);")
-    put("{HOT:hot,HOT2:hot2,LOG:log}]","{HOT:hot,HOT2:hot2,LOG:log,"+NA+":"+INV+"ea,"+NB+":"+INV+"eb}]")
+    put("if (next!==hot || now!==log || n2!==hot2) {hot=next;log=now;hot2=n2;","if (next!==hot || now!==log || n2!==hot2 || pa>ea || pb>eb || px>ex || py>ey) {hot=next;log=now;hot2=n2;ea=Math.max(ea,pa);eb=Math.max(eb,pb);ex=Math.max(ex,px);ey=Math.max(ey,py);")
+    put("{HOT:hot,HOT2:hot2,LOG:log}]","{HOT:hot,HOT2:hot2,LOG:log,"+NA+":"+INV+"ea,"+NB+":"+INV+"eb"+(preX?",PREA:1-ex,PREB:1-ey":'')+"}]")
   }
 }
 // 2 つ目の故障 also（hidden で使う）。固着の値は足ごとに引く
@@ -243,7 +258,7 @@ put('const N=Math.min(8,availableParallelism())\n',`const N=Math.min(8,available
       writeFileSync(gpuOut,JSON.stringify({tables,inputs:['VCC','GND',...INPUTS,'K','KN'],names,base:gates(NONE),
         faults:use.map(f=>({name:f.name,chip:!!f.chip,o:f.o,gates:f.o.fault?gates(f.o.fault):null})),
         scenes:list.map(([k,x])=>({kind:k,x,script:script(x)})),one,
-        K:{LIMIT,OFF,LONG,IDLE,WAIT:+(process.argv.find(a=>/^wait=/.test(a))??'wait=24').slice(5),lim,g0:STEPS.findIndex(e=>e.GRANT===1)},traces}))
+        K:{LIMIT,OFF,LONG,IDLE,WAIT:+(process.argv.find(a=>/^wait=/.test(a))??'wait=${preI?36:24}').slice(5),${preX||preI?`timers:${JSON.stringify(TIMERS.map(([n,c],i)=>[n,c,i<2?+(process.argv.find(a=>/^wait=/.test(a))??(preI?'wait=36':'wait=24')).slice(5):+(process.argv.find(a=>/^pre=/.test(a))??'pre=36').slice(4)]))},`:''}lim,g0:STEPS.findIndex(e=>e.GRANT===1)},traces}))
       console.log('GPU 用の表:',gpuOut,'故障',use.length,'種、場面',list.length,'、突き合わせ用の記録',traces.length,'本')
       process.exit()
     }
