@@ -2,9 +2,9 @@
   "title": "7400sCCP8 設計資料",
   "subtitle": "7400 シリーズ IC による自作 8bit CPU — 要件・アーキテクチャ・システム設計",
   "cover_image": "docs/design/images/arch_boards.png",
-  "status": "Phase 2（詳細設計）。要件・命令セット・システム設計は承認済み（D46、2026-11-23）。カードの回路設計はカードごとの設計資料に分ける",
-  "contents": "README / REQUIREMENTS / ARCHITECTURE / SYSTEM / DESIGN_DOCS、付録にシステム階層の生成物と閲覧用の図面の一覧",
-  "note": "各章はリポジトリの Markdown をそのまま組版したもの。正本は hw/*.json と各 Markdown で、この PDF はその時点の写し。図は Claude Design で作図した閲覧用の図面を優先し（Mermaid の図は差し替え）、正本と食い違ったら正本を正とする。",
+  "status": "詳細設計中（Phase 2）。システム設計までは承認済み（D46）。カードの回路は別の設計資料",
+  "contents": "README・要件・アーキテクチャ・システム設計・DR の規格、付録に生成物と図面の一覧",
+  "note": "リポジトリの Markdown をそのまま組んだ写し。食い違ったら hw/*.json と各 Markdown を正とする。",
   "chapters": [
     {
       "num": "1",
