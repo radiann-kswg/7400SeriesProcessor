@@ -76,7 +76,7 @@ def size():
     print('\n## 6. 寸法')
     for land in (1.80, 2.05): gap = 2.54 - land; print(f'J1 のランド {land:.2f} mm: 足の間のすき間 {gap:.2f} mm。0.20 mm ずつ離すと、間を通せる線は {max(0, gap - .4):.2f} mm まで（製造の下限 0.127 mm）' + ('' if gap - .4 >= .127 else '。**通せない**'))
     print(f'環の幅（穴 1.30 mm）: ' + '、'.join(f'ランド {l:.2f} で {(l - 1.3)/2:.3f} mm' for l in (1.80, 2.05)))
-    pins = [73, 77, 83, 65, 40]; print('60 極（信号 26＋予備 3）の組: ' + '、'.join(f'{p} 本 → {up(p, 26)} 組' for p in pins) + f'。端の数 {sum(up(p, 26) for p in pins)}')
+    pins = [73, 77, 85, 67, 40]; print('60 極（信号 26＋予備 3）の組: ' + '、'.join(f'{p} 本 → {up(p, 26)} 組' for p in pins) + f'。端の数 {sum(up(p, 26) for p in pins)}')
 
 if __name__ == '__main__':
     g16, ge, extra = protect(); board(g16, ge, extra); hold(power()); loader(); size()

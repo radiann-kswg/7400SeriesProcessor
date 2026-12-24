@@ -41,7 +41,7 @@ def state(form='今'):
     res = Counter()
     for a15 in (0, 1):
         for a14 in (0, 1):
-            v = {'q0_n': q(0,1,1,1), 'q2_n': q(1,1,0,1), 'q3_n': q(1,1,1,0), 'q12': q(0,1,1,0), 'q2': q(0,0,1,0), 'LOAD': zero, 'x': w[7], 'N': w[3], 'd0': w[4], 'A15': full if a15 else zero,
+            v = {'q0_n': q(0,1,1,1), 'q2_n': q(1,1,0,1), 'CAP_n': q(1,1,1,0), 'q12': q(0,1,1,0), 'q2': q(0,0,1,0), 'LOAD': zero, 'x': w[7], 'N': w[3], 'd0': w[4], 'A15': full if a15 else zero,
                  'NOPROG': zero if a15 == a14 == 0 else full, 'NODATA': zero if (a15, a14) == (0, 1) else full}
             v |= {f'c{i}': c[i] for i in range(8)} | {f'g{i}': w[12+i] for i in range(4)} | {f'FN{i}': w[8+i] for i in range(4)}
             dec = lambda b, i: (b[0] if i & 1 else ~b[0]) & (b[1] if i & 2 else ~b[1]) & (b[2] if i & 4 else ~b[2])
@@ -120,7 +120,7 @@ def mul(size=1 << 25, pairs=None):
 # ---- 4. 固着。機械（ctl16.Machine と同じ動き）を、1 要素 1 命令で並べて動かす
 WORDS = sorted({isa16.enc(G[g], fn, x, d, (src >> 1 & 1) if g in ('IN', 'OUT', 'EXT') else n, src) for g, fn, n in isa16.OPS.values() for d in range(8) for src in range(8) for x in (0, 1)
                 if not (x and g in ('SHF', 'MUL')) and (g != 'MUL' or (d, src) == (0, 2))})
-STEM = [f'c{i}' for i in range(8)] + [f'g{i}' for i in range(4)] + [f'FN{i}' for i in range(4)] + ['x', 'N', 'd0'] + [f'U{i}_n' for i in range(8)] + [f'G{i:X}_n' for i in range(16)] + [f'H{i:X}_n' for i in range(16)] + ['q0_n', 'q2_n', 'q3_n', 'q12', 'q2', 'NOPROG', 'NODATA', 'JC_n', 'COUT_n', 'FILL_n', 'FFL_n', 'FFH_n', 'F0', 'A15']
+STEM = [f'c{i}' for i in range(8)] + [f'g{i}' for i in range(4)] + [f'FN{i}' for i in range(4)] + ['x', 'N', 'd0'] + [f'U{i}_n' for i in range(8)] + [f'G{i:X}_n' for i in range(16)] + [f'H{i:X}_n' for i in range(16)] + ['q0_n', 'q2_n', 'CAP_n', 'q12', 'q2', 'NOPROG', 'NODATA', 'JC_n', 'COUT_n', 'FILL_n', 'FFL_n', 'FFH_n', 'F0', 'A15']
 def SITES(form):
     """固める線。制御の式の入力のうち式が実際に使うものと、ゲートの出力の全部"""
     rows = NET + LATE + CLOCK[form]; made = [r[0] for r in rows]; used = {i for r in rows for i in r[2]} | {'G4_n', 'c4', 'c5'}   # c4・c5 は積の記憶の番地、G4_n は桁上げの元の選択に使う
@@ -143,7 +143,7 @@ def W(cond, t, f):
 def go(st, fix={}, form='今', limit=9):
     """全部の要素を、1 命令が終わるか止まるまで進める。戻り値は終わりの状態と、起きたこと"""
     n = st['w'].numel(); T = lambda x: torch.tensor(bool(x), device=DEV); F = lambda k, x: inj(k, x, fix)
-    q = lambda k, *r: F(k, torch.tensor([[bool(x)] for x in r], device=DEV)); Q4 = dict(q0_n=q('q0_n',0,1,1,1), q2_n=q('q2_n',1,1,0,1), q3_n=q('q3_n',1,1,1,0), q12=q('q12',0,1,1,0), q2=q('q2',0,0,1,0), LOAD=T(0))
+    q = lambda k, *r: F(k, torch.tensor([[bool(x)] for x in r], device=DEV)); Q4 = dict(q0_n=q('q0_n',0,1,1,1), q2_n=q('q2_n',1,1,0,1), CAP_n=q('CAP_n',1,1,1,0), q12=q('q12',0,1,1,0), q2=q('q2',0,0,1,0), LOAD=T(0))
     r, pc, sp, c, z, x, s, a, b = (st[k].clone() for k in 'r pc sp c z x s a b'.split()); ir, cnt = st['w'].clone(), torch.zeros(n, dtype=I, device=DEV); lo = hi = torch.zeros_like(pc); pp = torch.zeros((16, n), dtype=I, device=DEV)
     live = torch.ones(n, dtype=torch.bool, device=DEV); why = torch.zeros_like(pc); ph = torch.zeros_like(pc); port = torch.zeros_like(pc) - 1; wlog = torch.zeros(n, dtype=torch.int64, device=DEV)
     ev_ = {k: torch.zeros(n, dtype=torch.bool, device=DEV) for k in EV + ('止まったまま取り合う', 'プログラムへ書く', 'データへ折り返して書く')}; pc0 = st['pc']
@@ -151,12 +151,16 @@ def go(st, fix={}, form='今', limit=9):
     def read(ad):                                                                # 命令は pc0、2 語めは imm、ほかは番地と乱数の種から決まる値（8 回に 1 回は FFFF）
         h = (ad.long()*40503 + st['salt'].long())*2654435761 >> 13; v = (h & W16).to(I); v = W(h >> 20 & 7 == 0, W16, v); return W(ad == pc0, st['w'], W(ad == pc0 + 1, st['imm'], v))
     for _ in range(limit):
-        cb = [F(f'c{i}', B_(cnt, i)) for i in range(8)]; v = dict(Q4) | {f'c{i}': cb[i] for i in range(8)} | {f'g{i}': F(f'g{i}', B_(ir, 12+i)) for i in range(4)} | {f'FN{i}': F(f'FN{i}', B_(ir, 8+i)) for i in range(4)} | dict(x=F('x', B_(ir, 7)), N=F('N', B_(ir, 3)), d0=F('d0', B_(ir, 4)))
-        num = lambda bits: sum((t.to(I) << i for i, t in enumerate(bits)), torch.zeros((), dtype=I, device=DEV)); u, gr, fn = num(cb[:3]), num([v[f'g{i}'] for i in range(4)]), num([v[f'FN{i}'] for i in range(4)])
-        for i in range(8): v[f'U{i}_n'] = F(f'U{i}_n', ~((u == i) & v['q0_n']))
-        t3 = ~v['U3_n'] & ~(cb[6] | cb[7])
-        for i in range(16): v[f'G{i:X}_n'] = F(f'G{i:X}_n', gr != i); v[f'H{i:X}_n'] = F(f'H{i:X}_n', ~((gr == i) & t3))
-        ev(v, NET, fix); d, src = ir >> 4 & 6 | v['d0'].to(I), ir & 7; on = lambda k: ~v[k]
+        cb = [F(f'c{i}', B_(cnt, i)) for i in range(8)]
+        num = lambda bits: sum((t.to(I) << i for i, t in enumerate(bits)), torch.zeros((), dtype=I, device=DEV))
+        def front(ir):                                                               # 命令語と数え役だけで決まる線
+            v = dict(Q4) | {f'c{i}': cb[i] for i in range(8)} | {f'g{i}': F(f'g{i}', B_(ir, 12+i)) for i in range(4)} | {f'FN{i}': F(f'FN{i}', B_(ir, 8+i)) for i in range(4)} | dict(x=F('x', B_(ir, 7)), N=F('N', B_(ir, 3)), d0=F('d0', B_(ir, 4)))
+            u, gr = num(cb[:3]), num([v[f'g{i}'] for i in range(4)])
+            for i in range(8): v[f'U{i}_n'] = F(f'U{i}_n', ~((u == i) & v['q0_n']))
+            t3 = ~v['U3_n'] & ~(cb[6] | cb[7])
+            for i in range(16): v[f'G{i:X}_n'] = F(f'G{i:X}_n', gr != i); v[f'H{i:X}_n'] = F(f'H{i:X}_n', ~((gr == i) & t3))
+            ev(v, NET, fix); return v
+        v = front(ir); fn = num([v[f'FN{i}'] for i in range(4)]); d, src = ir >> 4 & 6 | v['d0'].to(I), ir & 7; on = lambda k: ~v[k]
         def wire(*dr):                                                           # 値を出すものを全部重ねる。重なれば L が勝つ、無ければ H とみる
             val = torch.full((n,), W16, dtype=I, device=DEV); a_ = b2 = torch.zeros(1, dtype=torch.bool, device=DEV)
             for en, x_ in dr: val = val & (x_ | W(row(en, 2), 0, W16)); b2 = b2 | a_ & en; a_ = a_ | en
@@ -175,20 +179,23 @@ def go(st, fix={}, form='今', limit=9):
         out = W(row(v['SHM'], 2), Fv >> 1 | row(v['TOP'], 2).to(I) << 15, Fv); mem = read(ma & 0x7FFF)
         RL, tl = wire((on('RRELL'), out | 0xFF00), (on('MRD_n'), mem | 0xFF00), (on('PCR_n'), pc | 0xFF00), (on('HC_n'), 0xFF00 | 0x11*(ir & 15))); RH, th = wire((on('RRELH'), out | 255), (on('MRD_n'), mem | 255), (on('PCR_n'), pc | 255)); R = RL & RH
         clash['結果の線'] = tl | th; clash['読みと書き'] = on('MRD_n') & v['MWR']; v['FFL_n'], v['FFH_n'] = F('FFL_n', R & 255 != 255), F('FFH_n', R >> 8 != 255); ev(v, LATE, fix); ev(v, CLOCK[form], fix)
-        held = ~row(v['hold'], 2); ph += live.to(I); any4 = lambda t: t.any(0) if t.dim() == 2 else t
+        held = row(v['STOP'], 2); ph += live.to(I); any4 = lambda t: t.any(0) if t.dim() == 2 else t
         stop = live & held; anyc = torch.zeros(1, dtype=torch.bool, device=DEV)
         for k, t_ in clash.items(): ev_[k] |= live & any4(t_); anyc = anyc | row(t_, 2)
         ev_['止まったまま取り合う'] |= stop & anyc
         we = ~v['WE_n']; we = live & (row(we, 0) | row(we, 1) | row(we, 2) | row(we, 3) & ~held); ev_['プログラムへ書く'] |= we & (ma & 0x4000 == 0); ev_['データへ折り返して書く'] |= we & (ma >= 0xC000)
         wlog = W(we, wlog*1000003 + (ma.long() << 16 | R.long()) + 1, wlog); why = W(stop, ph*0 + 1 + (row(v['HLT_n'], 2)).to(I) + 2*(row(v['NOENT_n'], 2)).to(I), why)
         gw = ~v['GW_n']; gw = live & (row(gw, 0) | row(gw, 1) | row(gw, 2) | row(gw, 3) & ~held); wa = (ir >> 4 & 6 | v['WA0'].to(I)).expand(n) if v['WA0'].dim() < 2 else ir >> 4 & 6 | row(v['WA0'], 2).to(I); r.scatter_(0, wa.long()[None], W(gw, R, r.gather(0, wa.long()[None])[0])[None])
-        # ここから位相の終わり。クロックの門は、次の位相の q0（門は開いて H）へ立ち上がるときに取り込む
+        # q3 の真ん中。クロックの門は、最後の区切り（Q4 の 4 番目）から、開いて H の区切り（1 番目）へ立ち上がるときに取り込む
         mv = live & ~held; edge = lambda k: mv & ~row(v[k], 3) & row(v[k], 0); one = lambda k, i=3: row(v[k], i)
         port = W(edge('OSTB_n'), (ir & 15) << 8 | R & 255, port); nc = W(one('G4_n'), one('COUT').to(I), W(fn & 1 > 0, q0b, q15)); z, c = W(edge('ZCK'), (R == 0).to(I), z), W(edge('CCK'), nc, c)
-        smr, sml = one('SMR'), one('SML');
-        ns = W(smr & sml, Q, W(smr, s >> 1 | one('FILLR').to(I) << 15, W(sml, s << 1 & W16 | (~one('FILL_n')).to(I), s)))
-        lo, hi = W(edge('PRL'), got & 255, lo), W(edge('PRH'), got & 255, hi); npc = W(~one('PCL_n'), ea, pc + one('PCE').to(I) & W16); x = W(edge('XCK'), R, x); sp = W(mv & ~one('SPE_n'), sp + 2*one('UP').to(I) - 1 & W16, sp)
-        ir2 = W(edge('IRCK'), R, ir); s, a, pc = W(mv, ns, s), W(mv, Q, a), W(mv, npc, pc); cnt = W(mv, W(~one('LD_n'), one('J').to(I)*0x41, cnt + 1 & 255), cnt); ir = ir2
+        smr, sml = one('SMR'), one('SML'); sh = edge('SHCK')
+        s = W(sh, W(smr & sml, Q, W(smr, s >> 1 | one('FILLR').to(I) << 15, W(sml, s << 1 & W16 | (~one('FILL_n')).to(I), s))), s)
+        lo, hi = W(edge('PRL'), got & 255, lo), W(edge('PRH'), got & 255, hi); x = W(edge('XCK'), R, x); ir = W(edge('IRCK'), R, ir)
+        # q3 の終わり（SCK）。替わった後の値と命令語で、左辺・PC・SP・数え役を進める
+        v2 = front(ir); v2 |= {k: v[k] for k in ('JC_n', 'COUT_n', 'FILL_n', 'FFL_n', 'FFH_n', 'F0', 'A15', 'NOPROG', 'NODATA')}; ev(v2, LATE, fix); two_ = lambda k: row(v2[k], 3); rd = r.gather(0, ra.long().expand(n)[None])[0]
+        Q, _ = wire((on('QR_n'), rd), (on('SB_n'), s), (on('U7_n'), hi << 8 | lo)); ea = W(row(v['SELX'], 2), x, b); a = W(mv, Q, a); pc = W(mv, W(~two_('PCL_n'), ea, pc + two_('PCE').to(I) & W16), pc)
+        sp = W(mv & ~two_('SPE_n'), sp + 2*two_('UP').to(I) - 1 & W16, sp); cnt = W(mv, W(~two_('LD_n'), two_('J').to(I)*0x41, cnt + 1 & 255), cnt)
         live = mv & (cnt != 0)
         if not bool(live.any()): break
     return dict(r=r, pc=pc, sp=sp, c=c, z=z, why=why, ph=ph, port=port, w=wlog, live=live.to(I), pp=pp), ev_

@@ -33,13 +33,15 @@ PCL_n = 11 pcl JC_n       ; COUT = 00 COUT_n          ; FILLR = 00 FILL_n fr *  
 FN3_n = 00 FN3            ; HLT_n = 32 H9_n FN3_n     ; ff = 32 FFL_n FFH_n       ; NOENT_n = 32 ff EX2_n      ; MRD = 00 MRD_n            ; AE0_n = 00 T0 NOPROG
 AE1_n = 00 MRD A15        ; WER_n = 00 MWR NODATA     ; st = 11 HLT_n NOENT_n AE0_n ; STOP = 10 st AE1_n WER_n
 '''
-# クロックの門。q3 の終わりが位相の終わり。32 は L で有効な許可、00 は H で有効な許可から、位相の終わりで立ち上がる 1 発を作る。
-# 左辺の保持（acc の ACK）と 299・PC・SP・数え役は、許可を分けずに毎位相の終わり（q3_n の立上り）で動かす。左辺は使う直前の位相にいつも正しい値が来る。
+# クロックの門（16-A53）。取り込みは 2 回に分ける。CAP_n は、位相を進める最後の q3 の前半だけ L で、q3 の真ん中で立ち上がる。32 は L で有効な許可、00 は H で有効な許可から、その縁を 1 発ずつ作る。
+# 299 は C と端の bit を入れ替えるので、C と同じ縁で動かす（SHCK。CCK と同じ種類のゲートを 1 つ通す）。
+# 左辺の保持（acc の ACK）と PC・SP・数え役は、許可を分けずに毎位相の終わり（q3 → q0。clock16.py の SCK の立上り）で動かす。左辺は使う直前の位相にいつも正しい値が来る。
+# CAP_n・SCK・q0〜q3 と、止まる条件（STOP）で q2 に留める門は、2026-12-24_ccp16_clock/clock16.py にある。
 # q0 のあいだは 138 を止めるので、U と H から作った信号はどれも出ない。c や命令語から直に作る線だけ、ここで止める
 CLOCK = '''
-q0 = 00 q0_n              ; q2 = 00 q2_n              ; q3 = 00 q3_n              ; IRCK = 32 T0_n q3_n        ; XCK = 00 XEN q3          ; CCK = 00 CEN q3
-ZCK = 32 Z3_n q3_n        ; PRL = 32 U3_n q3_n *      ; PRH = 32 U6_n q3_n *       ; DOEL_n = 32 c2 q0 *       ; DOEH_n = 32 c2_n q0 *
-B245_n = 11 MRD_n DW_n DE_n ; OSTB_n = 32 HD_n q3_n   ; DATA = 00 NODATA          ; WE_n = 10 WE q12 DATA     ; hold = 00 STOP q2
+q0 = 00 q0_n              ; q2 = 00 q2_n              ; CAP = 00 CAP_n            ; IRCK = 32 T0_n CAP_n       ; XCK = 00 XEN CAP         ; CCK = 00 CEN CAP
+ZCK = 32 Z3_n CAP_n       ; PRL = 32 U3_n CAP_n *     ; PRH = 32 U6_n CAP_n *      ; DOEL_n = 32 c2 q0 *       ; DOEH_n = 32 c2_n q0 *
+B245_n = 11 MRD_n DW_n DE_n ; OSTB_n = 32 HD_n CAP_n  ; SHCK = 00 CAP             ; DATA = 00 NODATA          ; WE_n = 10 WE q12 DATA
 '''
 PER = {'00': 4, '10': 3, '11': 3, '30': 1, '32': 4}
 def parse(text): return [(o, t, a, bool(star)) for o, t, a, star in re.findall(r'(\w+) = (\d\d) ([\w ]+?) *(\*?)\s*(?:;|$)', text, re.M)]
@@ -61,15 +63,16 @@ class Machine:
         for k, v in {**code, **(data or {})}.items(): s.m[k] = v
         s.r, s.a, s.b, s.x, s.s, s.pc, s.sp, s.c, s.z, s.cnt, s.ir = [0x5555]*8, 0, 0, 0, 0, 0, 0x8000, 0, 0, 0, 0
         s.n, s.lo, s.hi, s.pp, s.ports, s.why, s.qlog, s.hist = 0, 0, 0, [0]*16, {}, None, Counter(), []
-    def signals(s):
-        k = s.ir, s.cnt; v = s.memo.get(k)
+    def signals(s, q=2):
+        k = s.ir, s.cnt, q; v = s.memo.get(k)
         if v is None:
-            b = lambda v, i: v >> i & 1; w, c = k; v = {f'G{i:X}_n': int(w >> 12 != i) for i in range(16)} | {f'H{i:X}_n': int(w >> 12 != i or c != 3) for i in range(16)} | {f'U{i}_n': int(c & 7 != i) for i in range(8)} | {f'c{i}': b(c, i) for i in range(8)}
-            v |= {f'g{i}': b(w, 12 + i) for i in range(4)} | {f'FN{i}': b(w, 8 + i) for i in range(4)} | dict(x=b(w, 7), N=b(w, 3), d0=b(w, 4), LOAD=0, q0_n=1, q12=1, q2=1)   # 値が落ち着いたあとの q2 で見る
+            b = lambda v, i: v >> i & 1; w, c, _ = k; v = {f'G{i:X}_n': int(w >> 12 != i) for i in range(16)} | {f'H{i:X}_n': int(w >> 12 != i or c != 3) for i in range(16)} | {f'U{i}_n': int(c & 7 != i) for i in range(8)} | {f'c{i}': b(c, i) for i in range(8)}
+            v |= {f'g{i}': b(w, 12 + i) for i in range(4)} | {f'FN{i}': b(w, 8 + i) for i in range(4)} | dict(x=b(w, 7), N=b(w, 3), d0=b(w, 4), LOAD=0, q0_n=1, q12=int(q == 2), q2=int(q == 2))   # 値が落ち着いたあとの q2 か q3 で見る
             v = s.memo[k] = early(v)
         return v.copy()
-    def phase(s):
-        v = s.signals(); w = s.ir; fn, d, src = w >> 8 & 15, w >> 4 & 7, w & 7
+    def look(s, q):
+        """いまの保持の中身から、線に出る値と制御信号を決める。q = 2 は書込みが開いている間、3 は閉じた後"""
+        v = s.signals(q); w = s.ir; fn, d, src = w >> 8 & 15, w >> 4 & 7, w & 7
         # 読出し線。670 は 139 で 2 組のどちらか。桁の選択と積
         ra = src if not v['T1_n'] else d; q = [n for n, on in ((f'670-{ra >> 2}', not v['QR_n']), ('299', not v['SB_n']), ('積の受け', not v['U7_n'])) if on]; assert len(q) == 1, q
         Q = s.r[ra] if q[0][0] == '6' else s.s if q[0] == '299' else s.hi << 8 | s.lo
@@ -93,27 +96,31 @@ class Machine:
             o = [(n, val) for n, val, on in (('rsel', out, not v[rel]), ('主記憶', mem, not v['MRD_n']), ('PC', s.pc, not v['PCR_n']), ('ポート', port, not v['HC_n'] and not half)) if on]
             assert len(o) == 1, (o, f'{w:04X}', s.cnt); R |= (o[0][1] >> half & 255) << half; own.append(o[0][0])
         assert v['MRD_n'] or not v['MWR']; v['FFL_n'], v['FFH_n'] = int(R & 255 != 255), int(R >> 8 != 255); late(v)
-        s.qlog[q[0], own[0], own[1]] += 1; s.n += 1; s.hist.append((q[0], tuple(own), 'M' if not v['MRD_n'] else 'C' if v['MWR'] else '-')); s.v = v
+        v.update(Q=Q, R=R, ea=ea, ma=ma, adr=adr, own=own, src=q[0]); return v
+    def phase(s):
+        v = s.look(2); own = v['own']; d, w = s.ir >> 4 & 7, s.ir
+        s.qlog[v['src'], own[0], own[1]] += 1; s.n += 1; s.hist.append((v['src'], tuple(own), 'M' if not v['MRD_n'] else 'C' if v['MWR'] else '-')); s.v = v
         if v['STOP']: assert v['GW_n'] and v['RWR_n'] and v['HD_n'] and not v['WE']; s.why = [n for n, k in (('番地', 'AE0_n'), ('番地', 'AE1_n'), ('書込み', 'WER_n'), ('HLT', 'HLT_n'), ('未登録', 'NOENT_n')) if not v[k]][0]; return False
-        # ここから位相の終わり（書込みの L と 670 は q2 の終わり）
-        if v['WE']: assert v['MWR'] and ma >> 14 == 1; s.m[ma] = R
-        if not v['GW_n']: s.r[d & 6 | v['WA0']] = R
+        # q2 の終わり。書込みの窓が閉じる（主記憶、670、積の記憶、右辺の保持）
+        if v['WE']: assert v['MWR'] and v['ma'] >> 14 == 1; s.m[v['ma']] = v['R']
+        if not v['GW_n']: s.r[d & 6 | v['WA0']] = v['R']
+        # q3 の真ん中（CAP_n の立上り）。許可のある保持だけが、いま線にある値を取り込む
+        v = s.look(3); assert v['GW_n'] and v['RWR_n'] and not v['BLE']; R = v['R']; old, c, fn = s.s, s.c, w >> 8 & 15; q15, q0b = old >> 15, old & 1
         if not v['HD_n']: s.ports[w & 15] = R & 255
         if not v['Z3_n']: s.z = int(R == 0)
-        c = s.c
         if v['CEN']: s.c = v['COUT'] if v['G4_n'] else q0b if fn & 1 else q15            # 151: SHF なら 299 から出る bit
-        old = s.s
-        if v['SMR'] and v['SML']: s.s = Q
-        elif v['SMR']: s.s = old >> 1 | (v['FILLR'] if v['RUN'] or not v['SH2_n'] else 0) << 15
-        elif v['SML']: s.s = old << 1 & W16 | fill
         if not v['T0_n']: s.ir = R
-        if not v['U3_n']: s.lo = s.pp[adr] & 255
-        if not v['U6_n']: s.hi = s.pp[adr] & 255
-        s.a = Q
-        pc = ea if not v['PCL_n'] else s.pc + v['PCE'] & W16
+        if not v['U3_n']: s.lo = s.pp[v['adr']] & 255
+        if not v['U6_n']: s.hi = s.pp[v['adr']] & 255
         if v['XEN']: s.x = R
+        if v['SMR'] and v['SML']: s.s = v['Q']                                           # 299 は C と端の bit を入れ替えるので、C と同じ縁（SHCK）で動かす
+        elif v['SMR']: s.s = old >> 1 | (v['FILLR'] if v['RUN'] or not v['SH2_n'] else 0) << 15
+        elif v['SML']: s.s = old << 1 & W16 | (0, 0, c, c, 0, q15, q15, q0b)[fn & 7]
+        # 位相の終わり（SCK の立上り）。左辺・PC・SP・数え役は、取り込んだ後の値と信号で動く
+        v = s.look(3)
+        s.a = v['Q']; s.pc = v['ea'] if not v['PCL_n'] else s.pc + v['PCE'] & W16
         if not v['SPE_n']: s.sp = s.sp + (1 if v['UP'] else -1) & W16
-        s.pc = pc; s.cnt = v['J']*0x41 if not v['LD_n'] else s.cnt + 1 & 255; return True
+        s.cnt = v['J']*0x41 if not v['LD_n'] else s.cnt + 1 & 255; return True
     def run(s, limit=2_000_000):
         s.at = 0
         while s.n < limit:
@@ -207,19 +214,20 @@ def count():
 # ---- 3. 板をまたぐ線。塊: L・H 計算の下位と上位、C 制御、K クロックと表示、a・b PC・SP・PC を出すバッファの下位と上位、s・t 番地の選択の下位と上位、M 主記憶、P 入出力の別基板
 LINES = [('結果 R0〜7', 8, 'LCaMP'), ('結果 R8〜15', 8, 'HCbM'), ('右辺の番地 EA0〜7', 8, 'Las'), ('右辺の番地 EA8〜15', 8, 'Hbt'), ('PC・SP の出力 0〜7', 16, 'as'), ('PC・SP の出力 8〜15', 16, 'bt'),
          ('主記憶の番地 0〜7', 8, 'sM'), ('主記憶の番地 8〜13', 6, 'tM'), ('主記憶の番地 14・15', 2, 'tMC'), ('alu8 の桁上げ', 1, 'LH'), ('上位の桁上げ', 1, 'HC'), ('最下位の桁上げ入力', 1, 'CL'),
-         ('S0〜S3 下位', 4, 'CL'), ('S0〜S3 上位', 4, 'CH'), ('M', 1, 'CLH'), ('読む番号・書く番号と組', 8, 'CLH'), ('ACK・BLE・XCK・SELX', 4, 'CLH'), ('299 の S0・S1・出力、積の受けの出力', 4, 'CLH'), ('右送りの選択', 1, 'CLH'),
+         ('S0〜S3 下位', 4, 'CL'), ('S0〜S3 上位', 4, 'CH'), ('M', 1, 'CLH'), ('読む番号・書く番号と組', 8, 'CLH'), ('SHCK・BLE・XCK・SELX', 4, 'CLH'), ('299 の S0・S1・出力、積の受けの出力', 4, 'CLH'), ('右送りの選択', 1, 'CLH'),
          ('結果の線を放す 下位・上位', 1, 'CL'), ('〃', 1, 'CH'), ('ゼロ 下位', 1, 'LC'), ('ゼロ 上位', 1, 'HC'), ('F0・299 の右端', 2, 'LC'), ('299 の左端', 1, 'HC'), ('左送りの入口', 1, 'CL'), ('右送りの入口・17 bit 目', 2, 'CH'),
          ('299 どうし', 2, 'LH'), ('F8（下位の右送りへ）', 1, 'HL'), ('桁の選択 h', 1, 'CLH'), ('桁を出す 下位・積の受け 下位', 2, 'CL'), ('桁を出す 上位・積の受け 上位・記憶の番地 3・書込み', 6, 'CH'), ('R0 の桁', 4, 'LH'), ('積', 8, 'LH'), ('読み戻した積', 8, 'LH'),
-         ('PC・SP の数え・積み・向き・出力', 5, 'Cab'), ('PC・SP の桁上げ', 2, 'ab'), ('番地の元（PC・SP・右辺）', 3, 'Cst'), ('主記憶の読み・書き・245', 3, 'CM'), ('位相の終わり', 1, 'KCLHab'), ('リセット', 1, 'KCLHabM'), ('位相の 4 分の 1', 3, 'KC'), ('停止の要求・ローダへ渡す', 2, 'CKM'), ('電源と書込みの許可', 2, 'KM'),
+         ('PC・SP の数え・積み・向き・出力', 5, 'Cab'), ('PC・SP の桁上げ', 2, 'ab'), ('番地の元（PC・SP・右辺）', 3, 'Cst'), ('主記憶の読み・書き・245', 3, 'CM'), ('位相の終わり SCK（左辺の保持 ACK も）', 1, 'KCLHab'), ('リセット', 1, 'KCLHabM'), ('区切り Q1_n・Q2・q2_n と、取り込みの CAP_n', 4, 'KC'), ('命令の切れ目 T0', 1, 'CK'), ('停止の要求・ローダへ渡す', 2, 'CKM'), ('電源と書込みの許可', 2, 'KM'),
          ('ポートの番号と合図', 6, 'CP')]
 GATE_CM2 = 132*89/100/13                                                                 # 8 の ctrl カード（13 個）の 1 個あたり
+CLOCK_IC = 15                                                                            # 2026-12-24_ccp16_clock/clock16.py の 4 章で数えた、クロックと表示の IC
 def boards():
     with isa16_quiet(): per, _, _, _, b5, a4 = req16.power_area()
     cards = {k: a*b/100 for k, (a, b) in dict(alu8=(81,63), acc=(72,49), bsel=(94,51), rsel=(94,67), ram=(94,42)).items()}
     ctl = count(); calc = sum(cards.values()) + 9*per                                    # 9 個 = 670 ×4、299、573、X の保持、257、574。mul か ram は大きい方の ram で見る
-    area = dict(L=calc, H=calc, C=ctl*GATE_CM2, K=8*per, a=5*per, b=5*per, s=4*per, t=4*per, M=24*per, P=0); size = {'B5': b5, 'A4': a4}
-    print(f'\n## 3. 板の分け方\n塊の面積: 計算の片側 {calc:.0f} cm2、制御 {ctl} 個 {area["C"]:.0f}（8 の ctrl カードと同じ 1 個 {GATE_CM2:.2f}）、クロックと表示 8 個 {area["K"]:.0f}、番地まわり 18 個 {18*per:.0f}、主記憶（保護 16 を含む）24 個 {area["M"]:.0f}。ほかは 1 個 {per:.2f}')
-    before = 4 + 15 + 8 + 2 + 8; same_ = ctl + 8 + 10                                    # 前の見込みは 命令語の保持・制御とクロックと LED・PC と SP・PC のバッファ・MUL
+    area = dict(L=calc, H=calc, C=ctl*GATE_CM2, K=CLOCK_IC*GATE_CM2, a=5*per, b=5*per, s=4*per, t=4*per, M=24*per, P=0); size = {'B5': b5, 'A4': a4}
+    print(f'\n## 3. 板の分け方\n塊の面積: 計算の片側 {calc:.0f} cm2、制御 {ctl} 個 {area["C"]:.0f}（8 の ctrl カードと同じ 1 個 {GATE_CM2:.2f}）、クロックと表示 {CLOCK_IC} 個 {area["K"]:.0f}（同じ広さ）、番地まわり 18 個 {18*per:.0f}、主記憶（保護 16 を含む）24 個 {area["M"]:.0f}。ほかは 1 個 {per:.2f}')
+    before = 4 + 15 + 8 + 2 + 8; same_ = ctl + CLOCK_IC + 10                                    # 前の見込みは 命令語の保持・制御とクロックと LED・PC と SP・PC のバッファ・MUL
     print(f'前の見込み {before} 個と同じ範囲（制御＋クロックと表示＋PC・SP・PC のバッファ）で数え直すと {same_} 個。MUL をやめても制御だけで {ctl - 8} 個、B5 の {(ctl - 8)*GATE_CM2/b5:.0%}')
     # 線の数え方では、制御を 2 枚に切る案 5 は面積だけを見る（切り口のぶん、またぐ信号は案 1 より増える）
     plans = {'0 前の案の 4 枚': 'L:B5 H:B5 CKab:A4 stM:B5', '1 番地とクロックを 1 枚にして 5 枚。制御だけ A4': 'L:B5 H:B5 C:A4 Kabst:B5 M:B5', '2 番地も 8 bit ずつ計算の板へ、4 枚とも A4': 'Las:A4 Hbt:A4 C:A4 KM:A4', '3 案 1 の制御も B5': 'L:B5 H:B5 C:B5 Kabst:B5 M:B5'}
@@ -230,13 +238,14 @@ def boards():
             if len(on) > 1: cross += w; pins.update({i: w for i in on})
         fill = [sum(area[c] for c in g)/size[z] for g, z in bs]; avg = sum(size[z] for _, z in bs)/len(bs)/b5
         print(f'{name}: またぐ信号 {cross} 本、いちばん多い板 {max(pins.values())} 本、平均 B5 の {avg:.2f} 倍、合計 {sum(size[z] for _, z in bs):,.0f} cm2　' + '、'.join(f'{g} {z} {f:.0%}（{pins[i]} 本、60 極が {-(-pins[i]//30)} 組）' for i, ((g, z), f) in enumerate(zip(bs, fill))))
+    print(f'クロックと表示も 8 のカードの平均の広さ（1 個 {per:.2f}）で見ると、案 1 の番地とクロックの板は {((CLOCK_IC + 18)*per)/b5:.0%}')
     c2 = 13*GATE_CM2; tot = sum(area.values()); print(f'4 5 枚とも B5。制御の 13 個を番地の板へ、番地の選択 8 個を主記憶の板へ: 制御 {(area["C"] - c2)/b5:.0%}、番地 {(area["K"] + 10*per + c2)/b5:.0%}、主記憶 {(area["M"] + 8*per)/b5:.0%}。5 枚の平均 {tot/5/b5:.0%}（8 の母板は 69%）')
 
 
 # ---- 4. スロットの一覧。（名前, 計算板 1 枚か 1 か所の IC, 数, つながる線の本数）。8 のカードの本数は card.json の J1 から数える
 OLD = {'alu8': 'A＝左辺、B＝右辺、IR8〜11＝S（MUL で差し替えた後）、F＝結果', 'acc': 'R の口＝読出し線 Q、A＝左辺', 'bsel': 'IR0〜7 の口＝右辺の保持、DO の口＝X、IR12 の口＝SELX、B＝右辺', 'rsel': 'F の口＝ALU、P の口＝1 bit 右へずらした ALU、SEL_MUL の口＝SHM、IN の口＝結果の線を放す、R＝結果の線',
        'mul': 'A＝R0 の桁、B＝299 の下 4 bit、P＝積', 'ram': 'IR0〜3 の口＝番地 4 本、A の口＝積、DO＝読み戻した積'}
-NEW = [('レジスタ（670 ×4）', 2, 4, dict(結果=8, 読出し線=8, 読む番号=2, 読む組=2, 書く番号=2, 書く組=2)), ('シフトと右辺の保持（299・573）', 2, 2, dict(読出し線=8, 右辺=8, 選択=2, 出力=1, 端の出入り=4, 位相の終わり=1, 取込み=1, リセット=1)),
+NEW = [('レジスタ（670 ×4）', 2, 4, dict(結果=8, 読出し線=8, 読む番号=2, 読む組=2, 書く番号=2, 書く組=2)), ('シフトと右辺の保持（299・573）', 2, 2, dict(読出し線=8, 右辺=8, 選択=2, 出力=1, 端の出入り=4, 桁送りの時計=1, 取込み=1, リセット=1)),
        ('X の保持（574）', 2, 1, dict(結果=8, X=8, 取込み=1)), ('桁の選択と積の受け（257・574）', 2, 2, dict(読出し線=8, 積=8, 桁=4, 選択=1, 桁の出力=1, 取込み=1, 受けの出力=1)),
        ('番地 8 bit（161 ×2・169 ×2・241 か 541・選択 ×3〜4）', 2, 9, dict(結果=8, 右辺=8, 番地=8, 桁上げ=4, 数えと積み=4, 選択=3, PCを出す=1, 位相の終わり=1, リセット=1))]
 def slots():
@@ -246,8 +255,9 @@ def slots():
         print(f'{c} ×{1 if c in ("mul", "ram") else 2}: {len(sig)} 極、信号 {n} 本。{how}')
     for name, q, ic, w in NEW: print(f'{name} ×{q}: IC {ic} 個、信号 {sum(w.values())} ＋ 予備 2 本（' + '、'.join(f'{k} {v}' for k, v in w.items()) + '）')
 
-# ---- 5. 1 位相の中の時間。1 位相を q0〜q3 に 4 等分し、q0 は読出し線・結果の線・記憶のどれも出さない
+# ---- 5. 1 位相の中の時間。1 位相を q0〜q3 に 4 等分し、q0 は読出し線・結果の線・記憶のどれも出さない。q3 の真ん中で取り込み、q3 の終わりで左辺・PC・SP・数え役を進めて線を放す（16-A53）
 SLOW = {'00': 11, '10': 35, '11': 35, '32': 30}                                          # hw/elec にある品種のいちばん遅い値 ns。10 は資料が無いので 11 と同じとみる
+STAY = SLOW['11'] + 2*SLOW['10'] + SLOW['00'] + 30 + 20                                  # 止まる条件をまとめる 11・10、clock16.py の hold_n（10）・HOLD（00）・D1/D2（157）と、保持の準備
 def times():
     ck, mem, reg, sel, mul, alu, out, z = [frame for *_, frame, _ in req16.s8.DELAY]; free = req16.s8.IN_RELEASE[1]
     # 命令語だけで決まる線は q0 のうちに落ち着いている。q1 の始まりに動きだすのは、74x138 の出力 U、それを受ける 2 個目の 74x154 の出力 H、q の線
@@ -259,14 +269,15 @@ def times():
         else: v = (22, [n]) if re.fullmatch(r'U\d_n', n) else (22 + 44, [n]) if re.fullmatch(r'H._n', n) else (0, [n]) if n[0] == 'q' else None
         memo[n] = v; return v
     path_ = 'QR_n SB_n BLE SELX OVR U0 M SHM RRELL RRELH MRD_n PCR_n MWR WE_n B245_n SPS PCA_n'.split()    # 値の通り道を決める線。ほかの線（取込みの許可など）は q2 までに落ち着けばよい
-    late_ = max(at(n)[0] for n in rows if n != 'hold' and at(n)); slow, path = max((at(n) for n in path_ if at(n)), key=lambda v: v[0]); print(f'\n## 5. 1 位相の中の時間（8 の枠の合計。使ってよいのは、使える時間の 76%）\n制御の式のいちばん遅い道: q1 の始まりから {slow} ns（' + ' → '.join(path) + f'）。枠 {ck} ns。取込みの許可まで含めると {late_} ns で、使うのは q2（2,500 ns 後）から')
+    late_ = max(at(n)[0] for n in rows if at(n)); slow, path = max((at(n) for n in path_ if at(n)), key=lambda v: v[0]); print(f'\n## 5. 1 位相の中の時間（8 の枠の合計。使ってよいのは、使える時間の 76%）\n制御の式のいちばん遅い道: q1 の始まりから {slow} ns（' + ' → '.join(path) + f'）。枠 {ck} ns。取込みの許可まで含めると {late_} ns で、使うのは q2（2,500 ns 後）から')
     assert slow <= ck
     longest = ck + reg + 2*sel + 2*alu + out
-    need = [('T1・T2 レジスタ → 左辺・右辺の保持', ck + reg + sel, 2), ('主記憶 → 245 → IR・X', ck + mem + sel, 3), ('EXT T2 表の値 → FFFF を見分けて止める', ck + mem + sel + z, 1), ('R0 → 桁の選択 → 積 → 記憶の入力', ck + reg + sel + mul, 2), ('X と左辺の和 → 1 bit 右 → X', ck + sel + 2*alu + out + sel, 3),
-            ('ALU 2 枚 → C・Z', ck + sel + 2*alu + out + z, 3), ('ALU 2 枚 → 670', ck + sel + 2*alu + out, 2), ('299 → 右辺 → ALU 2 枚 → 670', longest, 2)]
+    need = [('T1・T2 レジスタ → 左辺・右辺の保持', ck + reg + sel, 2), ('主記憶 → 245 → IR・X', ck + mem + sel, 2.5), ('EXT T2 表の値 → FFFF を見分けて、q2 に留める', ck + mem + sel + z + STAY, 2), ('R0 → 桁の選択 → 積 → 記憶の入力', ck + reg + sel + mul, 2), ('X と左辺の和 → 1 bit 右 → X', ck + sel + 2*alu + out + sel, 2.5),
+            ('ALU 2 枚 → C・Z', ck + sel + 2*alu + out + z, 2.5), ('ALU 2 枚 → 670', ck + sel + 2*alu + out, 2), ('299 → 右辺 → ALU 2 枚 → 670', longest, 2)]
+    late0 = 44 + SLOW['32'] + 18 + 38                                                    # q0 の始まり（保持 Q1）→ q3_n → 板へ配る 244 → 139。線を放し始めるのはこの後
     for ph in (10000, 5000):
-        q = ph//4; print(f'1 位相 {ph/1000:g} us（q ＝ {q:,} ns）: すき間 q0 {q:,} ns − 枠（制御 {ck} ＋ 放す {free}）＝ 余り {q - ck - free:,} ns、書込みの幅 {2*q:,} ns、閉じてから線が動くまで {q:,} ns')
-        for n, t_, k in need: print(f'  {n}: {t_:,} ns / 使える {k*q*(1 - req16.WIRE):,.0f} ns（q1 から q{k} の終わり） {"○" if t_ <= k*q*(1 - req16.WIRE) else "×"}')
+        q = ph//4; print(f'1 位相 {ph/1000:g} us（q ＝ {q:,} ns）: すき間 q0 {q:,} ns − 枠（放し始めるまで {late0} ＋ 制御 {ck} ＋ 放す {free}）＝ 余り {q - late0 - ck - free:,} ns、書込みの幅 {2*q:,} ns、閉じてから線が動くまで {q:,} ns、取り込んでから線が動くまで {q//2:,} ns')
+        for n, t_, k in need: print(f'  {n}: {t_:,} ns / 使える {k*q*(1 - req16.WIRE):,.0f} ns（q1 から q{int(k + .5)} の{"真ん中" if k % 1 else "終わり"}） {"○" if t_ <= k*q*(1 - req16.WIRE) else "×"}')
     assert all(t_ <= k*2500*(1 - req16.WIRE) for _, t_, k in need); print(f'入る最短の 1 位相: {longest/(1 - req16.WIRE)*2/1000:g} us')
 
 if __name__ == '__main__':
