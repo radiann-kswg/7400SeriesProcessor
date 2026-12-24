@@ -38,15 +38,30 @@ TWO = [(1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11)]
 FF = [(1, 2, 3, 4, 5, 6), (13, 12, 11, 10, 9, 8)]
 
 
-def chips(move):
+def chips(m):
     c = {p['ref']: dict(ref=p['ref'], part=p['part'], pins={int(k): v for k, v in p['pins'].items()}) for p in BASE}
-    if move == 'wait':  # 回路の担当の check_select.mjs の wait sep join の形（INIT 案の IC 8 個は無し。DA は OPEN の反転だけ。DA.8・DB.8 は期限の入力に置き換え）
+    if m in ('wait', 'waitg', 'waiti', 'waitx'):  # 回路の担当の check_select.mjs の wait sep join の形（INIT 案の IC 8 個は無し。DA は OPEN の反転だけ。DA.8・DB.8 は期限の入力に置き換え）
         c['RX']['pins'].update({12: 'GND', 13: 'GND', 11: 'NC'})
         c['DA'] = dict(ref='DA', part='74x132', pins=dict(enumerate('VCC VCC NC VCC VCC NC GND NC VCC VCC OPEN OPEN_n VCC VCC'.split(), 1)))
+        if m != 'wait':  # 期限のシュミットの反転（DA.8・DB.8）まで結線に書いた形。EXPA・EXPB は RC の端子（切れると H）
+            c['DA']['pins'].update({9: 'EXPA', 10: 'EXPA', 8: 'EXPA_n'})
+            c['DB'] = dict(ref='DB', part='74x132', pins=dict(enumerate('VCC VCC NC VCC VCC NC GND EXPB_n EXPB EXPB NC VCC VCC VCC'.split(), 1)))
+        if m in ('waiti', 'waitx'):  # INIT_n からの期限が切れたら LATE を立てて異常を残す。書込み中（WA_n = L）は待つ。A の RC は WAITA = INIT_n AND SEEN_n で充電する（書けたら放電。RC の出力と SEEN_n を後で合わせる形だと、次の語の INIT_n↓で SEEN_n が先に H へ戻り、正常な後でも印が立つ）
+            c['Z1']['pins'][8] = 'SEEN_n'
+            c['W3']['pins'][4] = 'LOST_n'
+        if m == 'waiti':  # 開始待ちの期限そのものを、許可からでなく INIT_n から数える。異常の印は同じ期限から作る
+            c['DA']['pins'].update({1: 'INIT_n', 2: 'SEEN_n', 3: 'WAITA_n', 4: 'WAITA_n', 5: 'WAITA_n', 6: 'WAITA'})
+            c['DB']['pins'].update({1: 'EXPA', 2: 'WA_n', 3: 'LOST_n'})
+            c['DA']['charge'] = ('WAITA', 'INIT_n')
+        if m == 'waitx':  # 許可からの期限はそのままで、INIT_n からの期限（PRE 行）を経路ごとに別の RC で足す。A は異常の印、B は B1 の「許可は済んだ」を立てて PASS2 を止める
+            # A の期限と印は全部 DB、B の期限は全部 DA に置く。1 個の IC の出力が全部固着しても、もう片方の経路の期限が残る（DA には OPEN の反転も同居する）
+            c['DA']['pins'].update({4: 'PREB', 5: 'PREB', 6: 'PREB_n', 8: 'EXPB_n', 9: 'EXPB', 10: 'EXPB'})
+            c['DB']['pins'].update({1: 'INIT_n', 2: 'SEEN_n', 3: 'WAITA_n', 4: 'WAITA_n', 5: 'WAITA_n', 6: 'WAITA', 8: 'EXPA_n', 9: 'EXPA', 10: 'EXPA', 11: 'LOST_n', 12: 'PREA', 13: 'WA_n'})
+            c['B1']['pins'][10] = 'PREB_n'
         return list(c.values())
     for ref, part, nets in ADD:
         c[ref] = dict(ref=ref, part=part, pins=dict(enumerate(nets.split(), 1)))
-    for ref, pin, old, new in REWIRE + MOVES[move]:
+    for ref, pin, old, new in REWIRE + MOVES[m]:
         assert c[ref]['pins'][pin] == old, (ref, pin, c[ref]['pins'][pin])
         c[ref]['pins'][pin] = new
     return list(c.values())
@@ -150,8 +165,9 @@ class Circuit:
         raise Unsettled()
 
 
-INPUTS = ['HOT2', 'INIT0_n', 'INIT_n', 'A', 'B', 'PF_n', 'STOP', 'FIX', 'Z', 'LOG', 'GRANT', 'TICK', 'WATCH', 'PREARM', 'PROBE', 'TRACK', 'FIRE', 'LOE_n', 'PWE_n', 'HOT', 'EXPA_n', 'EXPB_n', 'RECOVER']
-LIMIT, OFF, LONG, IDLE, WAIT = 9, 3, 44, 60, 36
+INPUTS = ['HOT2', 'INIT0_n', 'INIT_n', 'A', 'B', 'PF_n', 'STOP', 'FIX', 'Z', 'LOG', 'GRANT', 'TICK', 'WATCH', 'PREARM', 'PROBE', 'TRACK', 'FIRE', 'LOE_n', 'PWE_n', 'HOT', 'EXPA_n', 'EXPB_n', 'RECOVER', 'EXPA', 'EXPB', 'PREA', 'PREB']
+LIMIT, OFF, LONG, IDLE, WAIT, PRE = 9, 3, 44, 60, 36, 36
+DRAIN = 0  # 期限の RC が、充電をやめてから L へ戻るまでに余分にかかる行数（2 語続ける試験だけが変える）
 HEAD = [{'INIT0_n': 1}, {'A': 1, 'B': 1, 'PF_n': 1}, {'GRANT': 1, 'TICK': 1, 'RECOVER': 1}, {'GRANT': 0, 'TICK': 0, 'RECOVER': 0}, {'PREARM': 1}, {'PREARM': 0}]
 STEPS = [{'INIT_n': 1}, {'LOGGED': 1}, {'GRANT': 1}, {'GRANT': 0}, {'PROBE': 1}, {'PWE_n': 0}, {'TRACK': 1}, {'FIRE': 1}, {}, {}, {}, {'FIRE': 0}, {'TRACK': 0}, {'PROBE': 0}, {'PWE_n': 1}]
 AGAIN = [{'LOGGED': 0}, {'LOGGED': 1}, {'GRANT': 1}, {'GRANT': 0}, {'PROBE': 1}, {'PWE_n': 0}, {'TRACK': 1}, {'FIRE': 1}, {}, {}, {}]
@@ -185,12 +201,21 @@ ALL = [s for l in SCENES.values() for s in l]
 assert len(ALL) == 675
 
 
-def run(events, parts, fault=None, rc='ok', rc2='ok', a=WAIT, b=WAIT, after=False):
+def charge(parts):
+    """期限の RC を充電する線（A・B の開始待ち、waitx の A・B の INIT からの期限）。INIT 案は CHGA・CHGB、wait・waitg・waitx は許可（TOKEN・PASS2）、waiti は INIT から。"""
+    nets = {n for p in parts for n in p['pins'].values()}
+    wait = next((p['charge'] for p in parts if 'charge' in p), ('CHGA', 'CHGB') if 'CHGA' in nets else ('TOKEN', 'PASS2'))
+    return (*wait, 'WAITA' if 'WAITA' in nets else 'INIT_n', 'INIT_n')
+
+
+def run(events, parts, fault=None, rc='ok', rc2='ok', a=WAIT, b=WAIT, pa=None, pb=None, after=False):
     """1 行 = 台本の出来事 1 つ（時間の測定が変わったら 1 行足す）。返すのは行ごとの値と、台本の何行目か（index）。"""
-    c = Circuit(parts, fault)
+    c, chg = Circuit(parts, fault), charge(parts)
+    pa, pb = pa or PRE, pb or PRE
     cur = dict.fromkeys(INPUTS, 0) | dict(STOP=1, FIX=1, Z=1, LOE_n=1, PWE_n=1)
     st = dict(logged=0, LINK=1, armed=1, frozen=False, live=False)
-    high = low = w = watch = age2 = idle2 = agea = ageb = 0
+    high = low = w = watch = age2 = idle2 = 0
+    age, exp, idle = [0] * 4, [0] * 4, [0] * 4  # 期限の RC 4 つ（A・B・PREA・PREB）: 充電の行数、切れているか、放電の行数
     hot, hot2 = int(rc == 'high'), int(rc2 == 'high')
     seen = {}
     rows = []
@@ -206,9 +231,12 @@ def run(events, parts, fault=None, rc='ok', rc2='ok', a=WAIT, b=WAIT, after=Fals
         rows.append(dict(seen, LINK=st['LINK'], index=index))
     for index, raw in enumerate([{}] + list(events)):
         e = dict(raw)
-        agea = agea + 1 if seen.get('CHGA', seen.get('TOKEN')) == 1 else 0  # CHGA・CHGB が無い wait の形は、許可（TOKEN・PASS2）が H の行を数える
-        ageb = ageb + 1 if seen.get('CHGB', seen.get('PASS2')) == 1 else 0
-        e['EXPA_n'], e['EXPB_n'] = int(index > 0 and agea < a), int(index > 0 and ageb < b)
+        for k, (net, lim) in enumerate(zip(chg, (a, b, pa, pb))):
+            on = seen.get(net) == 1
+            age[k], idle[k] = (age[k] + 1, 0) if on else (0, idle[k] + 1)
+            exp[k] = int(age[k] >= lim or bool(exp[k] and idle[k] <= DRAIN))
+        e['EXPA'], e['EXPB'], e['PREA'], e['PREB'] = exp  # 反転の前の RC の端子（反転も結線に書いた形が使う。電源を入れた直後は放電している = L）。PREA・PREB は waitx の、INIT からの期限
+        e['EXPA_n'], e['EXPB_n'] = int(index > 0 and not exp[0]), int(index > 0 and not exp[1])
         if 'LOGGED' in e:
             st['logged'] = e.pop('LOGGED')
         if 'LINK' in e:
@@ -334,7 +362,8 @@ def every(parts):
     out += [(f'{i + 1} 本目の RC {m}', None, {k: m}) for i, k in enumerate(('rc', 'rc2')) for m in ('low', 'high')]
     out += [(f'スイッチ {m}', dict(sw=m), {}) for m in ('shortA', 'shortB', 'openA', 'openB')]
     out += [('A の期限が切れない', None, dict(a=10**9)), ('B の期限が切れない', None, dict(b=10**9))]
-    return out
+    nets = {n for p in parts for n in p['pins'].values()}
+    return out + [(f'{x} の INIT からの期限が切れない', None, {k: 10**9}) for x, k, n in (('A', 'pa', 'PREA'), ('B', 'pb', 'PREB')) if n in nets]
 
 
 def midway(m, after=False):
@@ -368,6 +397,42 @@ def inside(ref='DA'):
             kw = {} if combo[3] is None else {side: 10**9 if combo[3] else 0}
             jobs.append(('da', ' '.join(f"{pin}={'-' if x is None else 'LH'[x]}" for pin, x in zip((3, 6, 11, 8), combo)), dict(ref=ref, pins=pins) if pins else None, kw))
     return jobs
+
+
+LIMITS = dict(wait=24, waitg=24, waiti=36, waitx=24)  # 開始待ちの期限の行数（waitx はほかに INIT_n からの PRE 行）
+
+
+def lengths(job):
+    """止まる長さ n 行、台本の c 段の h で、時計が止まって再開する 1 取引。(書込み, 書いた幅が 3 行以上か, 異常の印 LATE が残るか)"""
+    m, w, c, h, n = job
+    global IDLE
+    was, IDLE = IDLE, n
+    try:
+        r = sel(run(script(cut=c, half=h, stop=w), chips(m), a=LIMITS[m], b=LIMITS[m]))
+    finally:
+        IDLE = was
+    return m, len(starts(r)), sum(v['WR_n'] == 0 for v in r) >= 3, r[-1]['ON_TIME'] == 0
+
+
+def twice(job):
+    """正常な 1 語のあと hold 行待ち、INIT_n を low 行だけ L にして、もう 1 語。期限の RC の放電に drain 行かかるとき。(1 語目と 2 語目の書込みの数, 印が残るか)"""
+    m, hold, low, drain = job
+    global DRAIN
+    word = [e for s in STEPS for e in (s, {'TICK': 1}, {'TICK': 0})]
+    was, DRAIN = DRAIN, drain
+    try:
+        r = sel(run(HEAD + word + [{}] * hold + [{'INIT_n': 0, 'LOGGED': 0}] + [{}] * (low - 1) + word, chips(m), a=LIMITS[m], b=LIMITS[m]))
+    finally:
+        DRAIN = was
+    k = len(HEAD) + len(word) + hold
+    return m, hold, low, drain, sum(i <= k for i in starts(r)), sum(i > k for i in starts(r)), r[-1]['ON_TIME'] == 0
+
+
+def spans(job):
+    """期限の行数を変えたとき: 正常な 1 語が書けるか、印が残るか、675 場面の D146・D152・止まった後の書き始め。"""
+    m, kw = job
+    r, t = sel(run(script(), chips(m), **kw)), tally(chips(m), **kw)
+    return m, kw, sorted({v['index'] for v in r if v['WR_n'] == 0}) == [29, 30, 31], r[-1]['ON_TIME'] == 0, len(t['D146']), len(t['D152']), len(t['遅い'])
 
 
 def pairs():
@@ -463,6 +528,28 @@ if __name__ == '__main__':
                 got = pool.map(one, inside(ref), chunksize=2)
             bad = [(n, {k: len(t[k]) for k in ('D146', 'D152', '遅い') if t[k]}) for _, n, t in got if t['D146'] or t['D152'] or t['遅い'] or t['整定しない']]
             print(f"{ref}: {len(got)} 通りのうち、D146・D152 の違反か、止まった後の書き始めが出るもの {len(bad)} 通り {bad}、どの場面でも書かないもの {sum(1 for _, _, t in got if t['最長'] == 0)} 通り")
+        sys.exit()
+    if 'stops' in sys.argv:  # 6 節。許可前の停止で失効する形
+        from collections import Counter
+        from multiprocessing import Pool
+        with Pool() as pool:
+            print('| 形 | 正常な 1 語が書ける | 正常な 1 語で印が残る | D146 | D152 | 止まった後に書き始める |')
+            for x in pool.imap(spans, [(m, dict(a=n, b=n)) for m, n in LIMITS.items()]):
+                print(f'| `{x[0]}` | {x[2]} | {x[3]} | {x[4]} | {x[5]} | {x[6]} |')
+            jobs = [(m, w, c, h, n) for m in LIMITS for w in ('both', 'tick') for c in range(8) for h in range(3) for n in range(1, 61)]
+            t = Counter(pool.map(lengths, jobs, chunksize=20))
+            for (m, n, full, mark), k in sorted(t.items()):
+                print(f"{m}: 書込み {n} 回{'' if not n else '（3 行以上）' if full else '（短い）'}、印{'あり' if mark else 'なし'}: {k} 通り")
+            for x in pool.imap(twice, [(m, hold, low, drain) for m in LIMITS for drain in (0, 8) for hold in (0, 60) for low in (1, 6, 12)]):
+                print('2 語続ける: %s 1 語目の後の待ち %d 行、INIT_n が L %d 行、放電 %d 行: 書込み %d＋%d 回、印%s' % (*x[:6], 'あり' if x[6] else 'なし'))
+            wide = [('waiti', dict(a=n, b=n)) for n in (22, 23, 25, 26, 36, 60, 82, 83)] + [('waitx', dict(a=24, b=24, pa=n, pb=n)) for n in (22, 24, 25, 26, 36, 60, 72, 84)]
+            for x in pool.imap(spans, wide):
+                print('期限の行数', *x, flush=True)
+            for m, ref in product(('waiti', 'waitx'), ('DA', 'DB')):
+                sets = [{q: x for q, x in zip((3, 6, 8, 11), c) if x is not None} for c in product((None, 0, 1), repeat=4)][1:]
+                got = pool.map(one, [(m, str(q), dict(ref=ref, pins=q), dict(a=LIMITS[m], b=LIMITS[m])) for q in sets], chunksize=2)
+                bad = [(n, {k: len(t[k]) for k in ('D146', 'D152', '遅い') if t[k]}) for _, n, t in got if t['D146'] or t['D152'] or t['遅い'] or t['整定しない']]
+                print(f"{m} の {ref} の出力ごとの組み合わせ {len(got)} 通り: 違反か止まった後の書き始めが出るもの {len(bad)} 通り {bad}、どの場面でも書かないもの {sum(t['最長'] == 0 for _, _, t in got)} 通り", flush=True)
         sys.exit()
     if 'control' in sys.argv:
         # 対照: 判定が違反を見つけられること。選択を L に固定した上で RX の出力を全部 H にすると、選択込み（D152）でも同じ 6 場面が出るはず

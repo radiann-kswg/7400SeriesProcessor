@@ -243,11 +243,11 @@ def simulate(parts, sets, a, b, late=None, after=False, at=None):
             if not bool((moved != 0).any()):
                 return zero
         return moved
-    never = {'a': mask(('a', 10**9)), 'b': mask(('b', 10**9))}
+    never = {k: mask((k, 10**9)) for k in ('a', 'b', 'pa', 'pb')}
     rc = {k: (mask((k, 'low')), mask((k, 'high'))) for k in ('rc', 'rc2')}
     hot, hot2 = zero | rc['rc'][1], zero | rc['rc2'][1]
-    chg = ('CHGA', 'CHGB') if any(n == 'CHGA' for n in v) else ('TOKEN', 'PASS2')
-    age = {k: Count(zero, x) for k, x in (('a', a), ('b', b))}
+    chg = dict(zip('abpq', R.charge(parts)))
+    age = {k: Count(zero, x) for k, x in zip('abpq', (a, b, R.PRE, R.PRE))}
     high, low, age2, idle2 = Count(zero, R.LIMIT), Count(zero, R.OFF), Count(zero, R.LIMIT), Count(zero, R.OFF)
     armed, bad, lastlow = one, zero, zero
     m = {k: dict(prev=zero, run=Count(zero, R.LONG + 1), long=zero, f=Count(zero, 2), g=Count(zero, 2), at=zero, late=zero) for k in ('WE_n', 'WR_n')}
@@ -282,7 +282,7 @@ def simulate(parts, sets, a, b, late=None, after=False, at=None):
 
     for i in range(ROWS):
         on = T['on'][i] | zero
-        for k, net in zip('ab', chg):
+        for k, net in chg.items():
             if i:
                 age[k].step(v[net], ~v[net])
         armed = armed & ~T['drop'][i]
@@ -294,6 +294,8 @@ def simulate(parts, sets, a, b, late=None, after=False, at=None):
             v[k] = T[k][i] | zero
         for k in 'ab':
             v['EXPA_n' if k == 'a' else 'EXPB_n'] = (~age[k].at_least(age[k].top) | never[k]) if i else zero
+        v['EXPA'], v['EXPB'] = (age[k].at_least(age[k].top) & ~never[k] for k in 'ab')
+        v['PREA'], v['PREB'] = age['p'].at_least(R.PRE) & ~never['pa'], age['q'].at_least(R.PRE) & ~never['pb']
         v['HOT'], v['HOT2'], v['LOG'] = hot, hot2, log
         if late and after:  # 固着の始まりを、同じ行の出来事が落ち着いた後に入れる
             bad = bad | settle() & on
@@ -352,7 +354,7 @@ def clash(parts, x, y):
 
 
 def limits(m):
-    return (24, 24) if m == 'wait' else (R.WAIT, R.WAIT)
+    return (24, 24) if m in ('wait', 'waitg', 'waitx') else (R.WAIT, R.WAIT)
 
 
 def hidden(parts, a, b, x):
@@ -579,7 +581,7 @@ def clean(m, step=512):
     JOB.update(parts=parts, limit=(a, b))
     solo = cleanwork([[x] for x in ev])
     sets = [[ev[i], ev[j]] for i, j in pairs]
-    with Pool() as pool:
+    with Pool(1 if GPU else None) as pool:  # GPU のときは子を増やさない（Windows では子が 1 本ずつ torch と CUDA を読み込み、端末のメモリを使い切った）
         chunks = [sets[k:k + step] for k in range(0, len(sets), step)]
         got = [x for r in (map if GPU else pool.imap)(cleanwork, chunks) for x in r]
         hit = [q for q, x in enumerate(got) if '取引の外' in x and not any('取引の外' in solo[i] for i in pairs[q])]
