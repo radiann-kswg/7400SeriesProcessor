@@ -7,7 +7,7 @@
 足す IC は 2 個。足の番号は模型の中の割り当て。
     S1 74x32  S_WOE_n = LOE_n OR LOCK_n（U19・U20 の 1 番へ。LOE_n は J12 へもそのまま出す）、BUSY = LOCK OR LOCKQ、ALM_n = BUSY OR ALLH
     S2 74x21  ALLH = LOE_n・LBUF_n・S_WOE_n・PWE_n が全部 H、PRE2_n = PRE_n AND ALM_n（U22.10 へ）
-LOCKQ は U8 の空き（18 → 19 番。UPD で取り込む）。1 語が終わった後の 1 周（15.6 ms）は見張らない。形 plain は LOCKQ を使わず、LOCK だけで見張りを止める（比べるため）。
+LOCKQ は U8 の空き（18 → 19 番。UPD で取り込む）。1 語が終わった後の 1 周以内（7.8 ms まで）は見張らない。形 plain は LOCKQ を使わず、LOCK だけで見張りを止める（比べるため）。
 PD の受け渡しは、pmem が LOE_n の L から 0.8〜4.3 us 後に LBUF_n を L にし、その前に記憶の出力を止める、とふるまいだけで置く（sim_loader.py と同じ数）。
 """
 import sys

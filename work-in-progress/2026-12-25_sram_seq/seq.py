@@ -115,7 +115,7 @@ class Bench:
         end = s.t + d
         while s.h and s.h[0][0] <= end:
             s.t, _, j = heapq.heappop(s.h)
-            if j[0] == "osc":                                              # P1 = 4 分周、UPD = 512 分周（1 周 15.6 ms）
+            if j[0] == "osc":                                              # P1 = 4 分周、UPD = 256 分周（1 周 7.8 ms）
                 s.at(OSC * 4, ("osc",)); s.put("P1", 1 - s.v["P1"]) if "P1" not in s.stuck else None
                 s.c = getattr(s, "c", 0) + 1
                 if s.c % 128 == 0: s.put("UPD", 0)
@@ -132,7 +132,7 @@ class Bench:
         u, w = s.ups, s.writes; s.go(s.r.randint(0, 16_000_000)); s.key()
         if inject: s.go(inject[2]); s.fault(*inject[:2])
         s.go(60_000_000)
-        if s.v["LOCK"] and not s.v["ERR"]: s.go(240_000_000)              # 時間切れ（最長 172 ms）まで待つ
+        if s.v["LOCK"] and not s.v["ERR"]: s.go(240_000_000)              # 時間切れ（最長 約 86 ms）まで待つ
         return s.ups - u, s.writes - w, s.v["ERR"], s.v["LOCK"]
 
 
