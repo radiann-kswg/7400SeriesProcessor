@@ -1,10 +1,12 @@
 """PD がぶつかり続ける故障を、故障 1 つと 2 つに分けて、5 V の供給の側から数える（机上の模型と理想の出力。実測ではない。README 8.7 節）。
 形と故障の入れ方は回路の担当の ../2026-12-24_loader_mark16（mark16.py、pd_drivers.py の whole）と同じ。こちらは状態・語・抵抗の置き方を振り、ローダの 5 V から出る分と、記憶（J10）の 5 V から出る分を分ける。
-使い方: python3 -B pd_two.py [1本 | IC | 保持]
+使い方: python3 -B pd_two.py [1本 | IC | 許可 | 保持]
   既定 = 二重故障（下の TWO）の表と J10 の降下。1本 = 線 1 本の固着を全部の線で（約 20 分）。IC = 共通の許可の L 固着と、IC 1 個の出力が全部 L。どれも 4 並列。
+  許可 = 共通の許可の L 固着に、個別の許可 5 本のどれかの組の L を重ねる（約 6 分）。許可を止めるゲートを IC へどう分けるかの比べ
   保持 = 二重故障の間に降圧器だけが止まったときの J10（ngspice 42 が要る）"""
 import math, sys
 from collections import Counter
+from itertools import combinations, product
 from multiprocessing import Pool
 from loader_forms import OUT, P, mark16
 from check_loader import WI
@@ -147,6 +149,32 @@ def sweep(kind):
     for k, st, a, b, c, t, e in sorted(rows, key=lambda r: -r[2]): print(f'| {k} | {st} | {a:.1f} | {b:.1f} | {c:.1f} | {t:.0f} | {e} |')
 
 
+def enables():
+    """5 本の許可の線そのものを L にする（ゲートの手前へ戻る監視の枝は分けていない）。IC 1 個にまとめたゲートの全出力 L は、その組の行を見る。"""
+    E = ('WOE_n', 'MOE1_n', 'MOE2_n', 'MOE_n', 'UOE_n'); sets = [c for n in range(1, 6) for c in combinations(E, n)]
+    with Pool(4) as pool:
+        clash = lambda a, b, m: a > 0 and b > 0 or m is not None and (b if m else a) > 0
+        codex = [sum(sum(t for g, t in seg.items() if clash(*g[i])) >= 1_000_000 for i in range(16)) for _, seg, _ in pool.map(run, [((TWO[0], n), STATE[1], 0xA55A, 0x2F00, 0x35) for n in E])]
+        assert codex == [7, 4, 4, 6, 16], codex              # Codex の branch_off.py（157eb37）の「追加なし」。線ごとの累計が 1 ms 以上の本数（UOE_n は走査で語が替わり、同時には 9 本）
+        got = pool.map(run, [((TWO[0], *c), STATE[1], *w) for c in sets for w in WORDS], chunksize=1)
+    assert all(err == 1 for *_, err in got); big = {}
+    for c in sets:
+        segs = [seg for job, seg, _ in got if job[0][1:] == c]
+        big[c] = {w: tuple(max(x[k] for x in xs) for k in (0, 1, 3)) for w in WAYS for xs in [[amps(g, *WAYS[w]) for seg in segs for g, t in seg.items() if t >= 1_000_000]]}
+    print('待機中、共通の許可の L 固着と重なったときの最大（mA。それぞれ別の語での最大）\n| L になる許可 | ' + ' | '.join(f'{w}: ローダの 5 V／記憶の 5 V／記憶の足 1 本' for w in WAYS) + ' |\n|---|' + '---:|'*len(WAYS))
+    for c in sets: print(f'| {"・".join(c)} | ' + ' | '.join('／'.join(f'{v:.1f}' for v in x) for x in big[c].values()) + ' |')
+    for k in (2, 3):
+        parts = {frozenset(tuple(e for e, j in zip(E, g) if j == i) for i in range(k)) for g in product(range(k), repeat=5)}
+        ways = sorted(((max(max(big[c]['56 本 680 Ω'][:2]) for c in q), sorted(q)) for q in parts if len(q) == k and all(0 < len(c) < 5 for c in q)), key=lambda x: (round(x[0], 3), x[1]))
+        print(f'\nIC {k} 個に分ける {len(ways)} 通り: 一番小さい {ways[0][0]:.1f} mA = {ways[0][1]}、一番大きい {ways[-1][0]:.1f} mA = {ways[-1][1]}')
+    for w in WAYS: a = big[E[:4]][w]; print(f'{w}: 4 本を 1 個にまとめた場合の J10 の谷の余り ローダの側 {worst(a[0], 0)}、記憶の側 {worst(0, a[1])} mV')
+
+
+def worst(ldr, mem):
+    est = next(v[0] for k, v in P.FRAME['LOADER_EST'].items() if '58〜60 個' in k) + P.HEX + P.FRAME['HEX_DICC']
+    return f'{j10(est, ldr, mem, ldr)[2]:+.2f}'              # ローダの H の分は、全部が記憶の側の GND へ帰ると置く（大きい側）
+
+
 def hold():
     """loader_hold.py と同じ模型・悪い側。負荷は (ローダ mA, J10 へ足す mA)。止まった後に負荷は増えない。"""
     import loader_hold as H
@@ -160,4 +188,4 @@ def hold():
 
 
 if __name__ == '__main__':
-    self_check(); hold() if sys.argv[1:] == ['保持'] else sweep(sys.argv[1]) if sys.argv[1:] else two()
+    self_check(); {'保持': hold, '許可': enables}[sys.argv[1]]() if sys.argv[1:] in (['保持'], ['許可']) else sweep(sys.argv[1]) if sys.argv[1:] else two()
