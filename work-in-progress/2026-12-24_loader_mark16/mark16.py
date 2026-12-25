@@ -52,6 +52,8 @@ def logic(part, g, q, up):
             elif not g(15): q[i] = 0
         return {y: q[i] for i, y in enumerate((4, 5, 6, 7, 9, 10, 11, 12))}
     if part == "74x86": return {3: g(1) ^ g(2), 6: g(4) ^ g(5), 8: g(9) ^ g(10), 11: g(12) ^ g(13)}
+    if part == "74x4075": return {9: g(1) | g(2) | g(8), 6: g(3) | g(4) | g(5), 10: g(11) | g(12) | g(13)}
+    if part == "74x20": return {6: 1 - (g(1) & g(2) & g(4) & g(5)), 8: 1 - (g(9) & g(10) & g(12) & g(13))}
     if "@" in part: return fault_ic(part)(g)
     return I.logic(part, g, q, up)
 
@@ -62,8 +64,8 @@ def fault_ic(part):
     return lambda g: {19: int(bool(g(1)) or kind != "eq" and any(g(p) != g(p + 1) for p in (2, 4, 6, 8, 11, 13, 15, 17) if p != skip))}
 
 
-def set_form(form):
-    """形の配線の写しを作る。Pool を作る前に呼ぶ。返すのは IC の数。"""
+def set_form(form, more=None):
+    """形の配線の写しを作る。Pool を作る前に呼ぶ。返すのは IC の数。more(部品の表) は、さらに配線を変えて、足す IC の一覧を返す（last_step.py）。"""
     wide = form.endswith("+b3"); form = form.removesuffix("+b3"); cross = form.endswith("+x"); assert cross or not wide; form = form.removesuffix("+x"); rec = form.endswith("+rec"); form = form.removesuffix("+rec"); assert rec or not cross; base = form.replace("+mark16", "") if form != "mark16" else "元"
     n = I.set_form(base)
     if "mark16" not in form: return n
@@ -98,6 +100,7 @@ def set_form(form):
     if wide:
         assert (u34["2"], u34["4"], u37["3"], u37["7"]) == ("G1", "GND", "G1", "GND"); u34 |= {"2": "X8D", "4": "X10D"}; u37 |= {"3": "X8C", "7": "X10C"}
         new.append(("N14", "74x02", 14, dict(p2="GY2_n", p3="LD8", p1="X8D", p5="G1_n", p6="LD8", p4="X8C", p8="GY2_n", p9="LD10", p10="X10D", p11="G1_n", p12="LD10", p13="X10C")))
+    if more: comp += [{"ref": r, "part": p, "pins": I.pins(k, **u)} for r, p, k, u in new]; new = more({c["ref"]: c for c in comp if "ref" in c})
     comp += [{"ref": r, "part": p, "pins": I.pins(k, **u)} for r, p, k, u in new]
     refs = [c["ref"] for c in comp if "ref" in c]; assert len(refs) == len(set(refs)), "番号が重なっている"
     own = {c.get("ref") for c in I.BASE}; ic = [c for c in comp if "part" in c]; a = [c for c in ic if c["ref"] in own]; b = [c for c in ic if c["ref"] not in own]
