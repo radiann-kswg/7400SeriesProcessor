@@ -25,8 +25,8 @@ class Bench(W.Bench):
         if s.seen is not None and s.v[net] != was and net in LINES: s.seen.setdefault(net, []).append(s.t)
 
 
-def parts(mask):
-    ic = W.parts("watch")
+def parts(mask, ic=None):
+    ic = ic or W.parts("watch")
     if mask:
         ic["D"] = ("遅れ", {1: "CLR_n", 2: "CLRM_n"})
         gates = [(r, a, b, y) for r in ("M1", "M2") for a, b, y in ((1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11))]
