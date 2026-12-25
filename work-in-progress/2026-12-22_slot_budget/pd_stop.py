@@ -38,7 +38,7 @@ def bad(job):
     hit = lambda: max(map(float, re.findall(r'最長 (\S+) ms', s.take())), default=0)
     hit(); was, n0, t0, a0 = mem(), s.we_seen, s.t, COUNT(s); s.watch, s.log = {'ERR'}, []; mark = None
     for x in nets: s.fault(x, 0)
-    for _ in range(200 if ms else 40):                     # 書込み中は、残りの書込みと時間切れ（最長 172 ms）まで見る
+    for _ in range(200 if ms else 40):                     # 書込み中は、残りの書込みが終わるまで見る（UPD は 7.8 ms 周期で、ふだんの 1 語は 12 周 = 約 94 ms）
         s.go(MS)
         if mark is None and s.v['ERR']: mark = ((next(t for t, n, x in s.log if x) - t0)/MS, s.we_seen)
     s.set_keys(set()); s.go(20*MS); ms1, now, n1 = hit(), mem(), s.we_seen; moved = [a for a in range(256) if now[a] != was[a]]

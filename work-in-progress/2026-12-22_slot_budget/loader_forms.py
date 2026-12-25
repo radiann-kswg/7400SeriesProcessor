@@ -1,6 +1,6 @@
 """EEPROM の案のローダに条件の IC を足した形ごとの電流の増分を、配線の写しから数える（机上・資料の最大の値の足し算。実測ではない）。
 写しは回路の担当の ../2026-12-24_loader_mark16/mark16.py、単価と数え方は ../2026-12-23_loader/check_power.py と同じ。型番が未定の IC は HCT 級と置く。
-「別集計」の行は、まだ採っていない形（回路の担当の rearm.py と、設計側〈Codex〉の 3c783fe が足した IC）。
+「別集計」の行は、まだ採っていない形（回路の担当の rearm.py と、設計側〈Codex〉の 3c783fe・845c06a・622794a が足した IC）。
 使い方: python3 -B loader_forms.py"""
 import math, sys
 from collections import Counter
@@ -51,12 +51,13 @@ def main():
             ('同、待機中の見張りまで', '52', every, got[52, 'watchx+mark16+rec+x'], split), ('同、条件と見張りを全部（復旧記録を除く小計）', '58〜60', every, full, split),
             ('SRAM の案', '43', P.SRAM_KEEP, sram[0], stay), ('同、ローダにも読み返しの比較を残す', '45', P.SRAM_KEEP | P.SRAM_BACK, sram[1], stay)]
     t8 = watch.parts('watch3')['T8'][0]                    # 設計側（Codex）の 3c783fe の join.md・clear_edge.py・trip_watch.py が足す IC。型番だけを写した。入力はどれも CMOS の線
-    late, clear, again = [sum(map(one, x)) for x in ((t8, '74x32', '74x74'), ('74x08',)*2, ('74x21',))]; keep = stay[len(new)]
+    late, clear, again, alarm = [sum(map(one, x)) for x in ((t8, '74x32', '74x74'), ('74x08',)*2, ('74x21',), ('74x74', '74x74', '74x32'))]; keep = stay[len(new)]   # alarm は 845c06a の order_clear.py の T13 と second_alarm.py の S4・S5
     rest = full - got[52, 'watchx+mark16+rec+x']           # 配線していない 6〜8 個（語と番地の写し、受付の見張り）の見積もり
     rows += [('（別集計）EEPROM の案、WI のキーを 2 回路の品にした形', '62', every, got[62, 'r62'], split), ('（別集計）同、写しと受付の見張りの見積もりも', '68〜70', every, got[62, 'r62'] + rest, split)]
+    rows += [(f'{name}、個別の停止は 4 個', *v, {4: 4*gate}) for name, *v, _ in rows[-2:]]   # 622794a の pd_cut.py の 4 個の分け方
     for name, n, refs, x, _ in rows[5:7]:
-        rows += [(f'（別集計）{name}、{what}', n, refs, x, {ics: ma}) for what, ics, ma in (('完了を P1 で受け直す', 5, keep + late), ('さらに送る 7 線の禁止', 7, keep + late + clear), ('さらに再検査 S3', 8, keep + late + clear + again))]
-    print(f'別集計で SRAM の案に足す分: 完了の受け直し 3 個 ＋{late:.2f}、送る 7 線の禁止 2 個 ＋{clear:.2f}、再検査 1 個 ＋{again:.2f} mA')
+        rows += [(f'（別集計）{name}、{what}', n, refs, x, {ics: ma}) for what, ics, ma in (('完了を P1 で受け直す', 5, keep + late), ('さらに送る 7 線の禁止', 7, keep + late + clear), ('さらに再検査 S3', 8, keep + late + clear + again), ('さらに消去の 2 段と別の印', 11, keep + late + clear + again + alarm))]
+    print(f'別集計で SRAM の案に足す分: 完了の受け直し 3 個 ＋{late:.2f}、送る 7 線の禁止 2 個 ＋{clear:.2f}、再検査 1 個 ＋{again:.2f}、消去の 2 段と別の印 3 個 ＋{alarm:.3f} mA')
     print('\n状態ごとの最大（所有者決定 2026-12-25 17:30: 比べるのはこの値で、表示の故障 1 つまで含める。仮の値 500 mA は変えない。mA、切り上げ）')
     print('| 形 | IC | 状態 | ＋16 進表示 | ＋表示の故障 | 仮の値 500 mA の残り | 個別の停止（SRAM の案は見張りも）を入れた IC | 同、＋16 進表示 | 同、＋表示の故障 | 残り |\n|---|---:|---|---:|---:|---:|---:|---:|---:|---:|')
     for name, n, refs, x, stop in rows:                    # x は、EEPROM の案では 37 個との差、SRAM の案では LOADER_EST の単純な和
