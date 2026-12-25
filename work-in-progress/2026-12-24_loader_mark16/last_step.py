@@ -2,9 +2,10 @@
 
     python3 -B last_step.py quick [形 …]    Codex が挙げた線だけ（形 1 つに約 1 分）
     python3 -B last_step.py [形 …]          全部の線（4 コアで形 1 つに約 40 分）。記録は LOG に足し、途中からやり直せる
+    python3 -B last_step.py cut [形 …]      1 語の途中の 60 通りの時刻で、LOCK を 3 ms だけ L にする（形 1 つに約 10 分）
     python3 -B last_step.py normal [形 …]   正常な操作と、片側の EEPROM が書けない 256 通り（mark16.py の同じ試験。約 25 分）
 
-形はどれも watchx+mark16+rec+x+b3（53 個）に重ねる。足の番号は模型の中の割り当て（74x4075・74x20 も照合前）。
+形はどれも watchx+mark16+rec+x+b3（53 個）に重ねる。足の番号は一次資料と一致（README 7 章）。
     53    足さない
     c54   Codex の 54 個: 完了の合図を、印の組でない・語が合っている・異常が無い、でも確かめる（NEXT_n）。74x32
     c55   Codex の 55 個: c54 に、U21 を最終段で止める RCO の反転（74x00）
@@ -14,6 +15,7 @@
           最終段は U21 の 4 本の出力から直に判定する（RCO も U26 も通らない）
     s56   s55 に、書込み中の長さを UPD で数える 74x161 を足す。15 周（約 0.23 秒）を超えたら、次の照合で異常にする
     s57   s56 に AND を 1 個（74x08）足し、長すぎるときは照合の合図を待たず、異常の記憶 U22 のプリセットへも直に入れる
+    s58   s57 に 74x151 を 1 個足し、記録（N8）が済んだ組をもう一度書き始めたら、書く前に異常にする。N17 は LOCK でなく WI_n で消す（LOCK が途中で切れても、数えが続く）
 """
 import json, os, sys
 from collections import Counter
@@ -23,7 +25,7 @@ from pathlib import Path
 import mark16 as K
 from mark16 import I, WI, Sim
 
-BASE = "watchx+mark16+rec+x+b3"; FORMS = ("53", "c54", "c55", "c55w", "s55", "s56", "s57")
+BASE = "watchx+mark16+rec+x+b3"; FORMS = ("53", "c54", "c55", "c55w", "s55", "s56", "s57", "s58")
 LOG = Path(os.environ.get("LAST_LOG", "last_step.log"))
 
 
@@ -41,13 +43,16 @@ def wire(form):
             if form == "c55": new.append(("N16", "74x00", 14, dict(p1="RCO", p2="RCO", p3="COUNT", p4="GND", p5="GND", p9="GND", p10="GND", p12="GND", p13="GND")))
             if form == "c55w": new.append(("N16", "74x00", 14, dict(p1="W0", p2="W1", p3="NW", p4="NW", p5="NW", p6="WW", p9="GY3_n", p10="GY3_n", p8="GG", p12="WW", p13="GG", p11="COUNT")))
             return new
-        put("U21", ("VCC",), p7="COUNT"); late = "LONG" if form in ("s56", "s57") else "GND"
+        put("U21", ("VCC",), p7="COUNT"); late = "GND" if form == "s55" else "LONG"
         new = [("N15", "74x4075", 14, dict(p1="NE", p2="LATE", p8=late, p9="REJECT", p3="DIFF", p4="ERR", p5="DONE_n", p6="NEXT_n", p11="DIFF", p12="ERR", p13="DONE_n", p10="END2_n")),
                ("N16", "74x20", 14, dict(p1="W0", p2="W1", p4="G0", p5="G1", p6="COUNT", p9="GND", p10="GND", p12="GND", p13="GND"))]
         if form != "s55": new.append(("N17", "74x161", 16, dict(p1="LOCK", p2="UPD", p3="GND", p4="GND", p5="GND", p6="GND", p7="VCC", p9="VCC", p10="VCC", p15="LONG")))
-        if form == "s57":
+        if form in ("s57", "s58"):
             put("N7", ("PRE_n",), p11="PRE0_n"); new[1][3].update(p9="LONG", p10="LONG", p12="LONG", p13="LONG", p8="LONG_n")
             new.append(("N18", "74x08", 14, dict(p1="PRE0_n", p2="LONG_n", p3="PRE_n", p4="GND", p5="GND", p9="GND", p10="GND", p12="GND", p13="GND")))
+        if form == "s58":                                                                  # 記録が済んだ組をもう一度書き始めたら、書く前に止める
+            new[2][3].update(p1="WI_n", p7="LOCK"); new[3][3].update(p3="PRE1_n", p4="PRE1_n", p5="REP_n", p6="PRE_n", p9="G0", p10="LOCK", p8="GA")
+            new.append(("N19", "74x151", 16, dict(p1="R3L", p2="R2L", p3="R1L", p4="GND", p12="GND", p13="GND", p14="GND", p15="GND", p11="GA", p10="G1", p9="W0", p7="S0", p6="REP_n")))
         return new
     return None if form == "53" else more
 
@@ -108,6 +113,16 @@ def run(form, nets, words):
         print(flush=True)
 
 
+def cut(job):
+    """1 語の始めから k×4 ms 後に、LOCK を 3 ms だけ L にする。もう一度書いた回数と、その後の様子。"""
+    k, miss, seed = job; a, v = 0x35, 0xF935; s = Sim(seed, lambda i: v if i == a else 0x2F00); s.load(a, v); s.switch(write=True); w0 = s.we_seen
+    if miss is not None:
+        chip = s.mem[miss]; step = chip.step; chip.step = lambda t, adr, dq, we, oe, y: step(t, adr, dq, 1 if s.v["LOCK"] and s.v["G0"] and s.v["G1"] else we, oe, y)
+    s.set_keys({WI}); s.go(4_000_000 * k + 1_000_000); s.fault("LOCK", 0); s.go(3_000_000); s.stuck.pop("LOCK"); s.put("LOCK", None, "fault")
+    s.go(200_000_000); s.set_keys(set()); s.go(300_000_000); n = s.we_seen - w0
+    return job, f"PWE_n の L {'12 回' if n == 12 else '12 回より少ない' if n < 12 else '12 回より多い'}・番地は{'進んだ' if s.num('LC', 8) == a + 1 else '進まない' if s.num('LC', 8) == a else '余分に進んだ'}・語は{'正しい' if s.word(a) == v else '違う'}・{'異常の印' if s.v['ERR'] else '印なし'}{'、書込み中の灯が消えない' if s.v['LOCK'] and not s.v['ERR'] else ''}"
+
+
 QUICK = ["OK_L", "OK_H", "DONE_n", "PD9", "LD9", "NEXT_n", "END2_n", "STOP_n", "INVALID", "DIFF", "MATCH", "LATE", "REJECT", "RCO", "COUNT", "GY3_n", "LONG", "LONG_n", "PRE_n", "UP_n", "BCLR_n", "LOCK", "VZ_n"]
 
 if __name__ == "__main__":
@@ -116,4 +131,12 @@ if __name__ == "__main__":
         if "normal" in args:
             import types
             K.set_form = lambda f, _s=K.set_form, w=wire(form): _s(BASE, w); sys.argv = ["mark16.py", BASE]; print(f"\n# {form}"); K.main()
+        elif "cut" in args:
+            n = set_form(form); print(f"\n## 形 {form}（IC {n} 個）: 1 語の途中で LOCK が 3 ms だけ L\n", flush=True)
+            with Pool(4, init, (form,)) as pool: got = pool.map(cut, [(k, m, s) for m in (None, 0, 1) for s in (7, 12) for k in range(60)], chunksize=2)
+            for miss in (None, 0, 1):
+                c = {}
+                for (k, m, _), r in got:
+                    if m == miss: c.setdefault(r, []).append(k * 4 + 1)
+                print("両側とも書ける:" if miss is None else f"{('下位', '上位')[miss]}の側が最後の組を書けない:"); [print(f"- {r}: {len(x)}（{min(x)}〜{max(x)} ms）") for r, x in sorted(c.items(), key=lambda y: -len(y[1]))]
         else: run(form, QUICK if "quick" in args else None, [(0xF935, 7), (0xFB35, 12)] if "quick" in args else [(0xF935, 7)])

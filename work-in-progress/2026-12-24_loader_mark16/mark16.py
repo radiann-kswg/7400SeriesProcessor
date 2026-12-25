@@ -54,6 +54,7 @@ def logic(part, g, q, up):
     if part == "74x86": return {3: g(1) ^ g(2), 6: g(4) ^ g(5), 8: g(9) ^ g(10), 11: g(12) ^ g(13)}
     if part == "74x4075": return {9: g(1) | g(2) | g(8), 6: g(3) | g(4) | g(5), 10: g(11) | g(12) | g(13)}
     if part == "74x20": return {6: 1 - (g(1) & g(2) & g(4) & g(5)), 8: 1 - (g(9) & g(10) & g(12) & g(13))}
+    if part == "74x151": y = 0 if g(7) else g((4, 3, 2, 1, 15, 14, 13, 12)[g(11) + 2 * g(10) + 4 * g(9)]); return {5: y, 6: 1 - y}
     if "@" in part: return fault_ic(part)(g)
     return I.logic(part, g, q, up)
 
