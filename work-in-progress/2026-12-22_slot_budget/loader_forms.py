@@ -6,9 +6,10 @@ from collections import Counter
 from pathlib import Path
 
 WIP = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(WIP/'2026-12-24_loader_mark16'), str(WIP/'2026-12-23_loader')]
+sys.path[:0] = [str(WIP/'2026-12-24_loader_mark16'), str(WIP/'2026-12-23_loader'), str(WIP/'2026-12-25_sram_seq')]
 import mark16                                              # noqa: E402
 import check_power as P                                    # noqa: E402
+import watch                                               # noqa: E402  SRAM の案の手順に、個別の停止と見張りを足した下書き（回路の担当）
 
 OUT = {p: set(d) for p, d in P.DEPS.items()} | {           # 出力の足。check_hold.py の表に無い型の分
     '74x30': {8}, '74x540': set(range(11, 19)), '74x259': {4, 5, 6, 7, 9, 10, 11, 12}, '74x86': {3, 6, 8, 11}, '74x21': {6, 8}}
@@ -38,18 +39,23 @@ def main():
         if row and not form.startswith('watch+'): assert abs(row[0][0] - 261.653 - x) < .001, (form, x, row)
     mark16.set_form('元'); ics = P.chips(); every = [c['ref'] for c in ics[20:]]
     full = next(v[0] for k, v in est.items() if '58〜60' in k) - 261.653; sram = next(v for k, v in est.items() if k.startswith('SRAM'))
-    gate = P.ICC_CMOS + (P.CPD + 4*P.CL)*P.VCC*P.F*1e3     # 個別の停止に足す 74x32 を 1 個。入力はどれも CMOS の線
+    one = lambda part: P.ICC_CMOS + (P.CPD + len(OUT[part])*P.CL)*P.VCC*P.F*1e3
+    gate = one('74x32')                                    # EEPROM の案の個別の停止に足す 74x32 を 1 個。入力はどれも CMOS の線
+    a, b = watch.F.parts(0), watch.parts('watch'); new = [b[r] for r in b if r not in a and r != 'U19']   # SRAM の案で足す IC。U19 は共通部で数えてある
+    assert [p for p, _ in new] == ['74x32', '74x21'] and not {n for _, pins in new for n in pins.values()} & {*P.TTL_H, *P.TTL_L}
+    split, stay = {2: 2*gate, 3: 3*gate}, {len(new): sum(one(p) for p, _ in new)}   # LBUF_n は、いまの U24 の 5 番と同じく CMOS の H と置く。LOCKQ は U8 の空きの FF で、U8 は前から出力 8 本とも動くと数えてある
+    print(f'\nSRAM の案の個別の停止と見張り: {len(new)} 個で ＋{stay[len(new)]:.2f} mA')
     print('\n状態ごとの最大（所有者決定 2026-12-25 17:30: 比べるのはこの値で、表示の故障 1 つまで含める。仮の値 500 mA は変えない。mA、切り上げ）')
-    print('| 形 | IC | 状態 | ＋16 進表示 | ＋表示の故障 | 仮の値 500 mA の残り | 個別の停止も入れた IC | 同、＋16 進表示 | 同、＋表示の故障 | 残り |\n|---|---:|---|---:|---:|---:|---:|---:|---:|---:|')
-    rows = [('EEPROM の案、いまの配線', '37', every, 0, (2, 3)), ('同、印の条件', '44', every, got[44, 'mark16'], (2, 3)), ('同、印の条件と完了の記録', '48', every, got[48, 'mark16+rec'], (2, 3)),
-            ('同、待機中の見張りまで', '52', every, got[52, 'watchx+mark16+rec+x'], (2, 3)), ('同、条件と見張りを全部（復旧記録を除く小計）', '58〜60', every, full, (2, 3)),
-            ('SRAM の案', '43', P.SRAM_KEEP, sram[0], (1,)), ('同、ローダにも読み返しの比較を残す', '45', P.SRAM_KEEP | P.SRAM_BACK, sram[1], (1,))]
+    print('| 形 | IC | 状態 | ＋16 進表示 | ＋表示の故障 | 仮の値 500 mA の残り | 個別の停止（SRAM の案は見張りも）を入れた IC | 同、＋16 進表示 | 同、＋表示の故障 | 残り |\n|---|---:|---|---:|---:|---:|---:|---:|---:|---:|')
+    rows = [('EEPROM の案、いまの配線', '37', every, 0, split), ('同、印の条件', '44', every, got[44, 'mark16'], split), ('同、印の条件と完了の記録', '48', every, got[48, 'mark16+rec'], split),
+            ('同、待機中の見張りまで', '52', every, got[52, 'watchx+mark16+rec+x'], split), ('同、条件と見張りを全部（復旧記録を除く小計）', '58〜60', every, full, split),
+            ('SRAM の案', '43', P.SRAM_KEEP, sram[0], stay), ('同、ローダにも読み返しの比較を残す', '45', P.SRAM_KEEP | P.SRAM_BACK, sram[1], stay)]
     for name, n, refs, x, stop in rows:                    # x は、EEPROM の案では 37 個との差、SRAM の案では LOADER_EST の単純な和
         part = {'共通部': ics[:20], '書込みの手順': [c for c in ics[20:] if c['ref'] in refs]}; items, _ = P.build(part)
-        if len(stop) == 1:                                 # 手順の 4 個（0.544）と送る側 12 個は、どの状態でも流れると置く
+        if stop is stay:                                   # 手順の 4 個（0.544）と送る側 12 個は、どの状態でも流れると置く
             x -= sum(ma for _, _, ma, _, _ in items); assert abs(x - .544 - P.SEND_ICS*P.ICC_CMOS - (P.SEND_ICS*P.CPD + P.SEND_OUT*P.CL)*P.VCC*P.F*1e3 - P.SEND_LC*P.DICC['HCT']) < .001
         a, st = max((P.at(items, st, tuple(part)) + P.HEX_BY[st], st) for st in P.STATES); a += x; f = P.FRAME['HEX_FAULT']
-        up = lambda y: '・'.join(dict.fromkeys(str(math.ceil(y + k*gate)) for k in stop)); left = lambda y: f'{500 - math.ceil(y):+d}'
-        print(f'| {name} | {n} | {st} | {math.ceil(a)} | {math.ceil(a + f)} | {left(a + f)} | ＋{"か".join(map(str, stop))} | {up(a)} | {up(a + f)} | {left(a + f + max(stop)*gate)} |')
+        up = lambda y: '・'.join(dict.fromkeys(str(math.ceil(y + k)) for k in stop.values())); left = lambda y: f'{500 - math.ceil(y):+d}'
+        print(f'| {name} | {n} | {st} | {math.ceil(a)} | {math.ceil(a + f)} | {left(a + f)} | ＋{"か".join(map(str, stop))} | {up(a)} | {up(a + f)} | {left(a + f + max(stop.values()))} |')
 
 if __name__ == '__main__': main()
