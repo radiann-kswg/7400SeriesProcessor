@@ -278,17 +278,17 @@ def main():
     for name, hows in LOADER_NOW.items():
         for how, (b, h, f) in hows.items():
             print(f'| {name} | {how} | {b} | {h} | {f} | {cap - f} |')
-            if f > cap: bad.append(f'ローダが仮の値を超える {name} {how}')
+            if f > cap and how.startswith('状態'): bad.append(f'ローダが仮の値を超える {name} {how}')   # 比べるのは状態ごとの最大（所有者決定 2026-12-25 17:30）。単純な和は参考
     hexadd = 107 + HEX_DICC                               # 16 進表示の上限（hex_view2/DESIGN.md 7 章、check_power.py と同じ 107）と入力の増分。前の数え方の HEX_VIEW（106）は変えない
     est = [(f'{n}{"" if lo == hi else "・" + w}', x + hexadd) for n, (lo, hi) in LOADER_EST.items() for w, x in (('下', lo), ('上', hi)) if w == '下' or lo != hi]
     est.append(('EEPROM の案（いまの配線の 37 個）', 261.653 + hexadd))
     up = lambda x: math.ceil(x - 1e-9)                    # 上限なので、足してから切り上げる（設計側の照合 2026-12-24 14:22）
-    print(f'\n見積もりの値（回路の担当、2026-12-24。配線していない。判定には入れない）。故障は 1 つと数える（表示の故障 {HEX_FAULT} mA か、PD がぶつかり続ける故障（16 本が 1 本ずつ。二重故障は pd_two.py） {"・".join(f"{r} で {x:.1f} mA" for r, x in PD_CLASH.items())}）')
+    print(f'\n見積もりの値（回路の担当、2026-12-24。配線していない。判定には入れない）。単純な和なので参考。比べるのは状態ごとの最大で、loader_forms.py の表。故障は 1 つと数える（表示の故障 {HEX_FAULT} mA か、PD がぶつかり続ける故障（16 本が 1 本ずつ。二重故障は pd_two.py） {"・".join(f"{r} で {x:.1f} mA" for r, x in PD_CLASH.items())}）')
     print(f'| 見積もり | ＋16 進表示 | ＋表示の故障 | 仮の値 {cap} mA の残り |' + ''.join(f' ＋PD のぶつかり（{r}） | 仮の値 {cap} mA の残り |' for r in PD_CLASH) + '\n|---|---:|---:|---:|' + '---:|---:|'*len(PD_CLASH))
     for n, h in est: print(f'| {n} | {up(h)} | {up(h + HEX_FAULT)} | {cap - up(h + HEX_FAULT):+d} |' + ''.join(f' {up(h + x)} | {cap - up(h + x):+d} |' for x in PD_CLASH.values()))
     # 記憶の 2 案を 1 枚で並べる（二者 DR の材料）。pmem の側に置く保護の最終段の仮の割り当ては、EEPROM の案では足す IC が 0 個（2026-12-23_pmem_sdp/README.md の表）なので 0 と置く
     share, d = ALLOC['保護の最終段・保持・照合'], dict(est)
-    print(f'\n記憶の 2 案を並べた表（mA。ローダ＋16 進表示。上限の側）\n| 記憶の案 | 故障なし | ＋表示の故障 | 仮の値 {cap} mA の残り | pmem の側の保護（仮の割り当て） | 両方の計（故障なし・＋表示の故障） |\n|---|---:|---:|---:|---:|---:|')
+    print(f'\n記憶の 2 案を並べた表（mA。ローダ＋16 進表示。単純な和で、参考）\n| 記憶の案 | 故障なし | ＋表示の故障 | 仮の値 {cap} mA の残り | pmem の側の保護（仮の割り当て） | 両方の計（故障なし・＋表示の故障） |\n|---|---:|---:|---:|---:|---:|')
     sram = [h for n, h in est if n.startswith('SRAM')]
     for n, hs, x in (('SRAM の案（IC 43〜45 個）', sram, share), ('EEPROM の案、いまの配線（37 個）', [h for k, h in est if 'いまの配線' in k], 0),
                      ('同、印の条件（44 個）', [h for k, h in est if '44 個' in k], 0), ('同、印の条件と完了の記録（48 個）', [h for k, h in est if '48 個' in k], 0), ('同、合わない側の確かめと待機中の見張りも（52 個）', [h for k, h in est if '52 個' in k], 0),

@@ -36,12 +36,20 @@ def main():
     for (n, form), x in got.items():
         row = [v for k, v in est.items() if f'IC {n} 個' in k]
         if row and not form.startswith('watch+'): assert abs(row[0][0] - 261.653 - x) < .001, (form, x, row)
-    mark16.set_form('元'); ics = P.chips(); groups = {'共通部': ics[:20], '書込みの手順': ics[20:]}; items, _ = P.build(groups)
-    print('\n状態ごとの最大で数えた場合（mA、切り上げ）\n| 形 | 状態 | ＋16 進表示 | ＋表示の故障 |\n|---|---|---:|---:|')
-    full = next(v[0] for k, v in est.items() if '58〜60' in k) - 261.653
-    for name, x in (('印の条件（44 個）', got[44, 'mark16']), ('待機中の見張りまで（52 個）', got[52, 'watchx+mark16+rec+x']), ('全部（58〜60 個）', full)):
-        a, st = max((P.at(items, st, tuple(groups)) + P.HEX_BY[st], st) for st in P.STATES)
-        print(f'| {name} | {st} | {math.ceil(a + x)} | {math.ceil(a + x + P.FRAME["HEX_FAULT"])} |')
-
+    mark16.set_form('元'); ics = P.chips(); every = [c['ref'] for c in ics[20:]]
+    full = next(v[0] for k, v in est.items() if '58〜60' in k) - 261.653; sram = next(v for k, v in est.items() if k.startswith('SRAM'))
+    gate = P.ICC_CMOS + (P.CPD + 4*P.CL)*P.VCC*P.F*1e3     # 個別の停止に足す 74x32 を 1 個。入力はどれも CMOS の線
+    print('\n状態ごとの最大（所有者決定 2026-12-25 17:30: 比べるのはこの値で、表示の故障 1 つまで含める。仮の値 500 mA は変えない。mA、切り上げ）')
+    print('| 形 | IC | 状態 | ＋16 進表示 | ＋表示の故障 | 仮の値 500 mA の残り | 個別の停止も入れた IC | 同、＋16 進表示 | 同、＋表示の故障 | 残り |\n|---|---:|---|---:|---:|---:|---:|---:|---:|---:|')
+    rows = [('EEPROM の案、いまの配線', '37', every, 0, (2, 3)), ('同、印の条件', '44', every, got[44, 'mark16'], (2, 3)), ('同、印の条件と完了の記録', '48', every, got[48, 'mark16+rec'], (2, 3)),
+            ('同、待機中の見張りまで', '52', every, got[52, 'watchx+mark16+rec+x'], (2, 3)), ('同、条件と見張りを全部（復旧記録を除く小計）', '58〜60', every, full, (2, 3)),
+            ('SRAM の案', '43', P.SRAM_KEEP, sram[0], (1,)), ('同、ローダにも読み返しの比較を残す', '45', P.SRAM_KEEP | P.SRAM_BACK, sram[1], (1,))]
+    for name, n, refs, x, stop in rows:                    # x は、EEPROM の案では 37 個との差、SRAM の案では LOADER_EST の単純な和
+        part = {'共通部': ics[:20], '書込みの手順': [c for c in ics[20:] if c['ref'] in refs]}; items, _ = P.build(part)
+        if len(stop) == 1:                                 # 手順の 4 個（0.544）と送る側 12 個は、どの状態でも流れると置く
+            x -= sum(ma for _, _, ma, _, _ in items); assert abs(x - .544 - P.SEND_ICS*P.ICC_CMOS - (P.SEND_ICS*P.CPD + P.SEND_OUT*P.CL)*P.VCC*P.F*1e3 - P.SEND_LC*P.DICC['HCT']) < .001
+        a, st = max((P.at(items, st, tuple(part)) + P.HEX_BY[st], st) for st in P.STATES); a += x; f = P.FRAME['HEX_FAULT']
+        up = lambda y: '・'.join(dict.fromkeys(str(math.ceil(y + k*gate)) for k in stop)); left = lambda y: f'{500 - math.ceil(y):+d}'
+        print(f'| {name} | {n} | {st} | {math.ceil(a)} | {math.ceil(a + f)} | {left(a + f)} | ＋{"か".join(map(str, stop))} | {up(a)} | {up(a + f)} | {left(a + f + max(stop)*gate)} |')
 
 if __name__ == '__main__': main()

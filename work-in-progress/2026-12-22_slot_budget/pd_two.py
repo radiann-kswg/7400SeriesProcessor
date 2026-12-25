@@ -167,6 +167,10 @@ def enables():
         parts = {frozenset(tuple(e for e, j in zip(E, g) if j == i) for i in range(k)) for g in product(range(k), repeat=5)}
         ways = sorted(((max(max(big[c]['56 本 680 Ω'][:2]) for c in q), sorted(q)) for q in parts if len(q) == k and all(0 < len(c) < 5 for c in q)), key=lambda x: (round(x[0], 3), x[1]))
         print(f'\nIC {k} 個に分ける {len(ways)} 通り: 一番小さい {ways[0][0]:.1f} mA = {ways[0][1]}、一番大きい {ways[-1][0]:.1f} mA = {ways[-1][1]}')
+    print('\n切替の途中（1 ms より短い組）も入れた最大（56 本 680 Ω）\n| 1 個の IC にまとめた許可 | ローダの 5 V から mA | 記憶の 5 V から mA | ぶつかっているローダの H の本数 |\n|---|---:|---:|---:|')
+    for c in (('MOE1_n', 'UOE_n'), ('WOE_n', 'MOE2_n', 'MOE_n'), ('MOE_n', 'UOE_n'), ('WOE_n', 'MOE2_n'), ('MOE1_n', 'MOE_n'), ('UOE_n',)):
+        gs = [g for job, seg, _ in got if job[0][1:] == c for g in seg]; xs = [amps(g, *WAYS['56 本 680 Ω']) for g in gs]
+        print(f'| {"・".join(c)} | {max(x[0] for x in xs):.1f} | {max(x[1] for x in xs):.1f} | {max(sum(a for a, b, m in g if b or m == 0) for g in gs)} |')
     for w in WAYS: a = big[E[:4]][w]; print(f'{w}: 4 本を 1 個にまとめた場合の J10 の谷の余り ローダの側 {worst(a[0], 0)}、記憶の側 {worst(0, a[1])} mV')
 
 
