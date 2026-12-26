@@ -16,7 +16,7 @@
     {"num": "8", "md": "docs/handouts/7400sCCP8_manual/practice.md", "source_label": "練習　｜　sim で確認した値"},
     {"num": "9", "md": "docs/handouts/7400sCCP8_manual/mul.md", "source_label": "13 × 11　｜　sim/programs/mul_nixie.asm"},
     {"num": "10", "md": "docs/handouts/7400sCCP8_manual/swap.md", "source_label": "カードの替え方　｜　D88・D91〜D93・D157・SLOT"},
-    {"num": "11", "md": "docs/handouts/7400sCCP8_manual/trouble.md", "source_label": "困ったとき"},
+    {"num": "11", "md": "docs/handouts/7400sCCP8_manual/trouble.md", "source_label": "困ったとき　｜　D153・D154・異常の印の手順（12-26 の決定）"},
     {"num": "12", "md": "docs/handouts/7400sCCP8_manual/quick.md", "source_label": "早見表　｜　sim/isa.py"},
     {"num": "13", "md": "docs/handouts/7400sCCP8_manual/kit.md", "source_label": "組み立て編　｜　各カードの ORDER.md・D148"},
     {"num": "14", "md": "docs/handouts/7400sCCP8_manual/solder.md", "source_label": "組み立て編　｜　先行 8 枚の基板データ・D148"},

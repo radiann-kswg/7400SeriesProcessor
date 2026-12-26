@@ -12,4 +12,4 @@ WI を離して書込みが終わると、番地が一つ進みます。FF の�
 
 値が違うときは、すぐに書き直さず、番地が FF か、モードが READ か、D9 が消えているかを確認します。
 
-[5 頁　信号](bus.md) ／ [6 頁　J12](connector.md) ／ [7 頁　ピン](pins.md) ／ [8 頁　実行](run.md) ／ [9 頁　断線](recovery.md)
+[5 頁　信号](bus.md) ／ [6 頁　J12](connector.md) ／ [7 頁　ピン](pins.md) ／ [8 頁　実行](run.md) ／ [9 頁　断線](recovery.md) ／ [13 頁　異常の印](mark.md)

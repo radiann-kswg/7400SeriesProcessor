@@ -3,7 +3,7 @@
   "subtitle": "キー操作から SRAM、CPU、出力まで信号を追う",
   "cover_image": "docs/design/images/arch_loader.png",
   "status": "設計レビュー用 ｜ 版 A・J12 は 29 信号。ローダの内部制御は設計案。断線時の保護と復旧は未実装。",
-  "contents": "3〜5 頁　表示と操作　　6〜7 頁　配線　　8 頁　実行　　9〜11 頁　復旧　　12 頁　早見表",
+  "contents": "3〜5 頁　表示と操作　　6〜7 頁　配線　　8 頁　実行　　9〜11 頁　復旧　　12 頁　早見表　　13 頁　異常の印",
   "note": "操作例はモデルで確かめました。実機での操作と断線試験は未検証です。表紙は通常操作の回路案です。初めての方は 3 頁から、記号やキーの働きを調べる方は 12 頁からお読みください。",
   "chapters": [
     {
@@ -55,6 +55,11 @@
       "num": "10",
       "md": "docs/handouts/7400sCCP8_loader/quick.md",
       "source_label": "早見表　｜　通常操作と保守の違い"
+    },
+    {
+      "num": "11",
+      "md": "docs/handouts/7400sCCP8_loader/mark.md",
+      "source_label": "異常の印が出たときの手順　｜　12-26 の決定・D153・未実装"
     }
   ]
 }
