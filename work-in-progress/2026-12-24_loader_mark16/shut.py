@@ -2,6 +2,8 @@
 
     python3 -B shut.py [65|71|79] [2]    正常な 2 語と、U25 の全出力 L の重なり（待機中・押し直し・書込み中）を、元の配線と比べる（4 並列）
     python3 -B shut.py stuck [65|71|79] [2]    線 1 本の固着（始めから・途中から。既定は 79）
+    LAST_LOG=記録 python3 -B shut.py all 71|79 [2]    最後の読み返しの間に、全部の線を 1 本ずつ固定する（last_step.py・cut.py all と同じ時刻と場面。約 45 分と 80 分、続きから走れる。
+                                              異常の印は 2 つ目の灯も数え、ほかの番地・00 番地・記録の変化も見る。記録は形と配線ごとに別のファイルにする）
 
 枠の担当の案（../2026-12-22_slot_budget/README.md 8.14 節、dr1_rows.py 閉じる。52 個の形に個別の停止だけを足した模型）を、ほかの条件も配線した形へ移したもの。
 信号の作り方は形で替わる。IC はどれも増えない:
@@ -72,7 +74,21 @@ def hit(job):
     return job[:3], longest(s) / MS, inner(s), H.lamp(s), s.we_seen - w0
 
 
+def after(s, net, x, ms, v, a=LA):
+    """last_step.py の after と同じ見方に、2 つ目の灯と、ほかの番地・00 番地の印・記録の語を足したもの。"""
+    r = AFTER(s, net, x, ms, v, a); more = []
+    if H.lamp(s) and not s.v["ERR"]: r = r.split("・")[0] + "・異常の印（2 つ目の灯だけ）"
+    if any(s.word(i) != 0x2F00 for i in range(1, 256) if i != a): more.append("ほかの番地も変わった")
+    if s.word(0) != 0xF800 | a: more.append("00 番地が元の印と違う" + ("（HLT のまま）" if s.word(0) >> 11 == 0x1F else "（HLT でない）"))
+    if hasattr(s, "rec") and s.rword(a) != v: more.append("記録の語が違う")
+    return "、".join([r, *more])
+
+
+AFTER = R.L.after
+
 if __name__ == "__main__":
+    if "all" in sys.argv:
+        L = R.L; name = next(a for a in sys.argv if a in ("71", "79")); new = 2 if "2" in sys.argv else 1; L.after = after; L.set_form = lambda f: init(name, new); L.run(name, None, [(0xF935, 7)]); sys.exit()
     names = [a for a in sys.argv[1:] if a in ("65", "71", "79")]
     if "stuck" in sys.argv:
         for name in names or ["79"]:
