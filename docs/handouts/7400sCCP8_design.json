@@ -3,7 +3,7 @@
   "subtitle": "7400 シリーズ IC による自作 8bit CPU — 要件・アーキテクチャ・システム設計",
   "cover_image": "docs/design/images/arch_boards.png",
   "status": "詳細設計中（Phase 2）。システム設計までは承認済み（D46）。カードの回路は別の設計資料",
-  "contents": "README・要件・アーキテクチャ・システム設計・DR の規格、付録に生成物と図面の一覧。リポジトリの Markdown の写しで、食い違ったら hw/*.json と各 Markdown を正とする",
+  "contents": "README・要件・アーキテクチャ・システム設計・DR の規格、付録に生成物、図面の一覧、審査中の条件。リポジトリの Markdown の写しで、食い違ったら hw/*.json と各 Markdown を正とする",
   "chapters": [
     {
       "num": "1",
@@ -45,6 +45,12 @@
       "num": "付録 B",
       "title": "閲覧用の図面の一覧",
       "md": "docs/design/images/README.md"
+    },
+    {
+      "num": "付録 C",
+      "title": "書込み保護の審査条件",
+      "md": "docs/handouts/7400sCCP8_design/review_conditions.md",
+      "source_label": "書き下ろし（設計枝の SYSTEM v0.40 の要約。main には未合流）"
     }
   ]
 }
