@@ -58,6 +58,25 @@ def gate(seq, at):
     return [[r for r in ok if lo[i] < r < lo[i + 1]] for i in range(len(at))]
 
 
+STEP = [(0, 0), (1, 1), (1, 0), (2, 0), (3, 0), (4, 0)]   # 段 → (試験, 正しい値)。試験 2 だけ H と L の 2 段
+
+
+def reach(g, rows, once):
+    """段の番号を合格した読みだけで進める計数器が、6 段の終わりに着きうるか。試験は段の番号で選ぶ。門の中の読みは、何回起きても、起きなくてもよい。
+    once なら、L の段の合格の後は、次の試験のリセットまで読みを受けない。合わない読みは止まる（失敗を残す FF）ので、進む道だけを数える"""
+    seen, todo = set(), [0]
+    while todo:
+        s = todo.pop()
+        if s in seen or s == 6: seen.add(s); continue
+        seen.add(s); now = {(s, 1)}
+        for row in rows[STEP[s][0]]:
+            for n, r in list(now):
+                while r and n < 6 and not (g[row, :2] == 1 - STEP[n][1]).any():     # 同じ行で続けて読むことも許す
+                    r = not (once and STEP[n][1] == 0); n += 1; now.add((n, r))
+        todo += [n for n, _ in now]
+    return 6 in seen
+
+
 def main(src, tmp, win=3):
     d = json.load(open(src, encoding="utf-8")); full = {k: d[k] for k in ("scenes", "one")}; xp = P.NP(); side = T.quiet46()
 
@@ -78,7 +97,7 @@ def main(src, tmp, win=3):
         return [all((g[q + j, :2] == 1).any() for j in range(win)) for q in at] + [all((g[at[1] - 1 - j, :2] == 0).any() for j in range(2))]
     def shut(g, rows):
         """門の中のどの行で読んでも、どれかの段が決して合わないか（段は 6 つ。試験 2 だけ H と L の 2 回）"""
-        return any(all((g[r, :2] == 1 - w).any() for r in rows[i]) for i, w in [(0, 0), (1, 1), (1, 0), (2, 0), (3, 0), (4, 0)])
+        return any(all((g[r, :2] == 1 - w).any() for r in rows[i]) for i, w in STEP)
     M, at, rows = model(); nf = M["nf"]; F = [f["name"] for f in M["faults"]]; ix = {n: i for i, n in enumerate(F)}
     b = run(M, [nf], [nf])[0]
     assert not any(verdict(b, at)) and all((b[q + j, :2] == 0).all() for q in at for j in range(win)) and all((b[at[1] - 1 - j, :2] == 1).all() for j in range(2)), "故障なしで印が出る"
@@ -86,21 +105,22 @@ def main(src, tmp, win=3):
     print(f"故障なし: 印は出ない。点検の後の正常な 1 語は書ける。台本 {len(b)} 行、読む行 {at}")
     q = [ix[n] for n in side if n in ix]; V = [verdict(g, at) for g in run(M, q, [nf] * len(q))]
     print(f"門の中で読める行（試験ごと）: {rows}"); assert not shut(b, rows) and all(q in x for q, x in zip(at, rows)) and at[1] - 1 in rows[1]
-    Z = [shut(g, rows) for g in run(M, q, [nf] * len(q))]
+    R46 = run(M, q, [nf] * len(q)); Z = [shut(g, rows) for g in R46]; assert reach(b, rows, 1) and [not reach(g, rows, 1) for g in R46] == Z
+    print(f"読みが重なってもよいとき、計数器だけの形で止まる {sum(not reach(g, rows, 0) for g in R46)} 種、試験ごとに 1 回だけ受ける形で {sum(Z)} 種")
     print(f"門の中のどこで読んでも、単独で気づけない {len(q)} 種のうち止まる {sum(Z)} 種。止まらない: " + "、".join(F[i] for i, v in zip(q, Z) if not v))
     print(f"単独で気づけない {len(q)} 種: 印が出る {sum(map(any, V))} 種。出ない: " + "、".join(F[i] for i, v in zip(q, V) if not any(v)))
     print("  試験ごとの数: " + "、".join(f"{n} {sum(v[i] for v in V)}" for i, (_, _, n) in enumerate(PICK)) + f"、H の読み {sum(v[5] for v in V)}")
-    A, B = ([ix[n] for n in z] for z in sides()); pairs = [(a, g) for a in A for g in B]; bad = []; late = 0
+    A, B = ([ix[n] for n in z] for z in sides()); pairs = [(a, g) for a in A for g in B]; bad = []; late = more = 0
     for i in range(0, len(pairs), 64):
         c = pairs[i:i + 64]
-        G = run(M, [a for a, _ in c], [g for _, g in c]); late += sum(not shut(r, rows) for r in G)
+        G = run(M, [a for a, _ in c], [g for _, g in c]); x = [reach(r, rows, 1) for r in G]; assert x == [not shut(r, rows) for r in G]; late += sum(x); more += sum(reach(r, rows, 0) for r in G)
         bad += [(F[a], F[g]) for (a, g), r in zip(c, G) if not any(verdict(r, at))]
-    print(f"A の側と B の側の両方が、点検の前から壊れている {len(pairs)} 組: 印が出ない {len(bad)} 組 {bad[:10]}。門の中のどこかで読めば通りうる {late} 組")
+    print(f"A の側と B の側の両方が、点検の前から壊れている {len(pairs)} 組: 印が出ない {len(bad)} 組 {bad[:10]}。門の中のどこかで読めば通りうる {late} 組、読みが重なってもよい計数器だけの形なら {more} 組")
     q = [i for i in A + B if F[i] not in side]; V = [verdict(g, at) for g in run(M, q, [nf] * len(q))]; print(f"同じ側の、単独で気づける {len(q)} 種: 印が出る {sum(map(any, V))} 種")
     names = [n for *_, n in PICK]; ways = [(f"外乱「{n}」が入らない", (k,), ()) for k, n in enumerate(names)] + [("外乱が 2 つ以上入らない（残りの 26 通り）", c, ()) for m in (2, 3, 4, 5) for c in combinations(range(5), m)]
     ways += [(f"{n} が {v} に固着", (), ((n, v),)) for n, v in (("LINK", 0), ("A", 0), ("STOP", 0), ("INIT_n", 0), ("TICK", 0), ("TICK", 1))]; out = {}
-    for t, skip, hold in ways: M2, at2, r2 = model(skip, hold); g = run(M2, [nf], [nf])[0]; out.setdefault(t, []).append((any(verdict(g, at2)), shut(g, r2)))
-    for t, v in out.items(): print(f"{t}: 印が出る {sum(a for a, _ in v)}／{len(v)}、門の中のどこで読んでも止まる {sum(z for _, z in v)}／{len(v)}")
+    for t, skip, hold in ways: M2, at2, r2 = model(skip, hold); g = run(M2, [nf], [nf])[0]; out.setdefault(t, []).append((any(verdict(g, at2)), shut(g, r2), not reach(g, r2, 0)))
+    for t, v in out.items(): print(f"{t}: 印が出る {sum(a for a, *_ in v)}／{len(v)}、門の中のどこで読んでも止まる {sum(z for _, z, _ in v)}／{len(v)}、読みが重なってもよい計数器だけの形で {sum(z for *_, z in v)}／{len(v)}")
 
 
 if __name__ == "__main__":
