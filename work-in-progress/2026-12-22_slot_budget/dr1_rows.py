@@ -9,6 +9,14 @@ from collections import Counter
 from multiprocessing import Pool
 
 
+def guarded(name):
+    """書く瞬間にも番地を比べる 72・81 個の形（回路の担当の guard.py、2026-12-27）。71・79 個の行を数えた後に呼ぶ（読み込むと配線の表を差し替えるため）"""
+    import importlib.util as U, os, loader_record as L
+    spec = U.spec_from_file_location('guard_addr', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '2026-12-24_loader_mark16', 'guard.py')); G = U.module_from_spec(spec); spec.loader.exec_module(G)
+    was = {'72': '71', '81': '79'}[name]; G.V.init(was, 2); base = G.V.K.wire() if was == '79' else G.H.wire(*G.H.FORMS['71 写し＋初期化'])
+    return L.form(G.wire(name, G.V.swap(was, base, 1)))
+
+
 def rows():
     import loader_forms, loader_record as L, pd_receivers as D
     with contextlib.redirect_stdout(io.StringIO()): forms = loader_forms.main()
@@ -18,13 +26,15 @@ def rows():
     at = lambda f, keep=0: [max(L.states(f, k, keep=keep).values()) + fault for k in (D.SN, D.CD)]
     full = next(x for n, x, *_ in D.forms() if '58〜60' in n) - D.one('74x32'); least = [full, full - next(q for n, *_, q in D.forms() if '58〜60' in n)*less]     # 個別の停止 3 個
     back, last = '同、ローダにも読み返しの比較を残す', '、さらに受付の見張り（手順 24 個）'
-    split = D.one('74x541', 2)
+    more = []
     print('| 記憶の案と形 | ローダの IC | ローダ、688 は型番未定 | ローダ、688 を CD74HCT688E とする前提 |\n|---|---:|---:|---:|')
     for name, n, x in (('SRAM、最小', '45', sram('SRAM の案')), ('SRAM、条件入り', '56', sram('（別集計）SRAM の案' + last)),
                        ('同、ローダにも読み返しの比較を残す、最小', '47', sram(back, 16)), ('同、条件入り', '58', sram('（別集計）' + back + last, 16)),
                        ('EEPROM、最小（復旧記録を除く。残る 6〜8 個は見積もり）', '61〜63', least), ('EEPROM、条件入り（復旧記録を除く）', '71', at(ee[1])),
                        ('同、復旧記録も EEPROM', '76', at(ee[2])), ('同、記録を読み返す間の電流を減らす', '79', at(ee[3], 1))):
         print(f'| {name} | {n} | ' + ' | '.join(f'{up(v)}（{500 - up(v):+d}）' for v in x) + ' |')
+    for name, n, keep in (('EEPROM、条件入り（復旧記録を除く）に、書く瞬間の番地の番', '72', 0), ('同、記録を読み返す間の電流を減らす形に、番地の番', '81', 1)): x = at(guarded(n), keep); print(f'| {name} | {n} | ' + ' | '.join(f'{up(v)}（{500 - up(v):+d}）' for v in x) + ' |'); more.append(f'{n} 個 {x[0]:.2f}')
+    print('番地の番で増える分（小数まで）: ' + f'71 個 {at(ee[1])[0]:.2f}、79 個 {at(ee[3], 1)[0]:.2f} → ' + '、'.join(more) + ' mA')
     a, b = at(ee[1]); print(f'EEPROM、条件入りの 71 個に、復旧記録の SRAM（動作 45 mA と置く）がローダの側で同時に流れるなら {up(a + 45)}・{up(b + 45)} mA')
 
 

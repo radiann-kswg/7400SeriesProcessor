@@ -1,7 +1,9 @@
 """手順の 1.（灯と番地を見る）が受け持つ故障と、切離しを足した形の書込み中の重なりの試し（README 8.14 節「まだ決まっていないこと」）。机上の模型で、実測ではない。
 使い方: python3 -B lamp_only.py          WRITE のまま隣の RI キーを押した場合と、キーの線の足が 1 本外れた場合の、番地・灯（LOCK）・印・書けた番地（復旧の記録の 00h は除く。約 20 秒）
-        python3 -B lamp_only.py 切離し   書込み中に U25 の全出力と BUF_SAFE_n が L で重なるとき、向き合う線がローダの中（PDI）と PD に何本ずつ出るか（約 20 秒）"""
-import os, sys
+        python3 -B lamp_only.py 切離し   書込み中に U25 の全出力と BUF_SAFE_n が L で重なるとき、向き合う線がローダの中（PDI）と PD に何本ずつ出るか（約 20 秒）
+        python3 -B lamp_only.py 引く     LOCK の線全体が H・L に引かれた場合（設計側の 2026-12-27 03:56 の試しの照合と、65s・79s の形。約 20 秒）
+        python3 -B lamp_only.py 延ばす   74HC14 と RC で灯を延ばす見積もりの、延びる時間の幅（資料の最大・最小から。配線していない）"""
+import math, os, sys
 from multiprocessing import Pool
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "2026-12-24_loader_mark16"))
 import cut as C, pin_open as P
@@ -27,8 +29,26 @@ def meet(job):
     s.go(200 * MS); s.set_keys(set()); s.go(35 * MS); return form, when, f"{word:04X}h/{old:04X}h", f"PDI {face(s, 'PDI')} 本", f"PD {face(s, 'PD')} 本", f"印 {s.v['ERR']}"
 
 
+def pull(job):
+    form, x, at = job; P.init(form); s = P.S(7, lambda a: P.OLD); s.load(0x35, 0xA55A); s.switch(write=True)
+    if x is not None and not at: s.fault("LOCK", x); s.go(20 * MS)
+    s.set_keys({WI}); s.go(at * MS)
+    if at: s.fault("LOCK", x)
+    s.go((P.WAIT + 25 - at) * MS); s.set_keys(set()); s.go(35 * MS)
+    return form, "正常" if x is None else f"{at} ms から {'LH'[x]}", f"書込みのパルス {s.we_seen} 回", f"番地 {s.num('LC', 8):02X}h", f"印 {P.H.lamp(s)}", f"35h = {s.word(0x35):04X}h"
+
+
+def hold():
+    """LOCK -> 抵抗 -> 74HC14 -> ダイオードと Rd で C を放電 -> Rt で充電 -> 74HC14 -> 灯。閾値と漏れは TI SN74HC14（SCLS085L）の VT+（4.5 V で 1.55〜3.13、6 V で 2.1〜4.2 V）と II 1 µA。"""
+    Rt, C, Rd, lo, hi = 680e3, 3.3e-6, 330, .89, 1.11; f = 1.55 / 4.5, 4.2 / 6                  # lo・hi は R 1 %・C 10 %
+    t = lambda k, v0, f, leak: k * Rt * C * math.log((1 + leak - v0) / (1 + leak - f)); leak = 1e-6 * Rt / 4.5
+    print(f"延びる時間 {t(lo, .4 / 4.5, f[0], leak):.2f}〜{t(hi, 0, f[1], -leak):.2f} 秒（Rt 680 kΩ、C 3.3 µF）。放電の時定数 {Rd * C * hi * 1e3:.1f} ms（一番短い灯は 6.7 ms）、放電の始めの電流 {(5.25 - .3) / Rd * 1e3:.1f} mA、灯の枝が短絡しても LOCK から {5.5 / (22e3 * .99) * 1e3:.3f} mA")
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] == ["切離し"]: f, jobs = meet, [(a, t, w) for a in (("4", False, False), ("4", True, False), ("4", True, True)) for t in (30, 60) for w in ((0xA55A, 0x2F00), (0xF8FF, 0x0700), (0x0000, 0xFFFF))]
+    if sys.argv[1:] == ["延ばす"]: hold(); sys.exit()
+    if sys.argv[1:] == ["引く"]: f, jobs = pull, [(k, x, a) for k in ("65s", "71s", "79s") for x, a in ((None, 0), (0, 0), (1, 0), (0, 30), (1, 30), (0, 60), (1, 60))]
+    elif sys.argv[1:] == ["切離し"]: f, jobs = meet, [(a, t, w) for a in (("4", False, False), ("4", True, False), ("4", True, True)) for t in (30, 60) for w in ((0xA55A, 0x2F00), (0xF8FF, 0x0700), (0x0000, 0xFFFF))]
     else: f, jobs = press, [(k, key, None) for k in ("65", "79") for key in (WI, RI)] + [("79", WI, p) for p in PINS]
     with Pool(4) as p:
         for r in p.imap(f, jobs): print(*r, flush=True)
