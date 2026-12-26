@@ -204,7 +204,7 @@ def simulate(xp, M, scene, fa, fg, cap=512, trace=False, stats=None):
     hot = xp.i32(mode == 2); pos = z(); pend = zb(); nrows = z(); odd = zb(); deferred = zb()
     J = {k: dict(tot=z(), run=z(), lng=z(), prev1=zb(), cfb=z(), cfa=z(), k0at=zb()) for k in ("WE_n", "WR_n")}
     rrun, rl, lastWE0, prevd, atfound, trun, prevtk, st, stfound, fw, fwfound = z(), z(), zb(), z(1), zb(), z(), z(), z(-1), zb(), z(-1), zb()
-    ign = xp.zeros((W,), np.int64); hasdef = False; t = 0; iters = 0; rows = []
+    ign = xp.zeros((W,), np.int64); hasdef = False; t = 0; iters = 0; rows, extra = [], []
     LIMIT, OFF, LONG, lim = K["LIMIT"], K["OFF"], K["LONG"], K["lim"]
     sA, sN, sO = slice(0, nA), slice(nA, nA + nN), slice(nA + nN, G)
     while True:
@@ -242,7 +242,7 @@ def simulate(xp, M, scene, fa, fg, cap=512, trace=False, stats=None):
         iters += k
         if stats is not None: stats[k] = stats.get(k, 0) + 1
         one = lambda n: xp.unpack(P1[net[n]] & ~P0[net[n]]); zero = lambda n: xp.unpack(P0[net[n]] & ~P1[net[n]])
-        if trace: rows.append((xp.np(act), np.stack([np.where(xp.np(xp.unpack(P1[i] & ~P0[i])), 1, np.where(xp.np(xp.unpack(P0[i] & ~P1[i])), 0, 2)) if i >= 0 else xp.np(LINKs) for i in M["nameidx"]])))
+        if trace: extra.append(xp.np(ex)); rows.append((xp.np(act), np.stack([np.where(xp.np(xp.unpack(P1[i] & ~P0[i])), 1, np.where(xp.np(xp.unpack(P0[i] & ~P1[i])), 0, 2)) if i >= 0 else xp.np(LINKs) for i in M["nameidx"]])))
         # 判定のための数え上げ（行の記録を持たずに、その場で数える）
         for key, j in J.items():
             k0, k1 = zero(key), one(key); fall = act & j["prev1"] & k0
@@ -285,7 +285,7 @@ def simulate(xp, M, scene, fa, fg, cap=512, trace=False, stats=None):
     R["quiet"] = (J["WR_n"]["tot"] == 1) & (J["WR_n"]["lng"] >= 3) & (J["WR_n"]["lng"] <= 4) & fine
     R["deferred"], R["odd"], R["nrows"] = deferred, odd, nrows
     xp.sync(); out = {k: xp.np(v)[:B0] for k, v in R.items()}; out["iters"] = iters; out["ticks"] = t
-    if trace: out["rows"] = rows
+    if trace: out["rows"], out["extra"] = rows, extra                    # extra = 台本の行の間に入れた行（期限や記憶の値が変わった直後の、整定のやり直し）
     return out
 
 

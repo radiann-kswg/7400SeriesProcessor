@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""46 種の故障のうち 45 種を見つける点検を、5 つの短い試験にして、電源を切らずに続けて流す（机上。審査待ち。回路は設計していない）。
+
+    python3 -B five.py model.json 作業用の名前            （model.json は pair_gpu の README 4 章。作業用の名前.json と .npz を書く）
+
+どの試験も「1 語の書込みを始め、途中で外乱を 1 つ入れ、決めた時に PULSE と DRIVE が両方 L かを 1 回読む」。TICK を止める試験だけは、止めた
+打ち切りの前に両方が H かも読む（読む側が L に固着した故障と、時計が止まっていない故障を見つけるため）。印は、どの行で読んでも（幅 3 行の窓の
+どこで読んでも）確かに値が違うときだけ「出る」と数える。試験の間に INIT0_n（電源投入のリセット）を L にし、そのとき異常の記憶（この模型では
+回路の外の変数 armed）も消えるとした。記憶の選択は、SRAM の足のすぐ手前で閉じてある前提。WE_n と SEL_n を読む回路（SENSE・Z1・R1）へは閉じる手前の線を渡すので、模型の値は変わらない。
+"""
+import json, re, sys
+import numpy as np
+import strobe as T
+P = T.P
+PICK = [(12, 31, "離脱（LINK）"), (112, 37, "TICK だけ停止"), (269, 30, "電源の監視 A の一時低下"), (607, 30, "STOP の一時停止"), (636, 32, "INIT_n の一時停止")]     # 場面、読む行、名前
+X = {12: {"cut": 2, "half": 0, "event": [{"LINK": 0}, {"LINK": 1}]}, 112: {"cut": 7, "half": 1, "stop": "tick"}, 269: {"cut": 7, "half": 1, "event": [{"A": 0}, {}, {"A": 1}]},
+     607: {"cut": 7, "half": 1, "event": [{"STOP": 0}, {}, {"STOP": 1}]}, 636: {"cut": 2, "half": 0, "event": [{"INIT_n": 0}, {}, {"INIT_n": 1}]}}
+BACK = {"INIT0_n": 0, "FIRE": 0, "TRACK": 0, "PROBE": 0, "PWE_n": 1, "LOGGED": 0, "GRANT": 0, "TICK": 0, "INIT_n": 0, "A": 1, "B": 1, "STOP": 1, "LINK": 1}
+IDLE = 10                                               # 試験の間に空ける TICK の数（RC が戻るのを待つ）
+_s = open(P.__file__, encoding="utf-8").read(); _a = "        logged = xp.where(m & (lg != 255), xp.i32(lg), logged)\n"; assert _s.count(_a) == 1
+_b = '        rst = m & (ev[ix["INIT0_n"]] == 0); armed = xp.where(rst, 1, armed); live &= ~rst\n'                      # リセットで異常の記憶を消す
+exec(compile(_s.replace(_a, _b + _a), P.__file__, "exec"), P.__dict__)
+
+
+def sides():
+    """side_check.md の「A の側 38 種」「B の側 28 種」。単独で気づけるものも含む"""
+    t = (T.HERE / "side_check.md").read_text(encoding="utf-8")
+    out = [[x.replace("〔気づける〕", "").strip() for x in re.search(rf"^- {z} の側 \d+ 種（[^）]*）: (.+)$", t, re.M).group(1).split("、")] for z in "AB"]
+    assert [len(x) for x in out] == [38, 28]; return out
+
+
+def build(d, skip=None, win=3):
+    """5 つの試験と、最後の正常な 1 語をつないだ台本。skip 番目の外乱は入れない（行の数は同じ）。"""
+    seq, at = [], []
+    for i, (s, p, _) in enumerate(PICK):
+        x = d["scenes"][s]["x"]; assert {k: x[k] for k in x if k != "down"} == X[s], (s, x)
+        r = [dict(e) for e in d["scenes"][s]["script"][:p + win - 1]]
+        if i == skip:
+            if s == 112:                                # 時計を止めない: 正常な 1 語の台本に替える
+                r = [dict(e) for e in d["one"][:p + win - 1]]
+            else:
+                j = next(k for k, e in enumerate(r) if e == X[s]["event"][0])
+                for k in range(j, j + len(X[s]["event"])): r[k] = {}
+        at.append(1 + len(seq) + p - 1); seq += r + [dict(BACK)] + [{"TICK": 1}, {"TICK": 0}] * IDLE
+    return seq + [dict(e) for e in d["one"]], at
+
+
+def main(src, tmp, win=3):
+    d = json.load(open(src, encoding="utf-8")); full = {k: d[k] for k in ("scenes", "one")}; xp = P.NP(); side = T.quiet46()
+
+    def model(skip=None):
+        seq, at = build(full, skip, win); d["scenes"] = [dict(kind="点検", x=dict(cut=0), script=seq)]; d["traces"] = []
+        json.dump(d, open(tmp + ".json", "w")); P.prep(tmp + ".json", tmp + ".npz"); M = P.load(tmp + ".npz"); n, rc, idx = T.nets(src, M)
+        M["names"] = ["PULSE", "DRIVE", "USED", "WE_n"]; M["nameidx"] = [idx[k] for k in M["names"]]; return M, at
+
+    def run(M, a, g):
+        r = P.simulate(xp, M, [0] * len(a), a, g, cap=512, trace=True); act = np.stack([x for x, _ in r["rows"]]); v = np.stack([x for _, x in r["rows"]]); pos = np.cumsum(act & ~np.stack(r["extra"]), 0) - 1
+        assert not r["deferred"].any(); G = np.full((len(a), int(M["slen"][0]), 4), 2, np.uint8)
+        for e in range(len(a)):
+            for t in np.nonzero(act[:, e])[0]: G[e, pos[t, e]] = v[t, :, e]
+        return G
+
+    def verdict(g, at):
+        """試験 5 つの印と、H の読みの印"""
+        return [all((g[q + j, :2] == 1).any() for j in range(win)) for q in at] + [all((g[at[1] - 1 - j, :2] == 0).any() for j in range(2))]
+    M, at = model(); nf = M["nf"]; F = [f["name"] for f in M["faults"]]; ix = {n: i for i, n in enumerate(F)}
+    b = run(M, [nf], [nf])[0]
+    assert not any(verdict(b, at)) and all((b[q + j, :2] == 0).all() for q in at for j in range(win)) and all((b[at[1] - 1 - j, :2] == 1).all() for j in range(2)), "故障なしで印が出る"
+    assert b[-1, 2] == 1 and (b[at[-1] + win:, 3] == 0).any(), "点検の後の 1 語が書けない"
+    print(f"故障なし: 印は出ない。点検の後の正常な 1 語は書ける。台本 {len(b)} 行、読む行 {at}")
+    q = [ix[n] for n in side if n in ix]; V = [verdict(g, at) for g in run(M, q, [nf] * len(q))]
+    print(f"単独で気づけない {len(q)} 種: 印が出る {sum(map(any, V))} 種。出ない: " + "、".join(F[i] for i, v in zip(q, V) if not any(v)))
+    print("  試験ごとの数: " + "、".join(f"{n} {sum(v[i] for v in V)}" for i, (_, _, n) in enumerate(PICK)) + f"、H の読み {sum(v[5] for v in V)}")
+    A, B = ([ix[n] for n in z] for z in sides()); pairs = [(a, g) for a in A for g in B]; bad = []
+    for i in range(0, len(pairs), 64):
+        c = pairs[i:i + 64]
+        bad += [(F[a], F[g]) for (a, g), r in zip(c, run(M, [a for a, _ in c], [g for _, g in c])) if not any(verdict(r, at))]
+    print(f"A の側と B の側の両方が、点検の前から壊れている {len(pairs)} 組: 印が出ない {len(bad)} 組 {bad[:10]}")
+    q = [i for i in A + B if F[i] not in side]; V = [verdict(g, at) for g in run(M, q, [nf] * len(q))]; print(f"同じ側の、単独で気づける {len(q)} 種: 印が出る {sum(map(any, V))} 種")
+    for k, (_, _, n) in enumerate(PICK):
+        M2, at2 = model(k); v = verdict(run(M2, [nf], [nf])[0], at2); print(f"外乱「{n}」が入らない: " + ("印が出る" if any(v) else "**印が出ない**"))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3: sys.exit(__doc__)
+    main(*sys.argv[1:])

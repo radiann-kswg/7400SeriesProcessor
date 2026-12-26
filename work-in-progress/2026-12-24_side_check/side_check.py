@@ -32,7 +32,7 @@ def nets(src, M):
     d = json.load(open(src, encoding="utf-8")); base = d["base"]; kinds = ("AND", "NAND", "OR")
     order = sorted(range(len(base)), key=lambda i: kinds.index(base[i]["model"]))
     idx = {n: i for i, n in enumerate(d["inputs"])}
-    for i, g in enumerate(order): idx[base[g]["out"]] = P.NI + i
+    for i, g in enumerate(order): idx[base[g]["out"]] = len(M["INP"]) + 4 + i
     assert all(idx[n] == M["net"][n] for n in M["net"])
     out = [n for g in base for n in [g["out"]] if PIN.fullmatch(n) and not n.startswith("NC")]
     return out, [n for n in M["INP"] if n in ("HOT", "HOT2", "EXPA_n", "EXPB_n")], idx          # 入力のうち、回路の状態で決まる 4 本（RC の模型）も見る
