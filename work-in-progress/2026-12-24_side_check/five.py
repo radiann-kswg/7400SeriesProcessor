@@ -2,6 +2,7 @@
 """46 種の故障のうち 45 種を見つける点検を、5 つの短い試験にして、電源を切らずに続けて流す（机上。審査待ち。回路は設計していない）。
 
     python3 -B five.py model.json 作業用の名前            （model.json は pair_gpu の README 4 章。作業用の名前.json と .npz を書く）
+    python3 -B five.py model.json rows           試験 2 で TICK を止める・止めないとき、FIRE・TICK・INIT0_n がずっと H のまま続く行（H と L を両方とも読める区間）
 
 どの試験も「1 語の書込みを始め、途中で外乱を 1 つ入れ、決めた時に PULSE と DRIVE が両方 L かを 1 回読む」。TICK を止める試験だけは、止めた
 打ち切りの前に両方が H かも読む（読む側が L に固着した故障と、時計が止まっていない故障を見つけるため）。印は、どの行で読んでも（幅 3 行の窓の
@@ -123,6 +124,15 @@ def main(src, tmp, win=3):
     for t, v in out.items(): print(f"{t}: 印が出る {sum(a for a, *_ in v)}／{len(v)}、門の中のどこで読んでも止まる {sum(z for _, z, _ in v)}／{len(v)}、読みが重なってもよい計数器だけの形で {sum(z for *_, z in v)}／{len(v)}")
 
 
+def rows(src):
+    d = json.load(open(src, encoding="utf-8"))
+    for t, skip in (("止める", ()), ("止めない", (1,))):
+        r = gate(*build(d, skip))[1]; run = [[r[0]]]
+        for x in r[1:]: run[-1].append(x) if x == run[-1][-1] + 1 else run.append([x])
+        print(f"TICK を{t}台本: 試験 2 で読める行 {r}。途切れずに続く区間 {run}")
+
+
 if __name__ == "__main__":
+    if sys.argv[2:] == ["rows"]: sys.exit(rows(sys.argv[1]))
     if len(sys.argv) != 3: sys.exit(__doc__)
     main(*sys.argv[1:])
