@@ -1,13 +1,15 @@
 """個別の停止を、LOCK_n でなく「書込み中でない、または異常の印が出ている」で閉じる形を、配線済みの 65・71・79 個の形で試す（机上の模型。審査前、採用していない）。
 
-    python3 -B shut.py                 正常な 2 語と、U25 の全出力 L の重なり（待機中・押し直し・書込み中）を、元の配線と比べる（4 並列）
-    python3 -B shut.py stuck [65|71|79]    線 1 本の固着（始めから・途中から。既定は 79）
+    python3 -B shut.py [65|71|79] [2]    正常な 2 語と、U25 の全出力 L の重なり（待機中・押し直し・書込み中）を、元の配線と比べる（4 並列）
+    python3 -B shut.py stuck [65|71|79] [2]    線 1 本の固着（始めから・途中から。既定は 79）
 
 枠の担当の案（../2026-12-22_slot_budget/README.md 8.14 節、dr1_rows.py 閉じる。52 個の形に個別の停止だけを足した模型）を、ほかの条件も配線した形へ移したもの。
 信号の作り方は形で替わる。IC はどれも増えない:
     65  S3 の空き（12・13 → 11 番）の 74x32 で SHUT = LOCK_n OR ERR
     71  V2 の空き（12・13 → 11 番）の 74x132 で BUSY_n = NAND(LOCK, ERR_n)。74x32 の空きも残るが、79 個の形とそろえた
     79  BUSY_n が record_keep.py にもうあるので、S1〜S3 の入力 5 本をつなぎ替えるだけ
+2 を付けると（new = 2）、U23（送る区間と比べる区間を作る 74x138）も直す: 5 番 ERR → 上の信号、6 番 LOCK → S1。S1 を 3 番と 6 番の 2 本で受けるので、どちらか 1 本が外れても、
+送る区間が 2 回にならない（pin_open.py で見つけた、U23 の 3 番だけが外れると、印が出ないまま 55h・AAh が化ける故障の直し）。IC は増えない
 """
 import sys
 from collections import Counter
@@ -21,7 +23,7 @@ from record import LA, OLD, R, WORD
 STOPS = ("S1", "S2", "S3"); GATES = ((1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11))
 
 
-def swap(name, was):
+def swap(name, was, once=0):
     def more(part):
         new = was(part); by = {n[0]: n[3] for n in new}; net = "BUSY_n"
         if name == "65": net = "SHUT"; s = by["S3"]; assert s["p12"] == s["p13"] == "GND" and "p11" not in s; s |= dict(p12="LOCK_n", p13="ERR", p11=net)
@@ -30,7 +32,9 @@ def swap(name, was):
         for r in STOPS:
             for a, b, y in GATES:
                 if by[r].get(f"p{y}", "").startswith("S_"): assert by[r][f"p{b}"] == "LOCK_n"; by[r][f"p{b}"] = net; n += 1
-        assert n == 5 and any(net in p.values() for p in by.values()); return new
+        assert n == 5 and any(net in p.values() for p in by.values())
+        if once: u = part["U23"]["pins"]; assert (u["3"], u["5"], u["6"]) == ("S1", "ERR", "LOCK"); u["5"], u["6"] = net, "S1"
+        return new
     return more
 
 
@@ -38,7 +42,7 @@ def init(name, new=1):
     global S, WAIT
     if name == "79": S, WAIT, w, extra = K.Sim, 165, K.wire(), 2
     else: S, WAIT, w, extra = H.Sim, 140, H.wire(*H.FORMS[{"65": "65", "71": "71 写し＋初期化"}[name]]), 0
-    n = R.SET(R.L.BASE, swap(name, w) if new else w) + extra; R.L.Sim = R.K.Sim = R.I.CL.Sim = S; return n
+    n = R.SET(R.L.BASE, swap(name, w, new == 2) if new else w) + extra; R.L.Sim = R.K.Sim = R.I.CL.Sim = S; return n
 
 
 def longest(s): return max([x for a, x in s.fight.items() if a.startswith("PD")] + [s.t - t for a, t in s.bump.items() if a.startswith("PD")] + [0])
@@ -72,21 +76,21 @@ if __name__ == "__main__":
     names = [a for a in sys.argv[1:] if a in ("65", "71", "79")]
     if "stuck" in sys.argv:
         for name in names or ["79"]:
-            n = init(name); nets = R.I.netlist(); f = Q.stuck if name == "79" else H.stuck
-            with Pool(4, init, (name,)) as pool: got = {(a, x, t is None): k for k, (a, x, t, _) in pool.imap_unordered(f, R.I.table(nets), chunksize=4)}
+            new = 2 if "2" in sys.argv else 1; n = init(name, new); nets = R.I.netlist(); f = Q.stuck if name == "79" else H.stuck
+            with Pool(4, init, (name, new)) as pool: got = {(a, x, t is None): k for k, (a, x, t, _) in pool.imap_unordered(f, R.I.table(nets), chunksize=4)}
             bad = {f"{'始' if b else '途'} {a}={'LH'[x]}": k for (a, x, b), k in got.items() if not any(w in k for w in H.MARKED)}
             print(f"IC {n} 個: 線 {len(nets)} 本、固着 {len(got)} 通り、印が出ないまま誤る {len(bad)} 通り"); [print(f"- {k}: {c}") for k, c in Counter(got.values()).most_common()]
             print("印が出ないもの:", "、".join(f"{a}〔{k}〕" for a, k in sorted(bad.items())) or "無い"); q = "SHUT" if name == "65" else "BUSY_n"
             print(f"{q}:", "、".join(f"{'始' if b else '途'} {'LH'[x]}〔{k}〕" for (a, x, b), k in got.items() if a == q), flush=True)
         sys.exit()
-    W = [(0xA55A, 0x2F00), (0xF835, 0x0700), (0xF8FF, 0x0700), (0x0000, 0xFFFF)]
+    N = 2 if "2" in sys.argv else 1; W = [(0xA55A, 0x2F00), (0xF835, 0x0700), (0xF8FF, 0x0700), (0x0000, 0xFFFF)]
     for name in names or ["65", "71", "79"]:
-        print(f"\n## {name} 個の形（つなぎ替えても IC {init(name)} 個）", flush=True)
+        print(f"\n## {name} 個の形（つなぎ替えても IC {init(name, N)} 個）", flush=True)
         with Pool(4) as pool:
-            g = pool.map(good, [(name, new, seed, *w) for new in (0, 1) for seed in (7, 12, 23) for w in W], chunksize=1)
-            for new in (0, 1): x = [r for r in g if r[1] == new]; print(f"- {'つなぎ替え' if new else '元の配線'}、正常な 2 語: {sum(r[2] for r in x)}/{len(x)} 組が正しい、PD のぶつかりの最長 {max(r[3] for r in x)} ns")
-            whens = ("待機中", "押し直し", 30, 60) + ((100,) if name == "79" else ()); g = pool.map(hit, [(name, new, w, *v) for new in (0, 1) for w in whens for v in W], chunksize=1)
+            g = pool.map(good, [(name, new, seed, *w) for new in (0, N) for seed in (7, 12, 23) for w in W], chunksize=1)
+            for new in (0, N): x = [r for r in g if r[1] == new]; print(f"- {'つなぎ替え' if new else '元の配線'}、正常な 2 語: {sum(r[2] for r in x)}/{len(x)} 組が正しい、PD のぶつかりの最長 {max(r[3] for r in x)} ns")
+            whens = ("待機中", "押し直し", 30, 60) + ((100,) if name == "79" else ()); g = pool.map(hit, [(name, new, w, *v) for new in (0, N) for w in whens for v in W], chunksize=1)
         print("\n|U25 の全出力 L が重なる時|配線|PD のぶつかりの最長|200 ms 後にローダの IC どうしが向き合う線|異常の印|重なりの後の書込みの合図|\n|---|---|---:|---:|---|---:|")
         for w in whens:
-            for new in (0, 1):
+            for new in (0, N):
                 x = [r for r in g if r[0][1:] == (new, w)]; print(f"|{f'書込み中（{w} ms）' if isinstance(w, int) else w}|{'つなぎ替え' if new else '元'}|{max(r[1] for r in x):.4g} ms|{max(r[2] for r in x)}|{sum(r[3] for r in x)}/{len(x)}|{max(r[4] for r in x)}|", flush=True)
