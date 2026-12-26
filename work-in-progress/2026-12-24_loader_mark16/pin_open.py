@@ -1,6 +1,6 @@
 """EEPROM の案で、線でなく「足 1 本」だけが外れる故障を、全部の入力の足で試す（机上の模型。審査前、採用していない）。
 
-    python3 -B pin_open.py FILE [65|71|76|79|79s]    結果を FILE（jsonl）へ 1 行ずつ足す。途中で止めても、同じ FILE を渡せば続きから走る（4 並列。79 で 1 時間ほど）
+    python3 -B pin_open.py FILE [65|71|76|79|65s|71s|79s]    結果を FILE（jsonl）へ 1 行ずつ足す。途中で止めても、同じ FILE を渡せば続きから走る（4 並列。79 で 1 時間ほど）
     python3 -B pin_open.py FILE sum               FILE をまとめる
     python3 -B pin_open.py FILE show [形]         印が出ずに誤った行だけ、押す前・押した後の表示と、書かれた中身を出す（4 並列）
 
@@ -8,6 +8,7 @@
 次の語で初めて現れた（設計側〈Codex〉の byte_clear.md、../2026-12-25_sram_seq/accept_pin.py）ので、こちらも足ごとに、2 語続けて試す。
 正しさの見方: 進んだ番地の全部に、押したときに表示されていた番地と語が入っていること。異常の印が出たら「印あり」で、中身は問わない。
 pmem と記録の EEPROM（表の外の模型）の足は数えない。
+書いたのに 00 番地が HLT でない（途中のプログラムが走りうる）ときは、結果の終わりにそう書く。印が出たものでは見ない。
 """
 import json, random, sys
 from collections import Counter
@@ -21,7 +22,7 @@ MS = 1_000_000; LA, WORD, OLD = 0x35, 0xA55A, H.OLD
 def init(name):
     global S, WAIT
     if name in H.FORMS: H.set_form(name); S = H.Sim; WAIT = 140
-    elif name == "79s": import shut as K; K.init("79", 2); S = K.S; WAIT = 165
+    elif name in ("65s", "71s", "79s"): import shut as K; K.init(name[:2], 2); S = K.S; WAIT = K.WAIT
     elif name == "76": import record as Q; Q.set_form(); S = Q.Sim; WAIT = 165
     else: import record_keep as K; K.init(); S = K.Sim; WAIT = 165
 
@@ -58,6 +59,7 @@ def one(job):
     elif set(diff) - set(want): c = "番地は進まないが、中身が変わった（印なし）" if set(diff) - set(want) <= {LA, LA + 1} and all(diff[a] == WORD for a in set(diff) - set(want)) else "**別の番地か語が変わった（印なし）**"
     elif steps == 2: c = "2 語とも正しい" if set(want) == {LA, LA + 1} and set(want.values()) == {WORD} else "表示どおりに書けた（番地か語が入力と違う）"
     else: c = "書かない・進まない語がある（印なし）"
+    if not H.lamp(s) and got[0] >> 11 != 0x1F and (got[0] != OLD or diff): c += "、00 が HLT でない"
     return c, job
 
 
@@ -75,7 +77,7 @@ def show(job):
 from joint import WI                                                       # noqa: E402
 
 if __name__ == "__main__":
-    f = Path(sys.argv[1]); name = next((a for a in sys.argv[2:] if a in ("65", "71", "76", "79", "79s")), "79")
+    f = Path(sys.argv[1]); name = next((a for a in sys.argv[2:] if a in ("65", "71", "76", "79", "65s", "71s", "79s")), "79")
     if "show" in sys.argv:
         js = [json.loads(l) for l in f.read_text().splitlines()]; js = [tuple(j) for c, j in js if c.startswith(("**", "番地は", "表示"))]
         with Pool(4, init, (name,)) as pool:
