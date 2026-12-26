@@ -64,12 +64,15 @@ def main():
     print(f'別集計で SRAM の案に足す分: 完了の受け直し 3 個 ＋{late:.2f}、送る 7 線の禁止 2 個 ＋{clear:.2f}、再検査 1 個 ＋{again:.2f}、消去の 2 段と別の印 3 個 ＋{alarm:.3f}、受付の見張り 2 個 ＋{seen:.2f} mA。全部で {(keep + late + clear + again + alarm + seen):.2f} mA')
     print('\n状態ごとの最大（所有者決定 2026-12-25 17:30: 比べるのはこの値で、表示の故障 1 つまで含める。仮の値 500 mA は変えない。mA、切り上げ）')
     print('| 形 | IC | 状態 | ＋16 進表示 | ＋表示の故障 | 仮の値 500 mA の残り | 個別の停止（SRAM の案は見張りも）を入れた IC | 同、＋16 進表示 | 同、＋表示の故障 | 残り |\n|---|---:|---|---:|---:|---:|---:|---:|---:|---:|')
+    top = {}                                               # 名前 → 個別の停止まで入れた最大（端数つき。dr1_rows.py が使う）
     for name, n, refs, x, stop in rows:                    # x は、EEPROM の案では 37 個との差、SRAM の案では LOADER_EST の単純な和
         part = {'共通部': ics[:20], '書込みの手順': [c for c in ics[20:] if c['ref'] in refs]}; items, _ = P.build(part)
         if refs is not every:                              # 手順の 4 個（0.544）と送る側 12 個は、どの状態でも流れると置く
             x -= sum(ma for _, _, ma, _, _ in items); assert abs(x - .544 - P.SEND_ICS*P.ICC_CMOS - (P.SEND_ICS*P.CPD + P.SEND_OUT*P.CL)*P.VCC*P.F*1e3 - P.SEND_LC*P.DICC['HCT']) < .001
         a, st = max((P.at(items, st, tuple(part)) + P.HEX_BY[st], st) for st in P.STATES); a += x; f = P.FRAME['HEX_FAULT']
+        top[name] = a + max(stop.values())
         up = lambda y: '・'.join(dict.fromkeys(str(math.ceil(y + k)) for k in stop.values())); left = lambda y: f'{500 - math.ceil(y):+d}'
         print(f'| {name} | {n} | {st} | {math.ceil(a)} | {math.ceil(a + f)} | {left(a + f)} | ＋{"か".join(map(str, stop))} | {up(a)} | {up(a + f)} | {left(a + f + max(stop.values()))} |')
+    return top
 
 if __name__ == '__main__': main()
