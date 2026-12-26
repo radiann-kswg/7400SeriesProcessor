@@ -132,6 +132,14 @@ def uses():
         s, h, c, _, log = play(200, base, {**ENV, 'FAST': 1}, T=lambda k: k % 5 == 0, act={60 + at: [('FAST', 0), ('HALT', 1)]}); assert log[-1][0] == 'q3' and log[-1][1] % 5 == 0 and not comb(s, {**ENV, 'HALT': 1, 'T': 1})['HTD_n']
         n = len(h); s, h, _, _, log = play(100, s, {**ENV, 'HALT': 1}, T=lambda k: k % 5 == 0, act={9: [('STEP', 1)], 20: [('HALT', 0)]}); assert not h
     print('停止: どの区切りで切り替えても、いまの命令を最後まで進めてから、次の命令の T0 の q3 で待つ。停止の間の STEP は捨てる')
+    T5 = lambda k: k % 5 == 0; held = {**ENV, 'HALT': 1}
+    for n in range(1, 13):                                                               # 手動で n 位相進めたところで停止にする（16-D20）
+        _, h, _, _, log = play(300, base, ENV, T=T5, act={**{3 + 9*j: [('STEP', 1)] for j in range(n)}, 9*n + 7: [('HALT', 1)]}); assert len(h) - n == -n % 5 and log[-1][0] == 'q3' and log[-1][1] % 5 == 0
+    print('停止: 手動 STEP で命令の途中にいても、残りの位相は自分で進み、T0 の q3 で待つ')
+    s = play(200, base, {**ENV, 'FAST': 1}, T=T5, act={33: [('FAST', 0), ('HALT', 1)]})[0]   # 見張りの印は、HALT を 1、FAST を 0 にする（16-A58）
+    s, h, _, _, log = play(300, s, held, T=T5, act={5: [('STEP', 1)], 20: [('RST', 1)], 60: [('RST', 0)], 90: [('STEP', 1)]}); assert all(x[1] % 5 == 0 for x in log) and all(21 <= x <= 65 for x in h)
+    assert not play(100, s, held, T=T5, act={10: [('HALT', 0)]})[1] and len(play(100, s, held, T=T5, act={10: [('HALT', 0), ('FAST', 1)]})[1]) > 20
+    print('見張りの印: 付いている間は、STEP でも RESET を押して放しても T0 から先へ進まない。解除すると、手動なら待ったまま、「速い」なら走り出す（16-D24）')
     worst = 0
     for mode in ({'FAST': 1}, {}, {'HALT': 1}):
         for at in range(24):
