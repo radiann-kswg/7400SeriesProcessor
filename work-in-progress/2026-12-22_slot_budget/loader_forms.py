@@ -1,6 +1,6 @@
 """EEPROM の案のローダに条件の IC を足した形ごとの電流の増分を、配線の写しから数える（机上・資料の最大の値の足し算。実測ではない）。
 写しは回路の担当の ../2026-12-24_loader_mark16/mark16.py、単価と数え方は ../2026-12-23_loader/check_power.py と同じ。型番が未定の IC は HCT 級と置く。
-「別集計」の行は、まだ採っていない形（回路の担当の rearm.py と、設計側〈Codex〉の 3c783fe・845c06a・622794a が足した IC）。
+「別集計」の行は、まだ採っていない形（回路の担当の rearm.py・accept.py と、設計側〈Codex〉の 3c783fe・845c06a・622794a が足した IC）。
 使い方: python3 -B loader_forms.py"""
 import math, sys
 from collections import Counter
@@ -11,6 +11,7 @@ sys.path[:0] = [str(WIP/'2026-12-24_loader_mark16'), str(WIP/'2026-12-23_loader'
 import mark16                                              # noqa: E402
 import check_power as P                                    # noqa: E402
 import watch                                               # noqa: E402  SRAM の案の手順に、個別の停止と見張りを足した下書き（回路の担当）
+import accept                                              # noqa: E402  SRAM の案の手順 24 個の形（回路の担当。未採用）
 import rearm                                               # noqa: E402  EEPROM の案の、キーを 2 回路の品に替えた 62 個の形（回路の担当）
 
 OUT = {p: set(d) for p, d in P.DEPS.items()} | {           # 出力の足。check_hold.py の表に無い型の分
@@ -51,13 +52,16 @@ def main():
             ('同、待機中の見張りまで', '52', every, got[52, 'watchx+mark16+rec+x'], split), ('同、条件と見張りを全部（復旧記録を除く小計）', '58〜60', every, full, split),
             ('SRAM の案', '43', P.SRAM_KEEP, sram[0], stay), ('同、ローダにも読み返しの比較を残す', '45', P.SRAM_KEEP | P.SRAM_BACK, sram[1], stay)]
     t8 = watch.parts('watch3')['T8'][0]                    # 設計側（Codex）の 3c783fe の join.md・clear_edge.py・trip_watch.py が足す IC。型番だけを写した。入力はどれも CMOS の線
-    late, clear, again, alarm = [sum(map(one, x)) for x in ((t8, '74x32', '74x74'), ('74x08',)*2, ('74x21',), ('74x74', '74x74', '74x32'))]; keep = stay[len(new)]   # alarm は 845c06a の order_clear.py の T13 と second_alarm.py の S4・S5
+    late, clear, again, alarm, seen = [sum(map(one, x)) for x in ((t8, '74x32', '74x74'), ('74x08',)*2, ('74x21',), ('74x74', '74x74', '74x32'), ('74x74', '74x08'))]; keep = stay[len(new)]   # alarm は 845c06a の order_clear.py の T13 と second_alarm.py の S4・S5
+    full24 = accept.parts('take+rd+q'); mine = {r: v for r, v in full24.items() if r not in b and r != 'D'}      # 回路の担当の accept.py（手順 24 個）。ここまでに足した IC と同じ組で、足した入力に TTL の線が無いこと
+    assert sum(r not in (*accept.seq.SHARED, 'U19', 'D') for r in full24) == 24 and Counter(p for p, _ in mine.values()) == Counter((t8, '74x32', '74x74', *('74x08',)*2, '74x21', '74x74', '74x74', '74x32', '74x74', '74x08'))
+    assert not {n for _, pins in mine.values() for n in pins.values()} & {*P.TTL_H, *P.TTL_L}
     rest = full - got[52, 'watchx+mark16+rec+x']           # 配線していない 6〜8 個（語と番地の写し、受付の見張り）の見積もり
     rows += [('（別集計）EEPROM の案、WI のキーを 2 回路の品にした形', '62', every, got[62, 'r62'], split), ('（別集計）同、写しと受付の見張りの見積もりも', '68〜70', every, got[62, 'r62'] + rest, split)]
     rows += [(f'{name}、個別の停止は 4 個', *v, {4: 4*gate}) for name, *v, _ in rows[-2:]]   # 622794a の pd_cut.py の 4 個の分け方
     for name, n, refs, x, _ in rows[5:7]:
-        rows += [(f'（別集計）{name}、{what}', n, refs, x, {ics: ma}) for what, ics, ma in (('完了を P1 で受け直す', 5, keep + late), ('さらに送る 7 線の禁止', 7, keep + late + clear), ('さらに再検査 S3', 8, keep + late + clear + again), ('さらに消去の 2 段と別の印', 11, keep + late + clear + again + alarm))]
-    print(f'別集計で SRAM の案に足す分: 完了の受け直し 3 個 ＋{late:.2f}、送る 7 線の禁止 2 個 ＋{clear:.2f}、再検査 1 個 ＋{again:.2f}、消去の 2 段と別の印 3 個 ＋{alarm:.3f} mA')
+        rows += [(f'（別集計）{name}、{what}', n, refs, x, {ics: ma}) for what, ics, ma in (('完了を P1 で受け直す', 5, keep + late), ('さらに送る 7 線の禁止', 7, keep + late + clear), ('さらに再検査 S3', 8, keep + late + clear + again), ('さらに消去の 2 段と別の印', 11, keep + late + clear + again + alarm), ('さらに受付の見張り（手順 24 個）', 13, keep + late + clear + again + alarm + seen))]
+    print(f'別集計で SRAM の案に足す分: 完了の受け直し 3 個 ＋{late:.2f}、送る 7 線の禁止 2 個 ＋{clear:.2f}、再検査 1 個 ＋{again:.2f}、消去の 2 段と別の印 3 個 ＋{alarm:.3f}、受付の見張り 2 個 ＋{seen:.2f} mA。全部で {(keep + late + clear + again + alarm + seen):.2f} mA')
     print('\n状態ごとの最大（所有者決定 2026-12-25 17:30: 比べるのはこの値で、表示の故障 1 つまで含める。仮の値 500 mA は変えない。mA、切り上げ）')
     print('| 形 | IC | 状態 | ＋16 進表示 | ＋表示の故障 | 仮の値 500 mA の残り | 個別の停止（SRAM の案は見張りも）を入れた IC | 同、＋16 進表示 | 同、＋表示の故障 | 残り |\n|---|---:|---|---:|---:|---:|---:|---:|---:|---:|')
     for name, n, refs, x, stop in rows:                    # x は、EEPROM の案では 37 個との差、SRAM の案では LOADER_EST の単純な和
