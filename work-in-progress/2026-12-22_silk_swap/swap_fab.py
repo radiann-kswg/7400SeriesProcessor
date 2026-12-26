@@ -28,7 +28,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 WIP = ROOT / "work-in-progress"
 KICAD = Path("C:/Program Files/KiCad/10.0/bin")
-KICAD_VERSION = "10.0.9"
+KICAD_VERSION = "10.0.9, release build"
 compare = runpy.run_path(str(WIP / "2026-12-21_pcb_p23/compare_silk_zip.py"))["compare"]
 
 
@@ -237,8 +237,9 @@ def one(card, job, dest):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-    if (v := run(KICAD / "kicad-cli.exe", "version").strip()) != KICAD_VERSION:
-        raise SystemExit(f"KiCad が {v}。発注データは {KICAD_VERSION} で出す（所有者 2026-12-26）")
+    about = run(KICAD / "kicad-cli.exe", "version", "--format", "about").splitlines()
+    if f"Version: {KICAD_VERSION}" not in about:
+        raise SystemExit(f"KiCad が {next((l for l in about if l.startswith('Version:')), '不明な版')}。発注データは {KICAD_VERSION} で出す（所有者 2026-12-26）")
     dest = Path(sys.argv[1]).resolve()
     jobs = json.loads(Path(sys.argv[2]).read_text("utf8"))
     dest.mkdir(exist_ok=False)

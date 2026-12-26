@@ -71,11 +71,26 @@ bsel は U2 の型番もビアに掛かる。型番ごと変わる P4 の写し�
 
 ## 所有者が見る所と紙型
 
-`paper.py` が、確認表 1 頁・表と裏の画像 3 頁・原寸の紙型 2 頁を A4 の HTML にする。ヘッドレス Chrome で PDF にして、外形の長方形が 8 枚とも ORDER.md の寸法と 0.01 mm まで合うことを測った。PDF は Git に入れない。確認の中身は [checklist.html](checklist.html) が元。
+`paper.py` が、確認表 1 頁・表と裏の画像と変わった銅の図 3 頁・原寸の紙型 1 頁を A4 の HTML にする。ヘッドレス Chrome で PDF にする。PDF は Git に入れない。確認の中身は [checklist.html](checklist.html) が元。
+
+今の対象は先行 6 枚の今の版（acc・mul・rsel P5、alu8・ram P4、reg8_574 P3）。PDF の外形の長方形は 6 枚とも ORDER.md の寸法と 0.01 mm まで合う（2026-12-26、1200 dpi で測った）。**この版の目視 DR は、所有者も Codex もまだ。**
+
+### 前の版との違い（2026-12-26）
+
+`rev_diff.py` で、前の版（所有者が 2026-12-22 に見た acc・mul・rsel P4、alu8・ram P3、reg8_574 P2）と今の版の製造用 ZIP を重ねた。
+
+| 見た所 | 結果（6 枚とも） |
+|---|---|
+| 外形、穴の数 | 同じ |
+| 径が変わった穴 | J1 の全部（1.0 → 1.3 mm）と支柱の 4 個（3.2 → 3.4 mm）だけ |
+| 位置が変わった穴 | alu8 のビア 2 個（31.70, 51.41）（56.99, 57.83）と rsel のビア 1 個（33.24, 52.90）だけ。基板の左上から mm、今の位置 |
+| 変わった銅 | J1 のランドと、J1 へ続く線と、その縁の GND 面だけ |
+
+表と裏の画像、銅の図 12 枚は Claude が目で見た。銅と穴には、ORDER.md に書いた変更のほかの違いは無かった（印字とレジストはこの道具では比べていない）。離した印字は、rsel の「R4」がビアの穴から 0.147 mm、mul の「C2」が 0.187 mm。R4 は穴が 4 のすぐ左に見えるが、読める。
 
 ## 所有者の確認
 
-2026-12-22。[確認表](checklist.html)の PDF を渡して返事をもらった。acc・alu8・ram・rsel・mul・reg8_574 の ORDER.md に反映した。bsel と io は、型番と時間の審査が済んだ版でもう一度見る。
+2026-12-22。その時の確認表（先行 8 枚、P2〜P4）の PDF を渡して返事をもらった。章の番号は、その時の確認表のもの。acc・alu8・ram・rsel・mul・reg8_574 の ORDER.md に反映した。bsel と io は、型番と時間の審査が済んだ版でもう一度見る。
 
 | 時刻 | 所有者の言葉 | 確認表の章と扱い |
 |---|---|---|
@@ -370,7 +385,8 @@ io で測ると、ランドから配線までは、写しの J1 が 0.201 mm、J
 python j1_match.py <リポジトリ> <左の母板> <右の母板> <ZIP のフォルダ>
 python gerber_view.py <画像の出力先> <ZIP>...
 python silk_hole.py <ZIP>...
-python paper.py <出力.html> <ZIP のフォルダ> <画像の出力先>
+python rev_diff.py <違いの出力先> <前の ZIP> <今の ZIP> [<前の ZIP> <今の ZIP> ...]
+python paper.py <出力.html> <ZIP のフォルダ> <画像の出力先> <違いの出力先>
 python hole_fit.py <ZIP>...
 python fit.py <リポジトリ>
 python j1_hole.py [回数]
@@ -381,7 +397,7 @@ python nudge_j1.py <元の.kicad_pcb> <写しの.kicad_pcb>
 python post4.py [回数]
 ```
 
-`j1_match.py` は標準ライブラリだけで動く（`kpcb.py` で `kicad_pcb` を読む）。`fit.py`・`j1_land.py`・`fab_rule.py` は shapely、`gerber_net.py` は gerbonara と shapely 2、`nudge_j1.py` は shapely・numpy・scipy、`j1_hole.py` と `post4.py` は numpy と scipy、ほかの 4 つは gerbonara 1.6.3、cairosvg、Pillow、numpy が要る。
+`j1_match.py` は標準ライブラリだけで動く（`kpcb.py` で `kicad_pcb` を読む）。`fit.py`・`j1_land.py`・`fab_rule.py` は shapely、`gerber_net.py` と `rev_diff.py` は gerbonara と shapely 2、`nudge_j1.py` は shapely・numpy・scipy、`j1_hole.py` と `post4.py` は numpy と scipy、ほかの 4 つは gerbonara 1.6.3、cairosvg、Pillow、numpy が要る。
 
 ## 未了
 

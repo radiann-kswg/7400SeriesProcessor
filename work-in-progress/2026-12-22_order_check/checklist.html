@@ -1,31 +1,27 @@
 <section>
-<h1>7400sCCP8 先行 8 枚　発注の前に所有者が見る所</h1>
-<p>機械で照合できる所は確認済み。ここには、目か現物でしか決められない所だけを並べた。合わない所が 1 つでもあれば発注を止め、基板を直す。</p>
-<h2>1　画像で見る（2〜4 頁の表と裏）</h2>
+<h1>7400sCCP8 先行 6 枚　今の版で所有者が見る所</h1>
+<p>acc P5・alu8 P4・ram P4・rsel P5・mul P5・reg8_574 P3（2026-12-23）。機械で照合できる所は確認済みで、目か現物でしか決められない所だけを並べた。前の版は 2026-12-22 に見てもらっているので、<b>1 と 2 を先に</b>見れば足りる。合わない所があれば基板を直す。この確認は発注の承認ではない。</p>
+<h2>1　前の版から変わった所（2〜4 頁の下の図）</h2>
 <table>
-<tr><td class="b"></td><td class="w">型番の印字が、挿す IC の刻印と合う</td><td>acc SN74ALS374AN、SN74ALS240AN／alu8 SN74S181NC ×2、SN74S182N／ram SN7489N、SN74LS189AN、SN74LS240N／rsel SN74ALS257AN、SN74F257N、SN74ALS521N、SN74ALS760N／mul SN74284N、SN74285N／reg8_574 SN74ABT574AN。bsel は次の P4 で見る</td></tr>
-<tr><td class="b"></td><td class="w">IC の向きがそろう</td><td>どの IC も切り欠きが左、四角の 1 番が左手前</td></tr>
-<tr><td class="b"></td><td class="w">LED の並びと言葉</td><td>左端が 7、右端が 0。acc と bsel は「H で点灯」、rsel は「0 点灯」</td></tr>
-<tr><td class="b"></td><td class="w">J1 の「1」</td><td>表では左端の外、裏では右端の外。どちらも四角のパッドの横</td></tr>
+<tr><td class="b"></td><td class="w">変わったのは J1 とそこへ続く線だけ</td><td>緑が増えた銅、赤が消えた銅。J1 のランドを広げ、間を通る線を最大 0.12 mm ずらした。続きのビアも alu8 で 2 個、rsel で 1 個動いた。つなぎ先、外形、部品の位置、IC などの部品の穴は同じ</td></tr>
+<tr><td class="b"></td><td class="w">離した印字</td><td>rsel の「R4」はビアの穴から 0.15 mm、mul の「C2」は 0.19 mm 離れた。R4 は穴が 4 のすぐ左に見えるが、読めればよい</td></tr>
 </table>
-<h2>2　紙型に部品を載せる（5・6 頁）</h2>
+<h2>2　紙型に部品を載せる（5 頁）</h2>
 <table>
-<tr><td class="b"></td><td class="w">ソケット</td><td class="c">DIP-16、DIP-20、DIP-24（600 mil）を 1 個ずつ</td><td>足が全部の穴に入る位置に来る。隣の部品と当たらない</td></tr>
-<tr><td class="b"></td><td class="w">コンデンサ</td><td class="c">0.1 µF、47 µF</td><td>足の間隔が 5.0 mm と 2.0 mm。47 µF は直径 5 mm の丸に収まる</td></tr>
-<tr><td class="b"></td><td class="w">LED、集合抵抗、抵抗</td><td class="c">rsel の RN1〜RN3、alu8 の R1</td><td>足が穴に合う。集合抵抗は共通の足が四角の穴の側</td></tr>
-<tr><td class="b"></td><td class="w">J1 のヘッダ</td><td class="c">本体に挿す 6 枚と reg8_574</td><td>列の数が合う。ヘッダは裏から通し、ピンの長い側が裏へ出る</td></tr>
-<tr><td class="b"></td><td class="w">支柱とねじ</td><td class="c">どのカードでも 1 本</td><td>M3 が通る。支柱の座、座金、ねじの頭が点線（直径 8.0 mm）の中に収まる</td></tr>
+<tr><td class="b"></td><td class="w">支柱とねじ</td><td class="c">どのカードでも 1 本</td><td>穴を 3.2 → 3.4 mm にした。M3 が通り、支柱の座、座金、ねじの頭が点線（直径 8.0 mm）の中に収まる</td></tr>
+<tr><td class="b"></td><td class="w">J1 のヘッダ</td><td class="c">手元にあれば</td><td>穴を 1.0 → 1.3 mm にした。列の数が合う。ヘッダは裏から通し、ピンの長い側が裏へ出る</td></tr>
+<tr><td class="b"></td><td class="w">コンデンサ（前回は未確認）</td><td class="c">0.1 µF、47 µF</td><td>足の間隔が 5.0 mm と 2.0 mm。47 µF は直径 5 mm の丸に収まる</td></tr>
+<tr><td class="b"></td><td class="w">LED、集合抵抗、抵抗（同）</td><td class="c">rsel の RN1〜RN3、alu8 の R1</td><td>足が穴に合う。集合抵抗は共通の足が四角の穴の側</td></tr>
 </table>
-<h2>3　組んで見る（通電しない）</h2>
+<h2>3　画像でもう一度見る（2〜4 頁の上の画像）</h2>
 <table>
-<tr><td class="b"></td><td class="w">カードと本体の間隔</td><td>支柱 9 mm ＋ 座 1 mm ×2 ＝ 約 11 mm の見込みで、ヘッダのピンが本体のソケットの奥まで届く</td></tr>
-<tr><td class="b"></td><td class="w">逆向き、1 列ずれ、差し違え</td><td>印刷した囲いを付け、どの挿し方でも端子が触れる前に止まる</td></tr>
+<tr><td class="b"></td><td class="w">型番の印字が、挿す IC の刻印と合う</td><td>acc SN74ALS374AN、SN74ALS240AN／alu8 SN74S181NC ×2、SN74S182N／ram SN7489N、SN74LS189AN、SN74LS240N／rsel SN74ALS257AN、SN74F257N、SN74ALS521N、SN74ALS760N／mul SN74284N、SN74285N／reg8_574 SN74ABT574AN</td></tr>
+<tr><td class="b"></td><td class="w">向きと並び</td><td>どの IC も切り欠きが左、四角の 1 番が左手前。LED は左端が 7、右端が 0 で、acc は「H で点灯」、rsel は「0 点灯」。J1 の「1」は表で左端の外、裏で右端の外</td></tr>
 </table>
-<h2>4　発注画面で見る</h2>
+<h2>4　あとで見る</h2>
 <table>
-<tr><td class="b"></td><td class="w">ZIP の版</td><td>1〜3 が済んでから作る v1.00 を使う。作業版（P1〜P4）は使わない。名前と SHA-256 が ORDER.md と同じ</td></tr>
-<tr><td class="b"></td><td class="w">外形と仕様</td><td>rsel 94 × 67、alu8 81 × 63、bsel 94 × 51、acc 72 × 49、ram 94 × 42、mul 61 × 46、reg8_574 52 × 32、io 100 × 96 mm。2 層、板厚 1.6 mm</td></tr>
-<tr><td class="b"></td><td class="w">ビューアの表と裏</td><td>1 で見た画像と同じに見える。文字が裏返っていない</td></tr>
+<tr><td class="b"></td><td class="w">発注画面</td><td>正式版 v1.00 を作ってから、ZIP の名前と SHA-256 が ORDER.md と同じか、ビューアの表と裏がこの画像と同じかを見る。試作版（P3〜P5）の ZIP は使わない。外形は rsel 94 × 67、alu8 81 × 63、acc 72 × 49、ram 94 × 42、mul 61 × 46、reg8_574 52 × 32 mm。2 層、板厚 1.6 mm</td></tr>
+<tr><td class="b"></td><td class="w">届いた基板</td><td>通電せずに、支柱とヘッダの高さ、逆向き・1 列ずれ・差し違えの止まり方を試す。母板の発注はそのあと</td></tr>
 </table>
-<p style="margin-top:4mm">bsel は型番を替えた P4 の再審査、io は IN の時間の審査が済むまで発注しない。ロゴのつぶれ、はんだ、通電は基板が届いてから見る。</p>
+<p style="margin-top:3mm">bsel は型番を替えた P4、io は支柱の穴と時間の審査が済んでから、別に見てもらう。</p>
 </section>
