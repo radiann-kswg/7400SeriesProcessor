@@ -7,6 +7,7 @@
 線ごとの固着の試験（check_loader.py の stuck、record.py stuck など）は、同じ線を受ける足が全部一緒に変わり、書くのも 1 語だけ。SRAM の案で、消去の足 1 本だけの開放が
 次の語で初めて現れた（設計側〈Codex〉の byte_clear.md、../2026-12-25_sram_seq/accept_pin.py）ので、こちらも足ごとに、2 語続けて試す。
 正しさの見方: 進んだ番地の全部に、押したときに表示されていた番地と語が入っていること。異常の印が出たら「印あり」で、中身は問わない。
+続きから走るときの取り違えを防ぐため、形と種は FILE の隣の「FILE.form」に残す。形か種が違う FILE、FILE.form の無い古い FILE は断る。
 pmem と記録の EEPROM（表の外の模型）の足は数えない。
 書いたのに 00 番地が HLT でない（途中のプログラムが走りうる）ときは、結果の終わりにそう書く。印が出たものでは見ない。
 """
@@ -63,6 +64,13 @@ def one(job):
     return c, job
 
 
+def same(f, key, new=True):
+    """FILE（jsonl）が、この形と種の続きかを確かめる。違えば止める。"""
+    m = Path(f"{f}.form"); old = m.read_text(encoding="utf-8") if m.exists() else None
+    if old is None and new and not (f.exists() and f.stat().st_size): m.write_text(key, encoding="utf-8")
+    elif old != key: sys.exit(f"{f} は「{old or '形の記録なし'}」の結果で、「{key}」の続きではない。別の FILE を渡す")
+
+
 def show(job):
     r, k, x, at, seed = job; s = S(seed, lambda a: OLD); s.load(LA, WORD); s.switch(write=True); out = []; f = lambda c: f"{s.num(c + 'C' if c == 'L' else c, 8 if c == 'L' else 16):0{2 if c == 'L' else 4}X}"
     if at is None: cut(s, r, k, x); s.go(20 * MS)
@@ -77,7 +85,9 @@ def show(job):
 from joint import WI                                                       # noqa: E402
 
 if __name__ == "__main__":
-    f = Path(sys.argv[1]); name = next((a for a in sys.argv[2:] if a in ("65", "71", "76", "79", "65s", "71s", "79s")), "79")
+    f = Path(sys.argv[1]); arg = [a for a in sys.argv[2:] if a not in ("show", "sum")]; name = arg[0] if arg else "79"
+    if len(arg) > 1 or name not in ("65", "71", "76", "79", "65s", "71s", "79s"): sys.exit(f"知らない形: {arg}")
+    if "sum" not in sys.argv: same(f, f"pin_open {name} 時刻の種 1 模型の種 7", "show" not in sys.argv)
     if "show" in sys.argv:
         js = [json.loads(l) for l in f.read_text().splitlines()]; js = [tuple(j) for c, j in js if c.startswith(("**", "番地は", "表示"))]
         with Pool(4, init, (name,)) as pool:

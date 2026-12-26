@@ -94,13 +94,13 @@ if __name__ == "__main__":
         if REC: R.I.CL.done = V.Q.settled
         R.K.set_form = lambda f: init(name); sys.argv = ["mark16.py", R.L.BASE]; R.K.main(); sys.exit()
     if "all" in sys.argv:
-        f = Path(sys.argv[-1]); got = {tuple(j): o for j, o in map(json.loads, f.read_text().splitlines())} if f.exists() else {}; span = ((12, 38), (71, 111)) if REC else ((12, 30), (40, 80))
+        f = Path(sys.argv[-1]); P.same(f, f"guard all {name} 模型の種 7"); got = {tuple(j): o for j, o in map(json.loads, f.read_text().splitlines())} if f.exists() else {}; span = ((12, 38), (71, 111)) if REC else ((12, 30), (40, 80))
         jobs = [(r, k, x, a, b, 1) for r, k in pins() for x in (0, 1) for a, b in span]
         with Pool(4, init, (name,)) as pool, f.open("a") as g:
             for j, o in pool.imap_unordered(back, [j for j in jobs if j not in got], chunksize=4): got[j] = o; g.write(json.dumps([j, o], ensure_ascii=False) + "\n"); g.flush()
         print(f"\n## 形 {name}: 足 {len(jobs) // 4} 本、{len(jobs)} 通り\n"); c = Counter(got[j][0] for j in jobs); [print(f"- {k}: {n}", "" if n > 40 else "、".join(f"{j[0]}.{j[1]}={'LH'[j[2]]}〈{j[3]}〜{j[4]}〉{'・'.join(got[j][1])}" for j in jobs if got[j][0] == k)) for k, n in c.most_common()]; sys.exit()
     if "open" in sys.argv:
-        f = Path(sys.argv[-1]); rnd = P.random.Random(1); jobs = [(r, k, x, at, 7) for r, k in pins() for x in (1, 0) for at in (None, rnd.randint(14, 120) * MS)]
+        f = Path(sys.argv[-1]); P.same(f, f"guard open {name} 時刻の種 1 模型の種 7"); rnd = P.random.Random(1); jobs = [(r, k, x, at, 7) for r, k in pins() for x in (1, 0) for at in (None, rnd.randint(14, 120) * MS)]
         got = {tuple(j): c for c, j in map(json.loads, f.read_text().splitlines())} if f.exists() else {}
         with Pool(4, init, (name,)) as pool, f.open("a") as g:
             for c, j in pool.imap_unordered(P.one, [j for j in jobs if j not in got], chunksize=2): got[j] = c; g.write(json.dumps([c, j], ensure_ascii=False) + "\n"); g.flush()
