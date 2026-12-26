@@ -9,6 +9,7 @@
 回路の外の変数 armed）も消えるとした。記憶の選択は、SRAM の足のすぐ手前で閉じてある前提。WE_n と SEL_n を読む回路（SENSE・Z1・R1）へは閉じる手前の線を渡すので、模型の値は変わらない。
 """
 import json, re, sys
+from itertools import combinations
 import numpy as np
 import strobe as T
 P = T.P
@@ -29,27 +30,29 @@ def sides():
     assert [len(x) for x in out] == [38, 28]; return out
 
 
-def build(d, skip=None, win=3):
-    """5 つの試験と、最後の正常な 1 語をつないだ台本。skip 番目の外乱は入れない（行の数は同じ）。"""
+def build(d, skip=(), win=3, hold=()):
+    """5 つの試験と、最後の正常な 1 語をつないだ台本。skip 番目の外乱は入れない（行の数は同じ）。hold は、点検の間ずっと 0（TICK は 0 か 1）に止まった線 {名前: 値}。"""
     seq, at = [], []
     for i, (s, p, _) in enumerate(PICK):
         x = d["scenes"][s]["x"]; assert {k: x[k] for k in x if k != "down"} == X[s], (s, x)
         r = [dict(e) for e in d["scenes"][s]["script"][:p + win - 1]]
-        if i == skip:
+        if i in skip:
             if s == 112:                                # 時計を止めない: 正常な 1 語の台本に替える
                 r = [dict(e) for e in d["one"][:p + win - 1]]
             else:
                 j = next(k for k, e in enumerate(r) if e == X[s]["event"][0])
                 for k in range(j, j + len(X[s]["event"])): r[k] = {}
         at.append(1 + len(seq) + p - 1); seq += r + [dict(BACK)] + [{"TICK": 1}, {"TICK": 0}] * IDLE
-    return seq + [dict(e) for e in d["one"]], at
+    seq += [dict(e) for e in d["one"]]
+    seq[0].update(hold)                                 # 台本で触る前から、初めの行で止める
+    return [{k: dict(hold).get(k, v) for k, v in e.items()} for e in seq], at
 
 
 def main(src, tmp, win=3):
     d = json.load(open(src, encoding="utf-8")); full = {k: d[k] for k in ("scenes", "one")}; xp = P.NP(); side = T.quiet46()
 
-    def model(skip=None):
-        seq, at = build(full, skip, win); d["scenes"] = [dict(kind="点検", x=dict(cut=0), script=seq)]; d["traces"] = []
+    def model(skip=(), hold=()):
+        seq, at = build(full, skip, win, hold); d["scenes"] = [dict(kind="点検", x=dict(cut=0), script=seq)]; d["traces"] = []
         json.dump(d, open(tmp + ".json", "w")); P.prep(tmp + ".json", tmp + ".npz"); M = P.load(tmp + ".npz"); n, rc, idx = T.nets(src, M)
         M["names"] = ["PULSE", "DRIVE", "USED", "WE_n"]; M["nameidx"] = [idx[k] for k in M["names"]]; return M, at
 
@@ -77,8 +80,10 @@ def main(src, tmp, win=3):
         bad += [(F[a], F[g]) for (a, g), r in zip(c, run(M, [a for a, _ in c], [g for _, g in c])) if not any(verdict(r, at))]
     print(f"A の側と B の側の両方が、点検の前から壊れている {len(pairs)} 組: 印が出ない {len(bad)} 組 {bad[:10]}")
     q = [i for i in A + B if F[i] not in side]; V = [verdict(g, at) for g in run(M, q, [nf] * len(q))]; print(f"同じ側の、単独で気づける {len(q)} 種: 印が出る {sum(map(any, V))} 種")
-    for k, (_, _, n) in enumerate(PICK):
-        M2, at2 = model(k); v = verdict(run(M2, [nf], [nf])[0], at2); print(f"外乱「{n}」が入らない: " + ("印が出る" if any(v) else "**印が出ない**"))
+    names = [n for *_, n in PICK]; ways = [(f"外乱「{n}」が入らない", (k,), ()) for k, n in enumerate(names)] + [("外乱が 2 つ以上入らない（残りの 26 通り）", c, ()) for m in (2, 3, 4, 5) for c in combinations(range(5), m)]
+    ways += [(f"{n} が {v} に固着", (), ((n, v),)) for n, v in (("LINK", 0), ("A", 0), ("STOP", 0), ("INIT_n", 0), ("TICK", 0), ("TICK", 1))]; out = {}
+    for t, skip, hold in ways: M2, at2 = model(skip, hold); out.setdefault(t, []).append(any(verdict(run(M2, [nf], [nf])[0], at2)))
+    for t, v in out.items(): print(f"{t}: 印が出る {sum(v)}／{len(v)}")
 
 
 if __name__ == "__main__":
