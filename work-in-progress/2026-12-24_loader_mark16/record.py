@@ -43,13 +43,14 @@ def wire(rec=1):
 
 class Sim(H.Sim):
     """M5・M6 は部品表の外に置き、sim_loader の Eeprom をそのまま使う（CE_n = GY0_n）。"""
+    CE = "GY0_n"
     def __init__(s, seed, old=None, **k):
         s.rec = [Eeprom({cell(i): 0xFF for i in range(256)}) for _ in (0, 8)]; s.rbusy = [0, 0]; s.flip = 0; s.seen_r = 0; s.rwe = 1; super().__init__(seed, old, **k); s.seen_r = 0
     def put(s, net, x, who):
         super().put(net, x, who)
-        if net in ("PWER_n", "EOE_n", "GY0_n") or net[:2] in ("RQ", "LA") and net[2:].isdigit(): s.record()
+        if net in ("PWER_n", "EOE_n", s.CE) or net[:2] in ("RQ", "LA") and net[2:].isdigit(): s.record()
     def record(s):
-        v = s.v; we, oe, ce = v["PWER_n"], v["EOE_n"], v["GY0_n"]; adr = cell(s.num("LA", 8)); t = s.t / 1000; s.seen_r += s.rwe and not we; s.rwe = we
+        v = s.v; we, oe, ce = v["PWER_n"], v["EOE_n"], v[s.CE]; adr = cell(s.num("LA", 8)); t = s.t / 1000; s.seen_r += s.rwe and not we; s.rwe = we
         for i, m in enumerate(s.rec):
             if m.load and t - m.last > 150: m.finish(); s.rbusy[i] = int(m.last * 1000) + 10_150_000; s.after(max(0, s.rbusy[i] - s.t) + 1, ("mem",))
             if m.busy and s.t > s.rbusy[i]: m.busy = False
