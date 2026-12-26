@@ -1,6 +1,7 @@
 """SRAM の案の手順に、入れる場合の部品を全部（終わりの受け直し、7 線の止め、遅らせた消去、2 系統めの異常の印、受付の見張り）重ねて動かす（机上の模型。審査前、採用していない）。
 
     python3 -B accept.py          正常な操作、押し間違い、時計の停止と受付の線の固着（4 並列で約 10 分）
+    （どちらも、後ろに形の名前を書くと、その形だけを試す）
     python3 -B accept.py stuck    線 1 本の固着を、受付の見張りの有無で比べる（4 並列で約 20 分）
 
 土台は clear_late.py の「P・wait」（受け直し T8〜T10、7 線の止め M1・M2、遅らせた消去 T13）。その上に、設計側（Codex）の S3〜S7 を自分の配線表で足す。
@@ -11,6 +12,7 @@
     S7 74x08  TAKEN = その 2 つの AND → S2 の 13 番（異常の記憶へ）。READY_ALT = TAKEN AND ALT_n → S3 の 13 番
 形 take は設計側の配線のまま。形 take+rd は、S7 の空きで POR_n AND WRM を作って S6 の 4・10 番（プリセット）へ入れ、READ の位置では見張らないようにしたもの（IC は増えない）。
 形 take+rd+q は、さらに S3 の 12 番を C2_n（消去の合図が出たか）から Q22_n（段が実際に 0 へ戻ったか）へ替えたもの。CLR_n か C2 が H に固着すると段が 1 のまま残り、次の 1 語を、書かずに「終わった」と見て番地を進めるため。IC は増えない。
+形 take+rd+qc は、その 2 つの条件を S7 の残りの AND（12・13 番 → 11 番）で両方とも見るもの。+q だけだと、書込み中にもう一度来た WI を「受けられる状態だった」と数え、印なしで落とす。IC は増えない。
 書込み中や、灯が消えて 7.8 ms 以内の WI の合図は、共通部の走査からは出ない見立て（README）。ここでは直に入れて試す。
 """
 import sys
@@ -19,11 +21,12 @@ from multiprocessing import Pool
 import clear_late as L
 
 C, US, MS = L.C, L.US, L.MS; seq = C.W.seq
-FORMS = ("alarm", "take", "take+rd", "take+rd+q"); GOOD = (1, 1, 0, 0)
+ALL = ("alarm", "take", "take+rd", "take+rd+q", "take+rd+qc"); FORMS = tuple(a for a in sys.argv[1:] if a in ALL) or ALL; GOOD = (1, 1, 0, 0)
 
 
 def parts(form):
     if form in L.C.W.FORMS: return L.C.W.parts(form)                          # 集計に入れている形（受け直し・7 線の止めの前）
+    if form.endswith("+qc"): ic = parts(form[:-3]); assert ic["S3"][1][12] == "C2_n" and ic["S7"][1].get(11, "NC") == "NC"; ic["S7"][1].update({12: "C2_n", 13: "Q22_n", 11: "CLEAN"}); ic["S3"][1][12] = "CLEAN"; return ic
     if form.endswith("+q"): ic = parts(form[:-2]); assert ic["S3"][1][12] == "C2_n"; ic["S3"][1][12] = "Q22_n"; return ic
     ic = L.parts("P", "late"); m = ic["M2"][1]; assert m[12] == m[13] == "GND" and ic["U22"][1][2] == "WRM" and ic["S2"][1][12] == ic["S2"][1][13] == "VCC"
     m.update({12: "WRM", 13: "ALLH", 11: "ARMED"}); ic["U22"][1][2] = "ARM2"; ic["S2"][1][12] = "CHECK2_n"
@@ -112,7 +115,7 @@ def main(pool):
 
 
 def main_stuck(pool):
-    for form in ("watch", "alarm", "take+rd", "take+rd+q"):
+    for form in (FORMS if FORMS != ALL else ("watch", "alarm", "take+rd", "take+rd+qc")):
         ic = parts(form); nets = sorted({n for r, (_, p) in ic.items() if r not in (*seq.SHARED, "U19", "D") for n in p.values()} | {"END_n", "UP_n", "BCLR_n"}); nets = [n for n in nets if n not in ("VCC", "GND", "NC", "RUN", "RUNQ", "RUNX", "FZ_n", "RDY2", "WRM", "G0", "G1", "W0", "W1")]
         for mid, seeds in ((0, 3), (1, 9)):
             got = pool.map(stuck, [(form, n, x, s, mid) for n in nets for x in (0, 1) for s in range(seeds)], chunksize=4); c = {}
