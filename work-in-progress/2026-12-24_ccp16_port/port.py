@@ -1,5 +1,5 @@
 """機械から語を送り込む口（16-D17）を、8 のローダの配線（../2026-12-23_loader/card.json）に重ねて動かす。論理と順番だけ。電圧・絶縁・書込みの保護は入っていない。審査待ち。
-使い方: python -B port.py [flow] [human] [cut] [stuck] [time] [lamp]   引数なしなら全部。8 の card.json は書き換えない。
+使い方: python -B port.py [flow] [human] [cut] [stuck] [time] [lamp] [alias]   引数なしなら全部。8 の card.json は書き換えない。
 重ねるもの: U38 = 74x174（受けた符号 5 本と合図 1 本を、走査の周の終わりに取り込む）、U39 = 74x688（走査の位置と符号、合図と受付の印を比べる）、U40 = 74x157（キーか機械かの切替）、
 U41 = 74x74（1 打を受け付けるたびに反転する印 TGL と、それを周の終わりに写した返事 ACK）、U30 の空き（受付の合図）。送る側は「符号を置く → REQ を反転 → ACK が REQ と同じになるまで待つ → LOCK が L になるまで待つ」。"""
 import copy, json, random, sys
@@ -114,8 +114,26 @@ def lamp():
     for x in (.5, .58, 6.45): w = max(on) + x; print(f'灯が終わりから {x} 秒残る: {"つきっぱなし" if x > max(off) else "語ごとに消える"}。消えるのを待って次を書くと 1 語 {w:.2f} 秒、{n:,} 語の書く回は {n*w/3600:.1f} 時間')
     print(f'30 分で送れる語: 書く回だけ {int(1800/(26*ms)):,}、書く回と読み直し {int(1800/(41*ms)):,}')
 
+def alias():
+    """ローダの側の番地の線 1 本（15 本のどれか）が L か H に外れ、書く瞬間の比較も見落とすとき、終わりの全語の読み直しで分かるか。読み直しも同じ線を通る。CPU は別の線から読む。前の中身は別のプログラム"""
+    r = random.Random(16); size = 1 << 15; print('\n## 番地の線 1 本の外れと、終わりの全語の読み直し（線 15 本 × L・H。前の中身は乱数）')
+    for n in (256, 1048, 4096, 16384):
+        for mark in (False, True):
+            c, who = Counter(), set()
+            for b in range(15):
+                for x in (0, 1):
+                    for when in ('いつも', '途中から', '書く間だけ'):
+                        mem = [r.randrange(65536) for _ in range(size)]; w = {a: r.randrange(65536) for a in range(n)}
+                        if mark: w |= {1 << k: w[0] ^ 0xFFFF ^ k for k in range(15) if 1 << k >= n}   # 語の列より上の、2 の累乗の番地に目印
+                        bad = lambda a: a & ~(1 << b) | x << b; k0 = r.randrange(1, n) if when == '途中から' else 0
+                        for i, (a, v) in enumerate(w.items()): mem[bad(a) if i >= k0 else a] = v
+                        seen = any(mem[a if when == '書く間だけ' else bad(a)] != v for a, v in w.items()); hurt = any(mem[a] != w[a] for a in range(n))
+                        c['分かる' if seen else '分からない' if hurt else '害なし'] += 1
+                        if hurt and not seen: who.add(f'{when} A{b}={"LH"[x]}')
+            print(f'{n:,} 語{"、目印 " + str(len(w) - n) + " 語" if mark else ""}: {dict(c)}{"　" + " ".join(sorted(who)) if who else ""}'); assert not (mark and who)
+
 if __name__ == '__main__':
-    do = sys.argv[1:] or ['flow', 'human', 'cut', 'stuck', 'time', 'lamp']; bad = 0
+    do = sys.argv[1:] or ['flow', 'human', 'cut', 'stuck', 'time', 'lamp', 'alias']; bad = 0
     with Pool(4) as p:
         if 'flow' in do:
             for slow in (200_000, 5*MS, 20*MS):
@@ -133,4 +151,5 @@ if __name__ == '__main__':
                 bad += chk*len(g.get('最後まで。違う語が残る', []))
     if 'time' in do: times()
     if 'lamp' in do: lamp()
+    if 'alias' in do: alias()
     raise SystemExit(bool(bad))
