@@ -16,7 +16,6 @@ import numpy as np
 import five as V
 P, T = V.P, V.T
 ON, OFF, READ, WIN = 22, 24, 29, 3                      # 1 語の台本の行: 不一致を作る・戻す、読む窓の始め（ふつうなら書く 29〜31 行）
-HOLD = 12                                               # 試験 7 の 2 語めで、TWICE_T を L に戻す行（INIT_n の立上りの後、書く前）
 EARLY = 15, 18                                          # 試験 2 で、RESP が L の間に不一致を作る・戻す行（要求 PWE_n の立下りは 21 行）
 
 
@@ -44,10 +43,9 @@ def build(d, pulse=True, early=True, keep=True):
     if pulse: r[ON]["EQ_n"], r[OFF]["EQ_n"] = 1, 0
     if early: seq[two + EARLY[0]] = dict(seq[two + EARLY[0]], EQ_n=1); seq[two + EARLY[1]] = dict(seq[two + EARLY[1]], EQ_n=0)
     r += [dict(V.BACK, EQ_n=0)] + [{"TICK": 1}, {"TICK": 0}] * V.IDLE
-    if "TWICE_T" in d["inputs"]:                         # 試験 7（最後の正常な 1 語の前）: INIT_n で消さずに 2 語続ける。TWICE_T は 1 語めを読んだ後に H、2 語めの INIT_n が上がったら L
+    if "TWICE_T" in d["inputs"]:                         # 試験 7（最後の正常な 1 語の前）: INIT_n で消さずに 2 語続ける。TWICE_T は 1 語めを読んだ後から 2 語めを読み終わるまで H（count8.mjs の段 S8 そのもの）
         n = len(d["one"]); w = [dict(e) for e in d["one"]]; two = w + [{"TWICE_T": int(keep)}, dict(V.BACK)] + [{"TICK": 1}, {"TICK": 0}] * V.IDLE + [dict(e) for e in w]
-        two[HOLD - n] = dict(two[HOLD - n], TWICE_T=0)
-        head, last = seq[:-n], seq[-n:]; assert last == d["one"]; q = len(r) + len(head); two += [dict(V.BACK)] + [{"TICK": 1}, {"TICK": 0}] * V.IDLE
+        head, last = seq[:-n], seq[-n:]; assert last == d["one"]; q = len(r) + len(head); two += [dict(V.BACK, TWICE_T=0)] + [{"TICK": 1}, {"TICK": 0}] * V.IDLE
         return r + head + two + last, [len(r) + a for a in at] + [READ, q + n - WIN + 1, q + n + 2 + 2 * V.IDLE + n - WIN + 1]
     return r + seq, [len(r) + a for a in at] + [READ]
 
