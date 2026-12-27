@@ -97,6 +97,9 @@ if (isMainThread && ${has('seen')}) for (const list of [chips,split]) {
 if (isMainThread && ${has('addr')}) for (const list of [chips,split]) {
   const y=list.find(p=>p.ref==='Y2').pins; if (y[13]!=='VCC') throw Error('Y2.13 が VCC でない'); y[13]='OKA'
   list.push(row('AG','74x132','GND RESP MIS_n MIS_n OKA BADA GND OKA BADA INIT_n NC GND GND VCC'))
+  // again（addr と一緒に使う）: 書込みの終わり（WS_n の立上り）が 2 回来たら異常とする 74x74 を足し、Y2.13 をその出力 OK2 へ移す。番のラッチ OKA はプリセットへ入れる。
+  // KD は「INIT_n か TWICE_T が H なら消さない」の OR（抵抗 1 本とダイオード 1 本で作る想定。TWICE_T は起動の点検が 2 回目を作るときだけ H、ふだん L）（../2026-12-23_pmem_sdp/README.md 2 章の終わり「割れたら印を出す形」。採用していない）
+  if (${has('again')}) {y[13]='OK2'; list.push(row('AF','74x74','CLR1_n VCC WS_n VCC ENDED NC GND OK2 NC OKA WS_n ENDED INIT_n VCC'),row('KD','74x32','INIT_n GND CLR1_n GND GND NC GND NC GND GND NC GND GND VCC'))}
 }
 `)
 // stopmem: 異常の記憶 armed に STOP の途切れも覚えさせ、許可（GRANT）より前の途切れも誤りに数える
