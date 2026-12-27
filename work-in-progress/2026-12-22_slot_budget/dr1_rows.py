@@ -10,10 +10,10 @@ from multiprocessing import Pool
 
 
 def guarded(name):
-    """書く瞬間にも番地を比べる 72・81 個の形（回路の担当の guard.py、2026-12-27）。71・79 個の行を数えた後に呼ぶ（読み込むと配線の表を差し替えるため）"""
+    """書く瞬間にも番地を比べる 72・81 個の形と、灯の 74HC14・P0 の門まで足した 73・82 個の形（回路の担当の guard.py、2026-12-27）。71・79 個の行を数えた後に呼ぶ（読み込むと配線の表を差し替えるため）"""
     import importlib.util as U, os, loader_record as L
     spec = U.spec_from_file_location('guard_addr', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '2026-12-24_loader_mark16', 'guard.py')); G = U.module_from_spec(spec); spec.loader.exec_module(G)
-    was = {'72': '71', '81': '79'}[name]; G.V.init(was, 2); base = G.V.K.wire() if was == '79' else G.H.wire(*G.H.FORMS['71 写し＋初期化'])
+    was = {'72': '71', '73': '71', '81': '79', '82': '79'}[name]; G.V.init(was, 2); base = G.V.K.wire() if was == '79' else G.H.wire(*G.H.FORMS['71 写し＋初期化'])
     return L.form(G.wire(name, G.V.swap(was, base, 1)))
 
 
@@ -33,9 +33,9 @@ def rows():
                        ('EEPROM、最小（復旧記録を除く。残る 6〜8 個は見積もり）', '61〜63', least), ('EEPROM、条件入り（復旧記録を除く）', '71', at(ee[1])),
                        ('同、復旧記録も EEPROM', '76', at(ee[2])), ('同、記録を読み返す間の電流を減らす', '79', at(ee[3], 1))):
         print(f'| {name} | {n} | ' + ' | '.join(f'{up(v)}（{500 - up(v):+d}）' for v in x) + ' |')
-    for name, n, keep in (('EEPROM、条件入り（復旧記録を除く）に、書く瞬間の番地の番', '72', 0), ('同、記録を読み返す間の電流を減らす形に、番地の番', '81', 1)): x = at(guarded(n), keep); x72 = x if n == '72' else x72; print(f'| {name} | {n} | ' + ' | '.join(f'{up(v)}（{500 - up(v):+d}）' for v in x) + ' |'); more.append(f'{n} 個 {x[0]:.2f}')
-    print('番地の番で増える分（小数まで）: ' + f'71 個 {at(ee[1])[0]:.2f}、79 個 {at(ee[3], 1)[0]:.2f} → ' + '、'.join(more) + ' mA')
-    lamp = D.one('74x14'); print(f'灯を延ばす 74HC14 を 1 個（問い A、{lamp:.2f} mA）足すと: ' + '、'.join(f'{n} {"・".join(f"{up(v + lamp)}（{v + lamp:.1f}）" for v in x)}' for n, x in (('SRAM 条件入り', sram('（別集計）SRAM の案' + last)), ('同、読み返しの比較を残す', sram('（別集計）' + back + last, 16)), ('72 個', x72), ('81 個', x))))
+    for name, n, keep in (('EEPROM、条件入り（復旧記録を除く）に、書く瞬間の番地の番', '72', 0), ('同、記録を読み返す間の電流を減らす形に、番地の番', '81', 1), ('72 個に、灯を延ばす 74HC14 と P0 の門', '73', 0), ('81 個に、同じ 2 つ', '82', 1)): x = at(guarded(n), keep); print(f'| {name} | {n} | ' + ' | '.join(f'{up(v)}（{500 - up(v):+d}）' for v in x) + ' |'); more.append(f'{n} 個 {x[0]:.2f}')
+    print('番地の番と灯で増える分（小数まで）: ' + f'71 個 {at(ee[1])[0]:.2f}、79 個 {at(ee[3], 1)[0]:.2f} → ' + '、'.join(more) + ' mA')
+    lamp = D.one('74x14'); print(f'灯を延ばす 74HC14 を 1 個（問い A、{lamp:.2f} mA）足すと: ' + '、'.join(f'{n} {"・".join(f"{up(v + lamp)}（{v + lamp:.1f}）" for v in x)}' for n, x in (('SRAM 条件入り', sram('（別集計）SRAM の案' + last)), ('同、読み返しの比較を残す', sram('（別集計）' + back + last, 16)))))
     a, b = at(ee[1]); print(f'EEPROM、条件入りの 71 個に、復旧記録の SRAM（動作 45 mA と置く）がローダの側で同時に流れるなら {up(a + 45)}・{up(b + 45)} mA')
 
 
