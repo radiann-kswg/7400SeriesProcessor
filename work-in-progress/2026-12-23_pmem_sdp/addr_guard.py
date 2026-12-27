@@ -5,7 +5,7 @@
 配線: 最終段（final_stage.json の 22 個）に、番地の切替 U1・U2 と、次の 2 個を足す。
     AC = 74x688   保持した番地 HA0〜7 と、切替の後の PA0〜7 を比べる。EQ_n
     AG = 74x132   MIS_n = NAND(EQ_n, RESP)（RESP は PWE_n の反転。書込みの要求の間だけ見る。CPU が読む間は、番地が違うのが普通）、BADA・OKA = 覚えるラッチ（INIT_n の L で消す）。1 回路余る
-    つなぎ替え 2 か所: Y2.13（VCC）→ MIS_n。X2 の空きの OR で SELA_n = SEL_n OR BADA を作り、SRAM の CE_n・X2.10・R1.2 の SEL_n を SELA_n へ替える
+    つなぎ替えは 1 か所: Y2.13（VCC）→ OKA。違ったら SEL_n を H にし、INIT_n まで開かない
 部品ごとに 5〜45 ns の乱数の遅れ。台本は check_select.mjs の正常な 1 語（1 段 500 ns）。書いた番地は、CE_n と WE_n が両方 L の間に一瞬でも出た番地を全部数える（悪い方に見る）。
 見ていない: 保持している FF や HA の線そのものの故障（比べる両側が同じになる）、比べた後から SRAM の足までの断線、レベル、実物の遅れ。
 """
@@ -40,14 +40,14 @@ def parts(new):
         out["AC"] = "74x688", {1: "GND", 10: "GND", 19: "EQ_n", 20: "VCC"} | {k: f"HA{i}" for i, k in enumerate((2, 4, 6, 8, 11, 13, 15, 17))} | {k: f"PA{i}" for i, k in enumerate((3, 5, 7, 9, 12, 14, 16, 18))}
         out["AG"] = "74x132", {1: "EQ_n", 2: "RESP", 3: "MIS_n", 4: "MIS_n", 5: "OKA", 6: "BADA", 9: "BADA", 10: "INIT_n", 8: "OKA", 12: "GND", 13: "GND", 11: "NC", 7: "GND", 14: "VCC"}
         def move(r, k, a, b): assert out[r][1][k] == a, (r, k, out[r][1][k]); out[r][1][k] = b
-        move("Y2", 13, "VCC", "MIS_n"); move("X2", 12, "GND", "SEL_n"); move("X2", 13, "GND", "BADA"); move("X2", 11, "NC", "SELA_n"); move("X2", 10, "SEL_n", "SELA_n"); move("R1", 2, "SEL_n", "SELA_n")
+        move("Y2", 13, "VCC", "OKA")
     return out
 
 
 class Sim:
     def __init__(s, new, seed, addr, pc, cut=None):
         """cut = (IC, 足, 値, 外れる時刻, 戻る時刻)。時刻は ns、台本の始めが 0"""
-        s.rnd = random.Random(seed); s.ics = parts(new); s.ce = "SELA_n" if new else "SEL_n"; s.t, s.n, s.heap = -20_000, 0, []
+        s.rnd = random.Random(seed); s.ics = parts(new); s.ce = "SEL_n"; s.t, s.n, s.heap = -20_000, 0, []
         s.v = {n: 0 for _, p in s.ics.values() for n in p.values()} | START | {f"HA{i}": addr >> i & 1 for i in range(8)} | {f"PC{i}": pc >> i & 1 for i in range(8)}
         s.fan = {}; [s.fan.setdefault(n, set()).add(r) for r, (_, p) in s.ics.items() for n in p.values()]; s.q = {r: [0] * 8 for r in s.ics}; s.pin = {}; s.off = {}
         s.d = {(r, k): s.rnd.randint(5, 45) for r, (_, p) in s.ics.items() for k in p}; s.wrote = {}; s.log = []; s.low = None
@@ -120,7 +120,7 @@ if __name__ == "__main__":
         table(pool, "外れたまま", two(lambda f, r: [(0, None)], range(1, 9)))
         table(pool, "書く前から切れて、書いた後に戻る（立下りの 6000〜500 ns 前から、500 ns ごと。立上りの 250 ns 後に戻る）", two(lambda f, r: [(f - d, r + 250) for d in range(500, 6001, 500)], range(1, 5)))
         table(pool, "書いている最中に 100 ns だけ切れる（立下りの 100 ns 後から、立上りの 200 ns 前まで 100 ns ごと）", two(lambda f, r: [(t, t + 100) for t in range(f + 100, r - 200, 100)], range(1, 5)))
-        added = [("AC", k) for k in range(1, 19) if k != 10] + [("AG", k) for k in (1, 2, 4, 5, 9, 10)] + [("Y2", 13), ("X2", 10), ("X2", 12), ("X2", 13), ("R1", 2)]      # 入力の足だけ
+        added = [("AC", k) for k in range(1, 19) if k != 10] + [("AG", k) for k in (1, 2, 4, 5, 9, 10)] + [("Y2", 13)]      # 入力の足だけ
         c = Counter(); who = {}
         for j, a, b in pool.imap_unordered(one, [(1, s, a, 255 - a, (r, k, x, 0, None)) for s in range(1, 5) for a in (0x35, 0x00, 0xFF, 0xA6) for r, k in added for x in (0, 1)], chunksize=32):
             c[a, b] += 1; who.setdefault((a, b), set()).add(f"{j[4][0]}.{j[4][1]}={'LH'[j[4][2]]}")
