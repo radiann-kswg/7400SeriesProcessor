@@ -6,6 +6,8 @@
     python3 -B guard.py edge 71|72|79|81        書込みの合図が下がる前後の数十 ns に番地が変わる場合
     python3 -B guard.py open 72|81 FILE         全部の入力の足を外したままにする（pin_open.py と同じ時刻と見方。2 語続けて試す）
     python3 -B guard.py stuck 72|81             線 1 本の固着（shut.py stuck と同じ時刻と見方）
+
+形の番号: 72 = 71 ＋ 番 1 個、81 = 79 ＋ 番 2 個。73・82 は、それぞれに灯の 74HC14 を足し、その空きで「P0 が L の間は合図を出さない」を加えた形（どの命令でも使える）。
 """
 import json, sys
 from collections import Counter
@@ -28,7 +30,7 @@ R.K.logic = logic
 
 
 def wire(name, was):
-    raw = "PWR_n" if name == "72" else "PWE0_n"
+    lamp, name = name in ("73", "82"), {"73": "72", "82": "81"}.get(name, name); raw = "PWR_n" if name == "72" else "PWE0_n"
     def more(part):
         new = was(part); by = {n[0]: n[3] for n in new}
         def put(ref, k, a, b): d, p = (by[ref], "p") if ref in by else (part[ref]["pins"], ""); assert d.get(f"{p}{k}", "NC") == a, (ref, k, d.get(f"{p}{k}")); d[f"{p}{k}"] = b
@@ -38,14 +40,18 @@ def wire(name, was):
             put("U25", 5, raw, "PWR_n"); put("N5", 12, raw, "PWR_n")
             new.append(("X2", "74x32", 14, dict(p1="PWR_n", p2="NOKZ", p3=raw, p4="GND", p5="GND", p9="GND", p10="GND", p12="GND", p13="GND")))
         new.append(("X1", "74x10", 14, dict(p1="LA00_n", p2="EQA_n", p13="IDX3", p12="BADA_n", p3="BADA_n", p4="OKZ", p5="OKZ", p6="NOKZ", p9="NOKZ", p10="NOKZ", p11="NOKZ", p8="OKZ2")))
+        if lamp:                                        # 灯を延ばす 74HC14（RC は無いものとして置く）と、その空きの反転で作る「P0 が L の間は合図を出さない」
+            new.append(("X3", "74x14", 14, dict(p1="LOCK", p2="LX", p3="LX", p4="LAMP", p5="P0", p6="P0_n", p9="GND", p11="GND", p13="GND")))
+            if name == "72": by["S3"] |= dict(p12=raw, p13="P0_n", p11="PWP_n", p9="PWP_n")
+            else: next(n[3] for n in new if n[0] == "X2").update(p4="PWR_n", p5="P0_n", p6="PWP_n", p1="PWP_n")
         return new
     return more
 
 
 def init(name):
-    """71・79 は shut.py の直した配線（new = 2）のまま。72・81 はそれに番地の番を足した形。"""
+    """71・79 は shut.py の直した配線（new = 2）のまま。72・81 はそれに番地の番を足した形。73・82 はさらに灯の 74HC14 と、P0 の門を足した形。"""
     global S, WAIT
-    base = {"72": "71", "81": "79"}.get(name, name); V.init(base, 2); S, WAIT = V.S, V.WAIT
+    base = {"72": "71", "81": "79", "73": "71", "82": "79"}.get(name, name); V.init(base, 2); S, WAIT = V.S, V.WAIT
     if name != base:
         w, extra = (V.K.wire(), 2) if base == "79" else (H.wire(*H.FORMS["71 写し＋初期化"]), 0)
         n = R.SET(R.L.BASE, wire(name, V.swap(base, w, 1))) + extra; assert n == int(name), n
@@ -88,7 +94,7 @@ def edge(job):
 
 
 if __name__ == "__main__":
-    name = next((a for a in sys.argv[1:] if a in ("71", "72", "79", "81")), "72"); REC = name in ("79", "81"); init(name)
+    name = next((a for a in sys.argv[1:] if a in ("71", "72", "73", "79", "81", "82")), "72"); REC = name in ("79", "81", "82"); init(name)
     if "ops" in sys.argv:
         with Pool(4, init, (name,)) as pool: print(f"形 {name}: 電源投入の直後に異常の印 {sum(pool.map(H.boot, range(1, 201), chunksize=5))}/200", flush=True)
         if REC: R.I.CL.done = V.Q.settled
@@ -118,7 +124,7 @@ if __name__ == "__main__":
         with Pool(4, init, (name,)) as pool: res = pool.map(edge, jobs, chunksize=8)
         for k, n in Counter(o[0] for _, o in res).most_common(): d = [j[2] for j, o in res if o[0] == k]; print(f"- {k}: {n}（立下りから {min(d)}〜{max(d)} ns）", flush=True)
         sys.exit()
-    for name in [a for a in sys.argv[1:] if a in ("71", "72", "79", "81")] or ["71", "72", "79", "81"]:
-        rec = name in ("79", "81"); jobs = [(r, k, 0, a, b, same) for r, k in (("U27", 8), ("U28", 2)) for same in (0, 1) for a, b in (((71, 111),) if rec else ((40, 80), (72, 80), (72, 102)))]
+    for name in [a for a in sys.argv[1:] if a in ("71", "72", "73", "79", "81", "82")] or ["71", "72", "79", "81"]:
+        rec = name in ("79", "81", "82"); jobs = [(r, k, 0, a, b, same) for r, k in (("U27", 8), ("U28", 2)) for same in (0, 1) for a, b in (((71, 111),) if rec else ((40, 80), (72, 80), (72, 102)))]
         with Pool(4, init, (name,)) as pool:
             print(f"\n## 形 {name}\n"); [print("-", *j[:2], f"{j[3]}〜{j[4]} ms", "同じ値" if j[5] else "違う値", "→", *o, flush=True) for j, o in pool.imap(back, jobs)]
