@@ -3,9 +3,13 @@
     python3 -B guard.py [71|72|79|81 ...]       設計側（Codex）の 2026-12-27 の反例: 番地の切替の足 1 本が、書く間だけ切れて戻る（4 並列）
     python3 -B guard.py ops 72|81               正常な操作、片側が書けない 256 通り、電源投入 200 通り
     python3 -B guard.py all 71|72|79|81 FILE    全部の入力の足を、2 つの区間で L・H に切って戻す（前の中身は書く語と同じ。結果は FILE〔jsonl〕へ足し、続きから走れる）
+    python3 -B guard.py seeds 73 FILE 1,3,16 [U25.2]   同じ試験を、遅れの種を替えて流す（all は種 7 だけ、1 区間）。足を書けば、その足だけ
     python3 -B guard.py edge 71|72|79|81        書込みの合図が下がる前後の数十 ns に番地が変わる場合
     python3 -B guard.py open 72|81 FILE         全部の入力の足を外したままにする（pin_open.py と同じ時刻と見方。2 語続けて試す）
     python3 -B guard.py stuck 72|81             線 1 本の固着（shut.py stuck と同じ時刻と見方）
+
+知らない形の番号は断る。FILE（jsonl）は UTF-8 で書く。
+見ていない（設計側〈Codex〉の 2026-12-27 09:40 の指摘）: look は中身と番地だけを見る。前の中身が書く語と同じときに、書込みのパルスそのものが欠けても、短くても、正しく書けたと数える。
 
 形の番号: 72 = 71 ＋ 番 1 個、81 = 79 ＋ 番 2 個。73・82 は、それぞれに灯の 74HC14 を足し、その空きで「P0 が L の間は合図を出さない」を加えた形（どの命令でも使える）。
 """
@@ -13,6 +17,7 @@ import json, sys
 from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
+FORMS = ("71", "72", "73", "79", "81", "82")
 import pin_open as P
 import shut as V
 from joint import MS, WI
@@ -50,7 +55,9 @@ def wire(name, was):
 
 def init(name):
     """71・79 は shut.py の直した配線（new = 2）のまま。72・81 はそれに番地の番を足した形。73・82 はさらに灯の 74HC14 と、P0 の門を足した形。"""
-    global S, WAIT
+    global S, WAIT, REC
+    if name not in FORMS: raise SystemExit(f"知らない形: {name}（{' '.join(FORMS)}）")
+    REC = name in ("79", "81", "82")
     base = {"72": "71", "81": "79", "73": "71", "82": "79"}.get(name, name); V.init(base, 2); S, WAIT = V.S, V.WAIT
     if name != base:
         w, extra = (V.K.wire(), 2) if base == "79" else (H.wire(*H.FORMS["71 写し＋初期化"]), 0)
@@ -62,8 +69,8 @@ def heal(s, r, k, net): s.ics[r][1][k] = net; s.fan.setdefault(net, []).append((
 
 
 def back(job):
-    """押して a ms 後に足 k だけを x にし、b ms 後に元へ戻す。前の中身は書く語と同じ（same）か 2F00h。"""
-    r, k, x, a, b, same = job; s = S(7, lambda i: WORD if same and i == LA else OLD); s.load(LA, WORD); s.switch(write=True); net = s.ics[r][1][k]; s.set_keys({WI}); s.go(a * MS); P.cut(s, r, k, x)
+    """押して a ms 後に足 k だけを x にし、b ms 後に元へ戻す。前の中身は書く語と同じ（same）か 2F00h。遅れの種は、書かなければ 7。"""
+    r, k, x, a, b, same, *seed = job; s = S(*(seed or [7]), lambda i: WORD if same and i == LA else OLD); s.load(LA, WORD); s.switch(write=True); net = s.ics[r][1][k]; s.set_keys({WI}); s.go(a * MS); P.cut(s, r, k, x)
     s.go((b - a) * MS); heal(s, r, k, net); s.go((WAIT + 25 - b) * MS); s.set_keys(set()); s.go(35 * MS); return job, look(s)
 
 
@@ -94,21 +101,31 @@ def edge(job):
 
 
 if __name__ == "__main__":
-    name = next((a for a in sys.argv[1:] if a in ("71", "72", "73", "79", "81", "82")), "72"); REC = name in ("79", "81", "82"); init(name)
+    names = [a for a in sys.argv[1:] if a.isdigit()] if "seeds" not in sys.argv else sys.argv[2:3]; name = names[0] if names else "72"; [init(n) for n in names[1:]]; init(name)
     if "ops" in sys.argv:
         with Pool(4, init, (name,)) as pool: print(f"形 {name}: 電源投入の直後に異常の印 {sum(pool.map(H.boot, range(1, 201), chunksize=5))}/200", flush=True)
         if REC: R.I.CL.done = V.Q.settled
         R.K.set_form = lambda f: init(name); sys.argv = ["mark16.py", R.L.BASE]; R.K.main(); sys.exit()
+    if "seeds" in sys.argv:
+        f, ss, only = Path(sys.argv[3]), [int(s) for s in sys.argv[4].split(",")], sys.argv[5:]; P.same(f, f"guard seeds {name}"); a, b = (71, 111) if REC else (40, 80)
+        jobs = [(r, k, x, a, b, 1, s) for s in ss for r, k in pins() if not only or f"{r}.{k}" in only for x in (0, 1)]; got = {tuple(j): o for j, o in map(json.loads, f.read_text(encoding="utf-8").splitlines())} if f.exists() else {}
+        with Pool(4, init, (name,)) as pool, f.open("a", encoding="utf-8") as g:
+            for j, o in pool.imap_unordered(back, [j for j in jobs if j not in got], chunksize=4): got[j] = o; g.write(json.dumps([j, o], ensure_ascii=False) + "\n"); g.flush()
+        c = Counter((j[6], got[j][0]) for j in jobs); print(f"\n## 形 {name}: 種 {ss}、{len(jobs)} 通り\n\n|結果|" + "|".join(f"種 {s}" for s in ss) + "|\n|---|" + "---:|" * len(ss))
+        for k in sorted({k for _, k in c}): print(f"|{k}|" + "|".join(str(c[s, k]) for s in ss) + "|")
+        for j in jobs:
+            if "ほかの番地" in got[j][0] or "進む" in got[j][0]: print(f"- {j[0]}.{j[1]}={'LH'[j[2]]}、種 {j[6]}: {got[j][0]} {'・'.join(got[j][1])}")
+        sys.exit()
     if "all" in sys.argv:
-        f = Path(sys.argv[-1]); P.same(f, f"guard all {name} 模型の種 7"); got = {tuple(j): o for j, o in map(json.loads, f.read_text().splitlines())} if f.exists() else {}; span = ((12, 38), (71, 111)) if REC else ((12, 30), (40, 80))
+        f = Path(sys.argv[-1]); P.same(f, f"guard all {name} 模型の種 7"); got = {tuple(j): o for j, o in map(json.loads, f.read_text(encoding="utf-8").splitlines())} if f.exists() else {}; span = ((12, 38), (71, 111)) if REC else ((12, 30), (40, 80))
         jobs = [(r, k, x, a, b, 1) for r, k in pins() for x in (0, 1) for a, b in span]
-        with Pool(4, init, (name,)) as pool, f.open("a") as g:
+        with Pool(4, init, (name,)) as pool, f.open("a", encoding="utf-8") as g:
             for j, o in pool.imap_unordered(back, [j for j in jobs if j not in got], chunksize=4): got[j] = o; g.write(json.dumps([j, o], ensure_ascii=False) + "\n"); g.flush()
         print(f"\n## 形 {name}: 足 {len(jobs) // 4} 本、{len(jobs)} 通り\n"); c = Counter(got[j][0] for j in jobs); [print(f"- {k}: {n}", "" if n > 40 else "、".join(f"{j[0]}.{j[1]}={'LH'[j[2]]}〈{j[3]}〜{j[4]}〉{'・'.join(got[j][1])}" for j in jobs if got[j][0] == k)) for k, n in c.most_common()]; sys.exit()
     if "open" in sys.argv:
         f = Path(sys.argv[-1]); P.same(f, f"guard open {name} 時刻の種 1 模型の種 7"); rnd = P.random.Random(1); jobs = [(r, k, x, at, 7) for r, k in pins() for x in (1, 0) for at in (None, rnd.randint(14, 120) * MS)]
-        got = {tuple(j): c for c, j in map(json.loads, f.read_text().splitlines())} if f.exists() else {}
-        with Pool(4, init, (name,)) as pool, f.open("a") as g:
+        got = {tuple(j): c for c, j in map(json.loads, f.read_text(encoding="utf-8").splitlines())} if f.exists() else {}
+        with Pool(4, init, (name,)) as pool, f.open("a", encoding="utf-8") as g:
             for c, j in pool.imap_unordered(P.one, [j for j in jobs if j not in got], chunksize=2): got[j] = c; g.write(json.dumps([c, j], ensure_ascii=False) + "\n"); g.flush()
         print(f"\n## 形 {name}: 足 {len(jobs) // 4} 本、外したまま {len(jobs)} 通り\n"); c = Counter(got[j] for j in jobs)
         [print(f"- {k}: {n}", "" if n > 60 else "、".join(f"{'始' if j[3] is None else '途'} {j[0]}.{j[1]}={'LH'[j[2]]}" for j in jobs if got[j] == k)) for k, n in c.most_common()]; sys.exit()
@@ -124,7 +141,7 @@ if __name__ == "__main__":
         with Pool(4, init, (name,)) as pool: res = pool.map(edge, jobs, chunksize=8)
         for k, n in Counter(o[0] for _, o in res).most_common(): d = [j[2] for j, o in res if o[0] == k]; print(f"- {k}: {n}（立下りから {min(d)}〜{max(d)} ns）", flush=True)
         sys.exit()
-    for name in [a for a in sys.argv[1:] if a in ("71", "72", "73", "79", "81", "82")] or ["71", "72", "79", "81"]:
-        rec = name in ("79", "81", "82"); jobs = [(r, k, 0, a, b, same) for r, k in (("U27", 8), ("U28", 2)) for same in (0, 1) for a, b in (((71, 111),) if rec else ((40, 80), (72, 80), (72, 102)))]
+    for name in names or ["71", "72", "79", "81"]:
+        init(name); rec = name in ("79", "81", "82"); jobs = [(r, k, 0, a, b, same) for r, k in (("U27", 8), ("U28", 2)) for same in (0, 1) for a, b in (((71, 111),) if rec else ((40, 80), (72, 80), (72, 102)))]
         with Pool(4, init, (name,)) as pool:
             print(f"\n## 形 {name}\n"); [print("-", *j[:2], f"{j[3]}〜{j[4]} ms", "同じ値" if j[5] else "違う値", "→", *o, flush=True) for j, o in pool.imap(back, jobs)]

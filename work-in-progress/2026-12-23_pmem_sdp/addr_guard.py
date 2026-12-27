@@ -1,12 +1,13 @@
 """SRAM の案で、書く瞬間に番地を比べて止める形（机上。審査待ち・未採用。README 2 章の終わり）。
 
     python3 -B addr_guard.py            正常な 1 語（番地 256 × PC 4 通り × 遅れの種）と、番地の切替 U1・U2（74x157）の足 1 本の故障（4 並列、約 3 分）
+    python3 -B addr_guard.py split      最終段の入力の足 1 本が、書いている最中に一瞬だけ切れたとき、書込みが途中で割れるか（設計側〈Codex〉の 2026-12-27 09:50 の反例。約 1 分）
 
 配線: 最終段（final_stage.json の 22 個）に、番地の切替 U1・U2 と、次の 2 個を足す。
     AC = 74x688   保持した番地 HA0〜7 と、切替の後の PA0〜7 を比べる。EQ_n
     AG = 74x132   MIS_n = NAND(EQ_n, RESP)（RESP は PWE_n の反転。書込みの要求の間だけ見る。CPU が読む間は、番地が違うのが普通）、BADA・OKA = 覚えるラッチ（INIT_n の L で消す）。1 回路余る
     つなぎ替えは 1 か所: Y2.13（VCC）→ OKA。違ったら SEL_n を H にし、INIT_n まで開かない
-部品ごとに 5〜45 ns の乱数の遅れ。台本は check_select.mjs の正常な 1 語（1 段 500 ns）。書いた番地は、CE_n と WE_n が両方 L の間に一瞬でも出た番地を全部数える（悪い方に見る）。
+出力の端子ごとに 5〜45 ns の乱数の遅れ。台本は check_select.mjs の正常な 1 語（1 段 500 ns）。書いた番地は、CE_n と WE_n が両方 L の間に一瞬でも出た番地を全部数える（悪い方に見る）。正しい番地へは 1 ns でも届けば書けたと数える（幅と回数は split で見る）。
 見ていない: 保持している FF や HA の線そのものの故障（比べる両側が同じになる）、比べた後から SRAM の足までの断線、レベル、実物の遅れ。
 """
 import heapq, json, random, sys
@@ -112,7 +113,41 @@ def cuts(new, when, seeds, addrs=(0x35, 0x00, 0xFF, 0xA6)):
                     for a0, b0 in when(f, r): yield new, s, a, 255 - a, (r_, k, x, a0, b0)
 
 
+def pulses(s):
+    """SRAM に届く書込み（SEL_n と WE_n が両方 L）の区間"""
+    v, out, a = {"WE_n": 1, s.ce: 1}, [], None
+    for t, n, x in s.log:
+        if n not in v: continue
+        was = not any(v.values()); v[n] = x; now = not any(v.values())
+        if now and not was: a = t
+        if was and not now and t > 0: out.append((a, t))
+    return out
+
+
+def cutone(job):
+    s = Sim(*job); return job, pulses(s), any(seen(s)), {a for a, d in s.wrote.items() if d > 0} == {job[2]}
+
+
+def split(pool):
+    for new in (0, 1):
+        ics, base = parts(new), {s: pulses(Sim(new, s, 0x35, 0xCA))[0] for s in range(1, 5)}; q = Sim(new, 1, 0x35, 0xCA).q
+        pins = [(r, k) for r, (p, pin) in ics.items() for k, n in pin.items() if n not in ("NC", "GND") and not (n == "VCC" and k in (14, 16, 20)) and k not in logic(p, lambda i: 1, q[r], ())]
+        def jobs(ps, ds, ws): return [(new, s, 0x35, 0xCA, (r, k, x, base[s][0] + d, base[s][0] + d + w)) for s in base for r, k, x in ps for d in ds for w in ws]
+        first = jobs([(r, k, x) for r, k in pins for x in (0, 1)], (100, 400, 700, 1000), (100,)); c, who = Counter(), {}
+        for j, p, m, ok in pool.imap_unordered(cutone, first, chunksize=32):
+            b = base[j[1]]; w = sum(y - x for x, y in p); k = ("割れる" if len(p) > 1 else "書かない" if not p else "幅が 20 ns より大きく変わる" if abs(w - b[1] + b[0]) > 20 else "変わらない", "印あり" if m else "印なし", "" if ok or not p else "ほかの番地も")
+            c[k] += 1; who.setdefault(k, set()).add((j[4][0], j[4][1], j[4][2]))
+        print(f"\n### {'番地の番あり' if new else '番なし'}: 入力の足 {len(pins)} 本、{len(first)} 通り（種 1〜4、立下りの 100・400・700・1000 ns 後に 100 ns だけ切れる。ふつうの幅は {min(b - a for a, b in base.values())}〜{max(b - a for a, b in base.values())} ns）\n")
+        for k, n in c.most_common(): print(f"- {'・'.join(x for x in k if x)}: {n}（足 {len(who[k])}）" + ("" if len(who[k]) > 12 else " " + "、".join(f"{r}.{p}={'LH'[x]}" for r, p, x in sorted(who[k]))))
+        bad = sorted(set().union(*(who[k] for k in who if k[1] == "印なし" and k[0] != "変わらない"))); res = pool.map(cutone, jobs(bad, range(-100, 1601, 50), (50, 100, 300)), chunksize=16)
+        q = [p for _, p, m, _ in res if p and not m]; two = [p for p in q if len(p) > 1]
+        print(f"- 印の出ない足 {len(bad)} 本を、立下りの −100〜+1600 ns（50 ns ごと）、50・100・300 ns の幅で: {len(res)} 通り、印なしで割れる {len(two)}、ほかの番地へ書く {sum(not ok for *_, ok in res)}。いちばん長い区間は最短でも {min(max(b - a for a, b in p) for p in q)} ns、割れた切れ端の最短 {min(b - a for p in two for a, b in p)} ns", flush=True)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["split"]:
+        with Pool(4) as pool: split(pool)
+        sys.exit()
     f, r, _ = window(1, 1); print(f"書込みのパルス（種 1）: {f}〜{r} ns、最後の時刻 {len(ONE) * STEP} ns")
     with Pool(4) as pool:
         table(pool, "正常な 1 語: 番地 256 × PC 4 通り × 種 4", [(n, s, a, p, None) for n in (0, 1) for s in range(1, 5) for a in range(256) for p in (0, a, 255 - a, a ^ 1)])

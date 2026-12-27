@@ -693,7 +693,15 @@ IC を足さずに止める配線（`stop_each.py block`。未採用）: 待機�
 
 82 個の形も同じ試験を通した（2026-12-27 09:34）: 片側が書けない 256 通りは全部止まる、故障なし 32 通りは全部書ける、正常な操作 528 回の外れ 0、電源投入 200 回で誤報 0、出力のぶつかりは最長 121 ns。
 
-まだ終わっていないもの: 73 個の形の際どい時刻・固着・足の一巡（種 1・3・16）、82 個の形の際どい時刻。82 個の形の足の一巡は U25.2 だけで、ほかの足は走らせていない。X3 の電源の足が外れたときは模型で見ていない（番が効かなくなるか、書けずに異常の印が出るかのどちらか、という見立て）。
+73 個の形の際どい時刻・固着・電源投入も通した（2026-12-27 10:00）:
+
+- 際どい時刻（上の表と同じ 496 通り）: 進まずに異常の印 421、ほかの番地が変わって異常の印 75（立下りの −180〜−20 ns）、**印の無いもの 0**。72 個の形は 66（−160〜−20 ns）で、合図がゲート 1 段ぶん遅れて出るので少し広い。
+- 電源投入 200 回で誤報 0。
+- 線 1 本の固着（線 276 本、1,104 通り）: 印の出ない誤りは 6 通り（始めからの ONE の H、WI を押した 1〜12 ms 後の LC7・LD2・LD9・LDCK の H と LD8 の L）。**同じ故障を同じ時刻で 71・72 個の形に起こしても、6 通りとも同じ結果だった**ので、直しで増えたものではない。ONE の H のほかは、書き始める前に表示の番地か語が変わる故障で、表示を見比べる手順で受ける。
+
+この模型の見方で分からないこと（設計側〈Codex〉の 2026-12-27 09:40 の指摘）: `guard.py` は、終わった後の中身・番地・印だけを見る。前の中身が書く語と同じときは、書込みのパルスが欠けても短くても「正しく書けた」と数える。パルスの幅と回数は、設計側の `phase.py` が別に見ている（72 個の形の種 16 では 12 回のはずが 15 回、最短 23 ns。73・82 個の形では 12 回）。U25 の 2 番の 16 種の結果も、設計側が別に走らせた試験で同じになった。
+
+まだ終わっていないもの: 73 個の形の足の一巡（種 1・3・16）、82 個の形の際どい時刻。82 個の形の足の一巡は U25.2 だけで、ほかの足は走らせていない。X3 の電源の足が外れたときは模型で見ていない（番が効かなくなるか、書けずに異常の印が出るかのどちらか、という見立て）。
 
 ## 電流（資料の最大の値の足し算。実測ではない）
 
@@ -801,7 +809,7 @@ python3 -B hold_copy.py; python3 -B hold_copy.py ops   # 9 章「写しと見張
 python3 -B record.py; python3 -B record.py stuck; python3 -B record.py ops   # 9 章「復旧記録」（4 コアで約 40 分）
 python3 -B record_keep.py; python3 -B record_keep.py stuck; python3 -B record_keep.py ops   # 9 章「記録を読み返す間の電流を減らす形」（4 コアで約 40 分）
 python3 -B shut.py; python3 -B shut.py 79 2   # 8 章「異常の印でも個別の停止を閉じる」（4 コアで約 4 分と 2 分。固着の一巡は shut.py stuck 79 2）
-python3 -B guard.py; for n in 72 81; do python3 -B guard.py ops $n; done; for n in 71 72; do python3 -B guard.py edge $n; python3 -B guard.py all $n g$n.jsonl; done; for n in 79 81; do python3 -B guard.py all $n g$n.jsonl; done; python3 -B guard.py open 72 o72.jsonl; python3 -B guard.py stuck 72; python3 -B guard.py ops 73   # 9 章「書く瞬間の番地の番」（4 コアで約 110 分。記録は Git に入れない）
+python3 -B guard.py; for n in 72 81; do python3 -B guard.py ops $n; done; for n in 71 72; do python3 -B guard.py edge $n; python3 -B guard.py all $n g$n.jsonl; done; for n in 79 81; do python3 -B guard.py all $n g$n.jsonl; done; python3 -B guard.py open 72 o72.jsonl; python3 -B guard.py stuck 72; python3 -B guard.py ops 73; python3 -B guard.py edge 73; python3 -B guard.py stuck 73; for n in 72 73 82; do python3 -B guard.py seeds $n s$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 U25.2; done   # 9 章「書く瞬間の番地の番」（4 コアで約 110 分。記録は Git に入れない）
 LAST_LOG=all71.jsonl python3 -B shut.py all 71 2; LAST_LOG=all79.jsonl python3 -B shut.py all 79 2   # 9 章「最後の判定の間の、全部の線」（4 コアで約 45 分と 80 分。続きから走れる。記録は Git に入れず、形ごとに分ける）
 python3 -B pin_open.py po.jsonl 79; python3 -B pin_open.py po.jsonl sum; python3 -B pin_open.py po.jsonl show 79   # 9 章「足 1 本ずつの開放」（4 コアで約 1 時間。記録は Git に入れない。直した形は 65s・71s・79s。固着は shut.py stuck 65 2 と stuck 71 2）
 ```

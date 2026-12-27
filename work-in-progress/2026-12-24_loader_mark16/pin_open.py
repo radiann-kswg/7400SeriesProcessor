@@ -89,15 +89,15 @@ if __name__ == "__main__":
     if len(arg) > 1 or name not in ("65", "71", "76", "79", "65s", "71s", "79s"): sys.exit(f"知らない形: {arg}")
     if "sum" not in sys.argv: same(f, f"pin_open {name} 時刻の種 1 模型の種 7", "show" not in sys.argv)
     if "show" in sys.argv:
-        js = [json.loads(l) for l in f.read_text().splitlines()]; js = [tuple(j) for c, j in js if c.startswith(("**", "番地は", "表示"))]
+        js = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines()]; js = [tuple(j) for c, j in js if c.startswith(("**", "番地は", "表示"))]
         with Pool(4, init, (name,)) as pool:
             for (r, k, x, at, _), o, w in pool.imap(show, sorted(js, key=str)): print(f"{'始' if at is None else '途'} {r}.{k}={'LH'[x]}: {o}。書かれた語 {w}", flush=True)
         sys.exit()
     if "sum" not in sys.argv:
         ps = pins(name); rnd = random.Random(1); jobs = [(r, k, x, at, 7) for r, k in ps for x in (1, 0) for at in (None, rnd.randint(14, 120) * MS)]
-        done = {tuple(json.loads(l)[1]) for l in f.read_text().splitlines()} if f.exists() else set(); todo = [j for j in jobs if j not in done]; print(f"形 {name}: 入力の足 {len(ps)} 本、残り {len(todo)}／{len(jobs)} 通り", flush=True)
-        with Pool(4, init, (name,)) as pool, f.open("a") as o:
+        done = {tuple(json.loads(l)[1]) for l in f.read_text(encoding="utf-8").splitlines()} if f.exists() else set(); todo = [j for j in jobs if j not in done]; print(f"形 {name}: 入力の足 {len(ps)} 本、残り {len(todo)}／{len(jobs)} 通り", flush=True)
+        with Pool(4, init, (name,)) as pool, f.open("a", encoding="utf-8") as o:
             for r in pool.imap_unordered(one, todo, chunksize=2): o.write(json.dumps(r, ensure_ascii=False) + "\n"); o.flush()
     c = {}
-    for l in f.read_text().splitlines(): k, (r, p, x, at, _) = json.loads(l); c.setdefault(k, []).append(f"{'始' if at is None else '途'} {r}.{p}={'LH'[x]}")
+    for l in f.read_text(encoding="utf-8").splitlines(): k, (r, p, x, at, _) = json.loads(l); c.setdefault(k, []).append(f"{'始' if at is None else '途'} {r}.{p}={'LH'[x]}")
     for k, x in sorted(c.items(), key=lambda a: -len(a[1])): print(f"- {k}: {len(x)}" + (f"（{'、'.join(sorted(x))}）" if len(x) < 80 and k not in ("2 語とも正しい", "異常の印") else ""))
