@@ -1,5 +1,5 @@
 """機械から語を送り込む口（16-D17）を、8 のローダの配線（../2026-12-23_loader/card.json）に重ねて動かす。論理と順番だけ。電圧・絶縁・書込みの保護は入っていない。審査待ち。
-使い方: python -B port.py [flow] [human] [cut] [stuck] [time]   引数なしなら全部。8 の card.json は書き換えない。
+使い方: python -B port.py [flow] [human] [cut] [stuck] [time] [lamp]   引数なしなら全部。8 の card.json は書き換えない。
 重ねるもの: U38 = 74x174（受けた符号 5 本と合図 1 本を、走査の周の終わりに取り込む）、U39 = 74x688（走査の位置と符号、合図と受付の印を比べる）、U40 = 74x157（キーか機械かの切替）、
 U41 = 74x74（1 打を受け付けるたびに反転する印 TGL と、それを周の終わりに写した返事 ACK）、U30 の空き（受付の合図）。送る側は「符号を置く → REQ を反転 → ACK が REQ と同じになるまで待つ → LOCK が L になるまで待つ」。"""
 import copy, json, random, sys
@@ -105,8 +105,17 @@ def times():
     for w in (256, 1048, 4096, 16384):
         a, b = ((5 + 5*w)*3 + 11*w)*ms/6e4, (5 + 16 + 5*w)*3*ms/6e4; print(f'{w:,} 語: 書く回 {a:.1f} 分、全語の読み直し {b:.1f} 分、合わせて {a+b:.1f} 分。語ごとに 1 周で渡す速い口なら {w*(1 + 11 + 1)*ms/6e4:.1f} 分、人が 1 秒に 2 個打つと書く回だけで {w*5/2/3600:.2f} 時間')
 
+def lamp():
+    """口で続けて送る間、「処理中」（LOCK）が立っている時間と戻っている時間。8 で灯を延ばす見積もり（終わってから 0.55〜4.34 秒。../2026-12-22_slot_budget の lamp_only.py 延ばす）を当てる。30 分ごとの区切りも出す"""
+    m = Sender(3); m.word(0x40); m.key(AS); m.s.watch.add('LOCK'); m.s.log.clear()
+    for x in (0x1234, 0xA55A, 0xF00F, 0x0001): m.word(x); m.key(WI)
+    t = [x[0]/1e9 for x in m.s.log if x[1] == 'LOCK']; d = [b - a for a, b in zip(t, t[1:])]; on, off = d[::2], d[1::2]; assert len(t) == 8
+    print(f'\n## 灯。続けて送る 4 語: 「処理中」が立つ {min(on)*1e3:.1f}〜{max(on)*1e3:.1f} ms、次に立つまで {min(off)*1e3:.1f}〜{max(off)*1e3:.1f} ms'); ms, n = SCAN/1e9, 16384
+    for x in (.5, .55, 4.34): w = max(on) + x; print(f'灯が終わりから {x} 秒残る: {"つきっぱなし" if x > max(off) else "語ごとに消える"}。消えるのを待って次を書くと 1 語 {w:.2f} 秒、{n:,} 語の書く回は {n*w/3600:.1f} 時間')
+    print(f'30 分で送れる語: 書く回だけ {int(1800/(26*ms)):,}、書く回と読み直し {int(1800/(41*ms)):,}')
+
 if __name__ == '__main__':
-    do = sys.argv[1:] or ['flow', 'human', 'cut', 'stuck', 'time']; bad = 0
+    do = sys.argv[1:] or ['flow', 'human', 'cut', 'stuck', 'time', 'lamp']; bad = 0
     with Pool(4) as p:
         if 'flow' in do:
             for slow in (200_000, 5*MS, 20*MS):
@@ -123,4 +132,5 @@ if __name__ == '__main__':
                 g = {}; [g.setdefault(v, []).append(k) for v, k in p.map(stuck, [j + (chk,) for j in jobs], chunksize=2)]; print(f'\n## 線 1 本の固着 {len(jobs)} 通り。わざと違えた 4 語を{"送る" if chk else "送らない"}'); [print(f'{v}: {len(k)}　{" ".join(k)}') for v, k in sorted(g.items())]
                 bad += chk*len(g.get('最後まで。違う語が残る', []))
     if 'time' in do: times()
+    if 'lamp' in do: lamp()
     raise SystemExit(bool(bad))
