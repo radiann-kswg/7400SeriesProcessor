@@ -20,7 +20,7 @@ import record as RC
 import sim_loader as L
 import check_marker as M  # sim_loader が 2026-12-23_pmem_sdp を読めるようにした後
 
-CELL, LINE, MASK = L.cell, None, False
+CELL, LINE, MASK, OPEN = L.cell, None, False, 0
 
 
 def cell(a):
@@ -28,7 +28,9 @@ def cell(a):
     f = sys._getframe(1); who = f.f_code.co_name
     if who not in ("chips", "record"): return CELL(a) & 0x7FF
     v = f.f_locals["s"].v; on = v["CMD"]
-    if who == "chips": on = (on if LINE is None else LINE) and not (MASK and v["LBUF_n"])
+    if who == "chips":
+        on = on if LINE is None else LINE
+        if on and MASK and v["LBUF_n"]: return CELL(a) & (0x7FF | OPEN)  # OPEN: 止める部品が開放した枝（A11 = 0x800、A12 = 0x1000）
     return CELL(a) if on else CELL(a) & 0x7FF
 
 
@@ -54,13 +56,19 @@ def use():
 
 def line(name):
     """pmem へ渡す CMD の線だけ（ローダの中の CMD は正常）が、L か H になったとき。始めからと、押している途中の一瞬。"""
-    global LINE
+    global LINE, OPEN
     G.init(name); a, b = K.SPAN(); end = G.WAIT + 25; print(f"形 {name}: pmem へ渡す CMD の線だけの故障（種 1）")
     for x in (0, 1):
         for t0, t1 in ((0, end), (2, 30), (a, b), (b, b + 30), (a, end), (30, 60)):
             s = G.S(1, lambda i: G.OLD); s.load(G.LA, G.WORD); s.switch(write=True); s.set_keys({G.WI}); s.go(t0 * G.MS + 1); LINE = x; s.go((t1 - t0) * G.MS)
             if t1 < end: LINE = None
             s.go((end - t1) * G.MS); s.set_keys(set()); s.go(35 * G.MS); LINE = None; print(f"  {'LH'[x]}、{t0}〜{t1 if t1 < end else '終わりまで'} ms: {G.look(s)}、書込みの合図 {s.we_seen} 回", flush=True)
+    for OPEN in (0x800, 0x1000) if MASK else ():       # 35h（PA1・PA0 = 01）は A12、36h（10）は A11 だけを使う
+        for la in (0x35, 0x36):
+            for x in (None, 1):
+                s = G.S(1, lambda i: G.OLD); s.load(la, G.WORD); s.switch(write=True); LINE = x; s.set_keys({G.WI}); s.go(end * G.MS); s.set_keys(set()); s.go(35 * G.MS); LINE = None
+                print(f"  止める部品の {'A11' if OPEN == 0x800 else 'A12'} の枝が開放、{la:02X}h、線は{'正常' if x is None else ' H のまま'}: 番地 {s.num('LC', 8):02X}h、異常の印 {'あり' if G.H.lamp(s) else 'なし'}、ふつうの所の語 {s.word(la):04X}h、合図 {s.we_seen} 回", flush=True)
+    OPEN = 0
 
 
 if __name__ == "__main__":
