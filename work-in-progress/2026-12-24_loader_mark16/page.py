@@ -8,6 +8,7 @@
 弱点: 記憶（AT28C64B）の A8〜A12 を PA0・PA1 から取るので、プログラムの 55h・AAh の番地が、解錠の番地 1555h・0AAAh そのものになっている。書込みの組の途中で足 1 本が切れると、
 解錠の 3 バイトや語のバイトが「中身」として 55h・AAh に入る。表示・灯・35h・00h は正常なままになる。
 直し: A12 = CMD AND PA0、A11 = CMD AND PA1 にする（A8〜A10 は PA0・PA1 のまま）。CMD はローダにもうある線（解錠の 3 バイトの間だけ H）で、空きの端子 1 本で pmem へ渡す。
+どの試験も、引数の最後に mask と書くと、記憶の側で「A11・A12 が 1 になるのは、ローダが PD を持つ間（LBUF_n = L）だけ」にした形で流す（読むときは必ずふつうの所を見る。記録の側はローダの中なので変えない）。
 AND は 1 つを抵抗 1 本とショットキー 1 本で作る（CMD ─ 抵抗 ─ A12 ─ 順方向 → PA0）。IC は増えない。プログラムの 256 語は A11 = A12 = 0 に収まり、解錠の番地とは別の所になる。
 この模型は論理だけ。抵抗とショットキーの電圧・立上りは見ていない。
 """
@@ -19,12 +20,16 @@ import record as RC
 import sim_loader as L
 import check_marker as M  # sim_loader が 2026-12-23_pmem_sdp を読めるようにした後
 
-CELL, LINE = L.cell, None
+CELL, LINE, MASK = L.cell, None, False
 
 
 def cell(a):
     """記憶を動かす所（模型の chips と record）から呼ばれたときだけ、その組の CMD で A11・A12 を足す。中身を調べる側は、いつも A11 = A12 = 0 の所を見る。"""
-    f = sys._getframe(1); return CELL(a) if f.f_code.co_name in ("chips", "record") and (f.f_locals["s"].v["CMD"] if LINE is None else LINE) else CELL(a) & 0x7FF
+    f = sys._getframe(1); who = f.f_code.co_name
+    if who not in ("chips", "record"): return CELL(a) & 0x7FF
+    v = f.f_locals["s"].v; on = v["CMD"]
+    if who == "chips": on = (on if LINE is None else LINE) and not (MASK and v["LBUF_n"])
+    return CELL(a) if on else CELL(a) & 0x7FF
 
 
 class Form(K.Form):
@@ -34,7 +39,8 @@ class Form(K.Form):
         src = f.source
         def source(*a):
             s = src(*a)
-            for old, new, n in (("byte(s, N_LA)", f"with_cmd(byte(s, N_LA), s->v[{f.no['CMD']}])", 2), ("TAB unsigned char UA[] = {85, 170, 85}", "TAB unsigned char UA_[] = {0}; TAB unsigned short UA[] = {597, 426, 597}; IN int with_cmd(int a, int c) { return c ? a | (a >> 1 & 1) << 8 | (a & 1) << 9 : a; }", 1)): assert s.count(old) == n, (old, s.count(old)); s = s.replace(old, new)
+            if MASK: a_, b_ = "s->v[N_LBUF_n] : 1, adr = byte(s, N_LA)", f"s->v[N_LBUF_n] : 1, adr = with_cmd(byte (s, N_LA), s->v[{f.no['CMD']}] && !s->v[N_LBUF_n])"; assert s.count(a_) == 1; s = s.replace(a_, b_)
+            for old, new, n in (("byte(s, N_LA)", f"with_cmd(byte(s, N_LA), s->v[{f.no['CMD']}])", 2 - MASK), ("TAB unsigned char UA[] = {85, 170, 85}", "TAB unsigned char UA_[] = {0}; TAB unsigned short UA[] = {597, 426, 597}; IN int with_cmd(int a, int c) { return c ? a | (a >> 1 & 1) << 8 | (a & 1) << 9 : a; }", 1)): assert s.count(old) == n, (old, s.count(old)); s = s.replace(old, new)
             return s
         f.source = source; return super().build(nn, nc, no)
     def base(f, s):
@@ -54,10 +60,11 @@ def line(name):
         for t0, t1 in ((0, end), (2, 30), (a, b), (b, b + 30), (a, end), (30, 60)):
             s = G.S(1, lambda i: G.OLD); s.load(G.LA, G.WORD); s.switch(write=True); s.set_keys({G.WI}); s.go(t0 * G.MS + 1); LINE = x; s.go((t1 - t0) * G.MS)
             if t1 < end: LINE = None
-            s.go((end - t1) * G.MS); s.set_keys(set()); s.go(35 * G.MS); LINE = None; print(f"  {'LH'[x]}、{t0}〜{t1 if t1 < end else '終わりまで'} ms: {G.look(s)}", flush=True)
+            s.go((end - t1) * G.MS); s.set_keys(set()); s.go(35 * G.MS); LINE = None; print(f"  {'LH'[x]}、{t0}〜{t1 if t1 < end else '終わりまで'} ms: {G.look(s)}、書込みの合図 {s.we_seen} 回", flush=True)
 
 
 if __name__ == "__main__":
+    if sys.argv[-1] == "mask": MASK = True; sys.argv.pop()
     use()
     if sys.argv[1] == "line": line(sys.argv[2]); sys.exit()
     if sys.argv[1] == "guard":                         # guard.py の実行の部分を、直した配線を入れた guard の中で走らせる
