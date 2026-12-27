@@ -730,7 +730,13 @@ IC を足さずに止める配線（`stop_each.py block`。未採用）: 待機�
 
 この模型の見方で分からないこと（設計側〈Codex〉の 2026-12-27 09:40 の指摘）: `guard.py` は、終わった後の中身・番地・印だけを見る。前の中身が書く語と同じときは、書込みのパルスが欠けても短くても「正しく書けた」と数える。パルスの幅と回数は、設計側の `phase.py` が別に見ている（72 個の形の種 16 では 12 回のはずが 15 回、最短 23 ns。73・82 個の形では 12 回）。U25 の 2 番の 16 種の結果も、設計側が別に走らせた試験で同じになった。
 
-範囲: 足の一巡は、2 つの形とも、切る区間が 1 つ、種が 3 つ。X3 の電源の足が外れたときは模型で見ていない（番が効かなくなるか、書けずに異常の印が出るかのどちらか、という見立て）。
+**遅れの種を 16 に広げた（2026-12-27 14:40。[`kernel.py`](kernel.py)。同じ区間、種 1〜16）。印の無い誤りは、73 個の形で 19,040 通り、82 個の形で 20,896 通りとも 0。**
+
+- ほかの番地が変わる（異常の印つき）のは、2 つの形とも U14 の 9・10 番の L だけで、種 16 のうち 11 で起きる（AAh が変わる）。
+- 「書込み中のまま」（82 個の形だけ）は、種ごとに 19〜26 通り。
+- `kernel.py` は、この模型を 1 本の C に訳して組ごとに並べる道具。前の記録 12 本、31,184 通りと 1 行ずつ同じで、73・82・72・81 個の形の無作為の 80 組は終わりの状態の全部（線・記憶・EEPROM）も同じだった。所要時間は [pair_gpu](../2026-12-24_pair_gpu/README.md) 6 章。
+
+範囲: 上の 2 つの表は、切る区間が 1 つ、種が 3 つ。`kernel.py` の一巡は種を 16 に広げたが、区間は同じ 1 つ。X3 の電源の足が外れたときは模型で見ていない（番が効かなくなるか、書けずに異常の印が出るかのどちらか、という見立て）。
 
 ## 電流（資料の最大の値の足し算。実測ではない）
 
@@ -839,6 +845,7 @@ python3 -B record.py; python3 -B record.py stuck; python3 -B record.py ops   # 9
 python3 -B record_keep.py; python3 -B record_keep.py stuck; python3 -B record_keep.py ops   # 9 章「記録を読み返す間の電流を減らす形」（4 コアで約 40 分）
 python3 -B shut.py; python3 -B shut.py 79 2   # 8 章「異常の印でも個別の停止を閉じる」（4 コアで約 4 分と 2 分。固着の一巡は shut.py stuck 79 2）
 python3 -B guard.py; for n in 72 81; do python3 -B guard.py ops $n; done; for n in 71 72; do python3 -B guard.py edge $n; python3 -B guard.py all $n g$n.jsonl; done; for n in 79 81; do python3 -B guard.py all $n g$n.jsonl; done; python3 -B guard.py open 72 o72.jsonl; python3 -B guard.py stuck 72; python3 -B guard.py ops 73; python3 -B guard.py edge 73; python3 -B guard.py stuck 73; for n in 72 73 82; do python3 -B guard.py seeds $n s$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 U25.2; done   # 9 章「書く瞬間の番地の番」（4 コアで約 110 分。記録は Git に入れない）
+python3 -B kernel.py logic; for n in 72 73 81 82; do python3 -B kernel.py state $n 20; done; for n in 73 82; do python3 -B kernel.py seeds $n k$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16; python3 -B guard.py seeds $n k$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16; done   # 9 章「種を 16 に広げた」（g++ か CUDA が要る。4 コアで約 15 分）
 LAST_LOG=all71.jsonl python3 -B shut.py all 71 2; LAST_LOG=all79.jsonl python3 -B shut.py all 79 2   # 9 章「最後の判定の間の、全部の線」（4 コアで約 45 分と 80 分。続きから走れる。記録は Git に入れず、形ごとに分ける）
 python3 -B pin_open.py po.jsonl 79; python3 -B pin_open.py po.jsonl sum; python3 -B pin_open.py po.jsonl show 79   # 9 章「足 1 本ずつの開放」（4 コアで約 1 時間。記録は Git に入れない。直した形は 65s・71s・79s。固着は shut.py stuck 65 2 と stuck 71 2）
 ```
