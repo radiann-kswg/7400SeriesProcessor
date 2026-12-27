@@ -1,6 +1,7 @@
 """製造用 ZIP から、A4 に原寸で印刷する紙型と確認表（HTML）を作る。HTML はヘッドレス Chrome で PDF にする。
 
-使い方: python paper.py <出力.html> <ZIP のフォルダ> <gerber_view.py の出力先> <rev_diff.py の出力先>
+使い方: python paper.py <出力.html> <ZIP のフォルダ> <gerber_view.py の出力先> <rev_diff.py の出力先> [io]
+io を付けると io だけ（確認表は checklist_io.html。銅は前の版と同じなので違いの図は無い）。
 必要なもの: gerbonara
 """
 import glob, hashlib, html, math, os, re, sys, zipfile
@@ -9,7 +10,7 @@ from gerbonara import GerberFile, MM
 
 from gerber_view import drill, outline
 
-out, zips, img, diff = sys.argv[1:5]
+out, zips, img, diff = sys.argv[1:5]; IO = sys.argv[5:] == ["io"]
 CARDS = {   # 名前: (版, 載せて確かめる部品)
     "rsel": ("P5", "DIP-16 ×2、DIP-20 ×2、2×20 ヘッダ、SIP-9 ×3、LED ×8、0.1 µF ×4、47 µF"),
     "alu8": ("P4", "DIP-24（600 mil）×2、DIP-16、2×20 ヘッダ、抵抗 1 本、0.1 µF ×3、47 µF"),
@@ -17,6 +18,7 @@ CARDS = {   # 名前: (版, 載せて確かめる部品)
     "ram": ("P4", "DIP-16 ×2、DIP-20、2×14 ヘッダ、SIP-9、0.1 µF ×3、47 µF"),
     "mul": ("P5", "DIP-16 ×2、2×12 ヘッダ、SIP-9、0.1 µF ×2、47 µF"),
     "reg8_574": ("P3", "DIP-20、2×10 ヘッダ、0.1 µF（io の J3 に重ねる）"),
+    "io": ("P3", "DIP-16 ×2、DIP-20、箱形ヘッダ 2×30 ×2、2×10 ソケット、2×8 ヘッダ、DIP スイッチ 8 極と 1 極、SIP-9 ×2、SIP-7、抵抗 ×9、LED ×8、0.1 µF ×4、47 µF"),
 }
 
 
@@ -63,9 +65,16 @@ def views(names):
     return f"<section>{b}</section>"
 
 
-rows = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "checklist.html"), encoding="utf-8").read()
+def io_views():
+    return "".join(f'<section><h2>io　P3　{c}</h2><figure><img src="file://{os.path.abspath(img)}/io_P3_{s}.png"></figure></section>' for s, c in (("top", "表"), ("bottom", "裏（裏から見た向き）")))
+
+
+rows = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "checklist_io.html" if IO else "checklist.html"), encoding="utf-8").read()
 note = "倍率 100 %（「用紙に合わせる」を切る）で印刷し、下の目盛りを定規で測って 100 mm なら使える。　丸 = 仕上がり穴、点線 = 支柱の座が収まる直径 8.0 mm"
-doc = f"""<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>7400sCCP8 先行 6 枚の確認</title><style>
+sheets = io_views() + page("io　実寸の紙型", note, [("io", 12, 50), ("reg8_574", 12, 162)]) if IO else (
+    views(["acc", "alu8"]) + views(["ram", "rsel"]) + views(["mul", "reg8_574"])
+    + page("実寸の紙型", note, [("rsel", 12, 50), ("alu8", 115, 50), ("ram", 12, 134), ("acc", 115, 134), ("mul", 12, 202), ("reg8_574", 115, 202)]))
+doc = f"""<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>7400sCCP8 {"io P3" if IO else "先行 6 枚"} の確認</title><style>
 @page{{size:A4;margin:0}}*{{box-sizing:border-box}}body{{margin:0;font-family:"IPAPGothic",sans-serif;color:#141414}}
 .sheet{{display:block;break-after:page;break-inside:avoid}}.sheet:last-child{{break-after:auto}}
 svg.sheet text{{font-family:"IPAPGothic",sans-serif}}.h1{{font-size:5px;font-weight:700}}.n{{font-size:4.2px;font-weight:700}}.v{{font-size:3px;font-weight:400}}.p{{font-size:2.65px;fill:#333}}.t{{font-size:2.6px}}
@@ -75,7 +84,6 @@ p{{margin:0 0 1.5mm}}table{{border-collapse:collapse;width:100%}}td,th{{border-b
 td.b{{width:6mm;padding-left:0}}td.b::before{{content:"";display:block;width:3.6mm;height:3.6mm;border:.3mm solid #141414;margin-top:.6mm}}td.w{{width:43mm;font-weight:700}}td.c{{width:40mm}}
 section{{break-after:page}}.g{{display:flex;gap:4mm;align-items:flex-start}}figure{{margin:0;flex:1}}figure img{{width:100%;display:block}}figcaption{{font-size:8pt;margin-top:.8mm}}
 </style><body>{rows}
-{views(["acc", "alu8"])}{views(["ram", "rsel"])}{views(["mul", "reg8_574"])}
-{page("実寸の紙型", note, [("rsel", 12, 50), ("alu8", 115, 50), ("ram", 12, 134), ("acc", 115, 134), ("mul", 12, 202), ("reg8_574", 115, 202)])}
+{sheets}
 </body></html>"""
 open(out, "w", encoding="utf-8").write(doc)
