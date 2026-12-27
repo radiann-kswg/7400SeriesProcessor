@@ -92,6 +92,12 @@ if (isMainThread && ${has('seen')}) for (const list of [chips,split]) {
   // 読出しの見張り: PWE_n が H なのに選択が外れたままの TICK↑ が 2 回続いたら BADR_n=L。書込みの段では消える。異常の記憶 armed と停止へ渡す
   list.push(row('R1','74x74','${has('gate')?'RDC':'PWE_n'} SEL_n TICK VCC BAD1 NC GND BADR_n NC VCC TICK BAD1 ${has('gate')?'RDC':'PWE_n'} VCC'))
 }
+// addr（slot と一緒に使う）: 書く瞬間の番地の番（../2026-12-23_pmem_sdp/README.md 2 章の終わり。採用していない）のうち、覚えるゲート AG だけを足す。
+//   番地は一致しているものとし、比べる IC の出力 EQ_n は GND で置く（番地の側の故障は addr_guard.py で見る。EQ_n が H のままの故障は AG.1=H）
+if (isMainThread && ${has('addr')}) for (const list of [chips,split]) {
+  const y=list.find(p=>p.ref==='Y2').pins; if (y[13]!=='VCC') throw Error('Y2.13 が VCC でない'); y[13]='OKA'
+  list.push(row('AG','74x132','GND RESP MIS_n MIS_n OKA BADA GND OKA BADA INIT_n NC GND GND VCC'))
+}
 `)
 // stopmem: 異常の記憶 armed に STOP の途切れも覚えさせ、許可（GRANT）より前の途切れも誤りに数える
 if (has('stopmem')) {
