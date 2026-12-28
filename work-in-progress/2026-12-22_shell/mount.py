@@ -31,11 +31,12 @@ def play(hole, pos=.075, screw=2.87):
     """ねじ 1 本が穴の中で片側へ動ける量。穴は +0.08、ねじは細い側、穴の位置の公差は 1 軸の値。"""
     return (hole + .08 - screw)/2 + pos
 def room(hole, pos=.075, screw=2.98):
-    """逆に、いちばん動けない組（穴は −0.08、ねじは太い側）で、中心を合わせるために確実に動かせる量。"""
-    return (hole - .08 - screw)/2 - pos
+    """逆に、いちばん動けない組（穴は −0.08、ねじは太い側）で、中心を合わせるために確実に動かせる量。
+    (穴の位置が 1 軸だけずれるとき, 両軸ともずれ、両軸へ同時に動かすときの各軸)"""
+    r = (hole - .08 - screw)/2; return r - pos, r/math.sqrt(2) - pos
 
 if __name__ == "__main__":
-    print(f"ねじの穴だけに任せたとき: 穴 3.4 mm で片側 {play(3.4):.2f} mm、3.2 mm で {play(3.2):.2f} mm、公称どうし {(3.4 - 3.0)/2:.2f} mm。中心合わせに確実に使える量は 3.4 mm で {room(3.4):.3f} mm、3.2 mm で {room(3.2):.3f} mm")
+    print(f"ねじの穴だけに任せたとき: 穴 3.4 mm で片側 {play(3.4):.2f} mm、3.2 mm で {play(3.2):.2f} mm、公称どうし {(3.4 - 3.0)/2:.2f} mm。中心合わせに確実に使える量（1 軸だけ、両軸同時の各軸）は", {h: tuple(round(v, 3) for v in room(h)) for h in (3.4, 3.2)})
     old = {c: min(v[0] for v in fits(REPO, c, .10, .10).values()) for c in ("acc", "reg8_574")}; new = {c: min(worst(c, .10).values()) for c in old}
     print("six3d.py の値（回さない）と、回す分を足した値:", {c: (round(old[c], 3), round(new[c], 3)) for c in old})
     assert all(new[c] <= old[c] + 1e-6 for c in old)
@@ -44,5 +45,6 @@ if __name__ == "__main__":
         at = dict(zip(ALL, pool.starmap(worst, [(c, .10, True) for c in ALL], 1)))
     for c in ALL: print(f"{c:9s} 筒だけ ±{one[c]:.3f}、筒と輪が逆向きに各 ±{two[c]:.3f}。各 ±0.10 のときの隙間", {k: "当たる" if v < 0 else round(v, 3) for k, v in at[c].items()})
     ok = min(two.values()); print(f"11 種とも当たらない上限: 筒と輪が各 ±{ok:.3f} mm")
+    print("各 ±0.090 mm のときの reg8_574 の最小の隙間", round(min(worst("reg8_574", .09, True).values()), 4), "mm（Codex の別の式で 0.002365）")
     assert .085 < ok < .10 and play(3.4) > ok and play(3.2) > ok      # ねじの穴だけでは足りない
     assert min(worst("reg8_574", .15, True).values()) < 0             # 悪い例を見つけられること
