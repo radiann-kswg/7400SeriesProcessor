@@ -842,6 +842,23 @@ A12 = CMD AND PA0、A11 = CMD AND PA1。A8〜A10 はいままでどおり PA0・
 - 模型は論理だけ。抵抗とショットキーの波形、AT28C64B が乱れた並びに実際にどう応えるか、種 1・7 以外の細かい時刻は見ていない（いまの配線の細かい時刻は種 1 だけ）。
 - 弱点は 1555h・0AAAh にも残る。そこはプログラムが読まない所なので、書かれても影響は無い。
 
+### 書込みの合図が IC に届かなかった場合（2026-12-28 の追加。[`one_we.py`](one_we.py)。82 個の形）
+
+設計側の 12/28 09:47 の頼み。書込みが実際に起きたかは、読戻しで見ている。**読戻しは、前から同じ値が入っていると、書けていなくても合う。** 2 つの印（00h に書く F800h ＋番地、番地に書く F800h ＋語の下位 11 bit の反転）は、番地 00h で 32 語のときに同じ値になる。そこで、値が重なる場面を選んで、合図を欠けさせた。
+
+- 語と前の中身は 6 通り: ふつう、前の中身と同じ語、前の中身が 2 つ目の印と同じ、00h が前から 1 つ目の印と同じ、番地 00h で 2 つの印が同じ語 FFFFh と 07FFh。
+- 欠けさせ方: 記憶の IC 1 個に、12 回のうち 1 回（12 通り）か、4 回の組 1 つ（3 通り）。記録の IC 1 個に、4 回のうち 1 回か組 1 つ（5 通り）。合わせて 240 通り。記憶の 2 個に同時に、1 回だけか、その回から後ろ全部（144 通り）。どれも種 7 と 12。
+
+|欠けた所|異常の印で止まる|印なしで次へ進む|印なしで、中身か記録が違う|
+|---|---|---|---:|
+|書いても値が変わらない組（同じ値が前から入っている）|—|中身も記録も正しい|0|
+|それ以外|全部|—|0|
+
+**768 通りで、印が出ないまま中身か記録が違う例は 0。** 種を替えても表は同じだった。印が出ずに進んだのは、欠けた組が書くはずの値が、その IC に前から入っていた場合だけ。
+
+- 2 つ目の印と語は、上の IC でも下の IC でも必ず違う（印の下位 11 bit が語の反転なので）。だから、片方の IC が 3 組とも書けないまま、読戻しが全部合うことは無い。
+- **これは「読戻しだけで足りる」という意味ではない。** 書けていないことを見逃した回は実際にあり、結果の中身が正しかっただけ。各組・各 IC で書込みが起きた証拠（D154・D163）の代わりにはならない。IC の側で合図を無いことにした模型で、合図が短い、2 回になる、番地がずれる、欠けに別の故障が重なる場合は入れていない。
+
 ### 番地の番が壊れていないことを見る手順（2026-12-27 夜の追加。[`guard_test.py`](guard_test.py)。未採用）
 
 番は、ふだん不一致が起きないので、「不一致が出ない」側に壊れても 1 語の書込みでは気づけない。**押しボタン 1 個と抵抗 1 本で、わざと番地を 1 bit だけ違わせて確かめる。IC は増えない。**
@@ -975,6 +992,7 @@ python3 -B record_keep.py; python3 -B record_keep.py stuck; python3 -B record_ke
 python3 -B page.py near 73 FILE 1; python3 -B page.py seeds 73 FILE 1,2; python3 -B page.py guard ops 73; python3 -B page.py line 73   # 9 章「解錠の番地をプログラムから離す」（82 も同じ。CPU 4 本で near は約 9 分、guard は ops・edge・stuck の計で約 27 分）
 python3 -B shut.py; python3 -B shut.py 79 2   # 8 章「異常の印でも個別の停止を閉じる」（4 コアで約 4 分と 2 分。固着の一巡は shut.py stuck 79 2）
 python3 -B guard.py; for n in 72 81; do python3 -B guard.py ops $n; done; for n in 71 72; do python3 -B guard.py edge $n; python3 -B guard.py all $n g$n.jsonl; done; for n in 79 81; do python3 -B guard.py all $n g$n.jsonl; done; python3 -B guard.py open 72 o72.jsonl; python3 -B guard.py stuck 72; python3 -B guard.py ops 73; python3 -B guard.py edge 73; python3 -B guard.py stuck 73; for n in 72 73 82; do python3 -B guard.py seeds $n s$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 U25.2; done   # 9 章「書く瞬間の番地の番」（4 コアで約 110 分。記録は Git に入れない）
+for n in 7 12; do python3 -B one_we.py $n; python3 -B one_we.py $n both; done   # 9 章「書込みの合図が IC に届かなかった場合」（3 並列で約 20 分）
 python3 -B kernel.py logic; for n in 72 73 81 82; do python3 -B kernel.py state $n 20; done; for n in 73 82; do python3 -B kernel.py seeds $n k$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16; python3 -B guard.py seeds $n k$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16; done   # 9 章「種を 16 に広げた」（g++ か CUDA が要る。4 コアで約 15 分）
 LAST_LOG=all71.jsonl python3 -B shut.py all 71 2; LAST_LOG=all79.jsonl python3 -B shut.py all 79 2   # 9 章「最後の判定の間の、全部の線」（4 コアで約 45 分と 80 分。続きから走れる。記録は Git に入れず、形ごとに分ける）
 python3 -B pin_open.py po.jsonl 79; python3 -B pin_open.py po.jsonl sum; python3 -B pin_open.py po.jsonl show 79   # 9 章「足 1 本ずつの開放」（4 コアで約 1 時間。記録は Git に入れない。直した形は 65s・71s・79s。固着は shut.py stuck 65 2 と stuck 71 2）
