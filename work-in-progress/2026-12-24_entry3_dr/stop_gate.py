@@ -12,6 +12,7 @@
     D3: D2 の 2 本の道を、別々の監視で動かす。FET の道は組 A の待ち時間 TMO のまま。3 番の道（R33 → Q1）は、組 B の分圧と基準（BLI・BLF・VREFB）を読む 2 回路の比較器 U11（LM393）と、別の待ち時間 TMO2 で動かす。
         左の監視か待ち時間が 1 か所壊れても、もう片方の道が止める。許可 A・B は結合しない。足す部品は D2 に 7 点（U11、R93〜R96、C93、C94）
     D3b: D3 の R21 を 4.3 kΩ 2 本の並列、R91 を 24 kΩ 2 本の直列に分ける（抵抗 2 本増）。どちらか 1 本の開放・短絡でも、J21 が抜けていれば 5 V が出ない
+    D3c: D3b の、左の 5 V を読む線 SENSE_L を、組 A（SENSE_L）と組 B（SENSE_B）の 2 本に分ける。左の基板の別々の点から 866 Ω を通して取り、R50・R70 は 9.53 → 8.66 kΩ（抵抗 2 本増、J21 の端子 1 本増）。設計側の 2026-12-29 04:01 の求め
 図（../2026-12-23_power_entry3/card.json）と stop_line.py は変えない。未採用・審査前。
 FET の模型は onsemi FQP47P06/D（2022-05 Rev. 3）2・3 頁の表（2026-12-28 に目視）に寄せた簡単なもの（−60 V、VGS ±25 V、最大 26 mΩ、しきい値 −2.0〜−4.0 V、84 nC）。型番は比べるための仮の候補。
 """
@@ -40,14 +41,24 @@ TWO = both(sub(r"^RR33 tmo q1b ", "RR33 tmo2 q1b "), add("\n".join(["XU110 bli b
 PLANS = {"D1": plan(False), "D2": plan(True), "D3": both(plan(True), TWO)}
 def split(r21=4300, r91=24000): return both(sub(r"^RR21 vbulk loop \S+$", f"RR21 vbulk loop {r21}\nRR21B vbulk loop {r21}"), sub(r"^RR91 fg tmo \S+$", f"RR91 fg fgm {r91}\nRR91B fgm tmo {r91}"))
 PLANS["D3b"] = both(PLANS["D3"], split())
+def taps(r=866, top=8660):
+    """左の 5 V を読む線を、組 A・組 B で 2 本に分ける。左の基板の別々の点から r Ω を通して取り、R50・R70 をその分だけ減らす。J21 が抜けると 2 本とも開く。"""
+    def f(t):
+        m = re.search(r"^Rsl left sense_l (\S+)$", t, re.M); q, j = float(m[1]), float(re.search(r"^Rj21 vcc left (\S+)$", t, re.M)[1]); a, b = q if q > 1e6 else q + r, 1e9 if j > 1e6 else .05 + r      # SENSE_L だけが開いたときは、SENSE_B は残る
+        for x, y in ((m[0], f"Rsl left sense_l {a}\nRslb left sense_b {b}"), (r"RR50 sense_l ali 9530.0", f"RR50 sense_l ali {top}"), ("RR70 sense_l bli 9530.0", f"RR70 sense_b bli {top}")): assert t.count(x) == 1, x; t = t.replace(x, y)
+        return t
+    return f
+PLANS["D3c"] = both(PLANS["D3b"], taps())
 S.PLANS.update(PLANS | {"D2（しきい値 −1.5 V）": plan(True, -1.5), "D2（しきい値 −4 V）": plan(True, -4.0)})
 CUT = {"故障なし": None, "3 番の線の開放": S.OPEN3, "Q1 の開放": S.Q1OPEN, "ゲートの線（R91）の開放": setr("R91", 1e9), "TMO の線の開放": C.D["dead"]("U2", 3)}
 S.NEW.update({p: [("Q6 開放", sub(r"^MQ6 .*$", "*")), ("Q6 短絡（D-S）", add("Rq6 vbulk vsw 0.01")), ("Q6 短絡（G-S）", add("Rq6 vbulk fg 0.01")), ("Q6 短絡（G-D）", add("Rq6 vsw fg 0.01")),
-                  *[(f"{r} {n}", setr(r, v)) for r in ("R90", "R91", "R32") + (("R21",) if p != "D1" else ()) + (("R93", "R94", "R95", "R96") if p[:2] == "D3" else ()) + (("R21B", "R91B") if p == "D3b" else ()) for n, v in (("開放", 1e9), ("短絡", .01))],
+                  *[(f"{r} {n}", setr(r, v)) for r in ("R90", "R91", "R32") + (("R21",) if p != "D1" else ()) + (("R93", "R94", "R95", "R96") if p[:2] == "D3" else ()) + (("R21B", "R91B") if p in ("D3b", "D3c") else ()) for n, v in (("開放", 1e9), ("短絡", .01))],
                   *([("D7 開放", sub(r"^DD7 .*$", "*")), ("D7 短絡", add("Rd7 loop fg 0.01"))] if p != "D1" else []),
                   *([("U11 の監視の出力の開放", sub(r"^XU110 .*$", "*")), ("U11 の監視の出力の L 短絡", add("Ru110 dis2 0 1")), ("TMO2 の開放", sub(r"^XU111 .*$", "*")), ("TMO2 の L 短絡", add("Ru111 tmo2 0 1")), ("C93 開放", setr("C93e", 1e9)), ("C93 短絡", add("Rc93s tim2 0 0.01")),
                      ("U11 の GND 開放（2 回路とも引けない）", both(sub(r"^XU110 .*$", "*"), sub(r"^XU111 .*$", "*")))] if p[:2] == "D3" else []),
-                  *([("監視線 SENSE_L と VCC の短絡", add("Rcm1 sense_l vcc 0.01")), ("監視線 LOOP と GND の短絡", add("Rcm2 loop 0 0.01")), ("R22 開放", setr("R22", 1e9)), ("R22 短絡", setr("R22", .01))] if p == "D3b" else [])] for p in PLANS})   # 2 本の道が一緒に使う線と、前の一覧に抜けていた R22
+                  *([("監視線 SENSE_L と VCC の短絡", add("Rcm1 sense_l vcc 0.01")), ("監視線 LOOP と GND の短絡", add("Rcm2 loop 0 0.01")), ("R22 開放", setr("R22", 1e9)), ("R22 短絡", setr("R22", .01))] if p in ("D3b", "D3c") else []),
+                  *([("監視線 SENSE_B と VCC の短絡", add("Rcm3 sense_b vcc 0.01")), ("監視線 SENSE_L と SENSE_B の短絡", add("Rcm4 sense_l sense_b 0.01")), ("監視線 SENSE_B の開放", sub(r"^Rslb left sense_b .*$", "*")),
+                     ("監視線 SENSE_L と GND の短絡", add("Rcm5 sense_l 0 0.01")), ("監視線 SENSE_B と GND の短絡", add("Rcm6 sense_b 0 0.01"))] if p == "D3c" else [])] for p in PLANS})   # 2 本の道が一緒に使う線と、前の一覧に抜けていた R22
 def canon(n):
     """S.NEW・S.OLD の短い名前が check_entry3.py の長い名前（後ろに括弧の説明が付く）と同じ故障なら、長いほうを返す。"""
     return next((m for m, _ in C.D["F"] + C.G if m.startswith(n + "（")), n)

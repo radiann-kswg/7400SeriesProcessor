@@ -133,6 +133,7 @@ if __name__ == "__main__":
             return a, r
         resume(OUT("_stop.csv"), ["故障 1", "故障 2", *(x[0] for x in LOOK)], [("", ""), *((n, "") for n in ALL), *itertools.combinations(P, 2)], stop, lambda a, r: [*a, *r], J)
     if mode == "both":
+        assert PLAN == "D2", "both は D2 と D3 を比べる。ほかの形の故障 1 つずつは、stop と stop_gate.py all で見る"
         L, U = "左を下げる", "J21 を抜いたまま電源を入れる"; T.FAULT.update(dict(G.names("D3")) | {G.canon(n): f for n, f in S.OLD}); TODO = [("D2", ""), *(("D2", n) for n in ALL), ("D3", ""), *(("D3", n) for n in dict.fromkeys([*ALL, *(G.canon(n) for n, _ in S.NEW["D3"] + S.OLD)]))]
         def both(a):
             r = []
