@@ -11,7 +11,8 @@
 
 模型・配線・場面・判定は元のまま使う。電源を入れてから書込みのスイッチを入れるまでは Python の Sim が動かし（遅れの種と前の中身ごとに 1 回）、その状態を写して続きを C が回す。
 GPU（torch の CUDA）があれば NVRTC、無ければ g++ で同じ C を組む。環境には何も足さない。遅れの表と、途中で引く乱数の列も Python から渡すので、事象の順は 1 つずつ同じになる。
-見ていないもの: ぶつかりの長さ（fight・clash・tot）、セットアップの余り、線の記録（log・watch）は数えない。ここに無い部品・J12 の先が 2 種類以上つながる線は断る。
+ぶつかりの長さは、PD と RQ の線ごとの合計（clash）だけを数える（手 8・9・10。fight_pairs.py が使う）。
+見ていないもの: 1 回ごとのぶつかりの最長（fight）、セットアップの余り、線の記録（log・watch）は数えない。ここに無い部品・J12 の先が 2 種類以上つながる線は断る。
 入れ物（事象の溜まり・書込みの列）があふれた組は、答えを出さずに Python の元の関数へ回す。
 """
 import ctypes, json, os, random, subprocess, sys, tempfile, time
@@ -32,7 +33,7 @@ try:
 except ImportError: GPU = False
 if "--cpu" in sys.argv: sys.argv.remove("--cpu"); GPU = False
 
-SLOTS, POOL, LOADS, DRAWS, FAR, OPS = 128, 1536, 64, 4096, 72, 24
+SLOTS, POOL, DRAWS, FAR, OPS, BUS = 128, 1536, 4096, 72, 32, 32      # BUS はぶつかりの長さを数える線（PD と RQ）
 # 部品の式。G(k) は足 k の値、U(k)・D(k) は足 k の立上り・立下り、q は記憶（FF は 1 bit ずつ、計数器は 4 bit ずつ）。O(k, x) は出力、Z(k, on, x) は 3 ステート
 two = lambda e, *a: " ".join(f"O({y}, {e.format(a=f'G({x})', b=f'G({z})')})" for x, z, y in a)
 STD, NOR = ((1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11)), ((2, 3, 1), (5, 6, 4), (8, 9, 10), (11, 12, 13))
@@ -92,9 +93,9 @@ class Form:
         f.flags = [(n.startswith("ROW")) | (n in WIDE or digits(n, "LA", "PD")) << 1 | (f.rec and (n in ("PWER_n", "EOE_n", "REC_n") or digits(n, "RQ", "LA"))) << 2 for n in f.nets]
         nn, nc, no = len(f.nets), len(f.refs), len(f.outs)
         f.state = np.dtype([("t", "i4"), ("end", "i4"), ("next64", "i4"), ("pc", "i4"), ("err", "i4"), ("events", "i4"), ("rel", "i4"), ("draw", "i4"), ("seen", "i4", 2), ("nfar", "i4"), ("fart", "i4", FAR), ("farj", "i4", FAR), ("base", "i4"),
-                            ("cut", "i4", 4), ("keys", "u4"), ("snap", "u4", 12), ("nsnap", "i4"), ("run", "i4"), ("lbuf", "i4"), ("oe", "i4"), ("we", "i4", 2), ("busy", "i4", 4), ("mwe", "i4", 4), ("mbusy", "i4", 4), ("madr", "i4", 4), ("mdq", "i4", 4), ("nload", "i4", 4),
+                            ("cut", "i4", 4), ("since", "i4", BUS), ("tot", "i4", BUS), ("acc", "i4", BUS), ("on", "u4"), ("keys", "u4"), ("snap", "u4", 12), ("nsnap", "i4"), ("run", "i4"), ("lbuf", "i4"), ("oe", "i4"), ("we", "i4", 2), ("busy", "i4", 4), ("mwe", "i4", 4), ("mbusy", "i4", 4), ("madr", "i4", 4), ("mdq", "i4", 4), ("nload", "i4", 4),
                             ("last", "f8", 4), ("P", "u4", nc), ("q", "u4", nc), ("dv", "u4", nc), ("de", "u4", nc), ("used", "u8", 2), ("head", "u2", SLOTS), ("tail", "u2", SLOTS), ("nxt", "u2", POOL), ("item", "u2", POOL), ("free", "i4"), ("pad", "i4"),
-                            ("load", "u2", (4, LOADS)), ("cells", "u1", (4, 256)), ("v", "u1", nn), ("stk", "i1", nn), ("nlo", "u1", nn), ("nhi", "u1", nn), ("ext", "u1", nn)], align=True)
+                            ("load", "u2", (4, 3)), ("pend", "u2", (4, 256)), ("cells", "u1", (4, 256)), ("v", "u1", nn), ("stk", "i1", nn), ("nlo", "u1", nn), ("nhi", "u1", nn), ("ext", "u1", nn)], align=True)
         f.go = f.build(nn, nc, no)
 
     def source(f, nn, nc, no):
@@ -105,6 +106,7 @@ class Form:
         tabs = arr("PART", "unsigned char", [PARTS.index(p) for p in f.parts]) + arr("OCHIP", "unsigned char", [c for c, _, _ in f.outs]) + arr("OPIN", "unsigned char", [k for _, k, _ in f.outs]) + arr("ONET", "unsigned short", [x for *_, x in f.outs]) + arr("OFIRST", "unsigned short", f.first)
         tabs += arr("GCHIP", "unsigned char", [c for c, _ in f.groups]) + arr("GMASK", "u32", [m for _, m in f.groups]) + arr("GFIRST", "unsigned short", f.gfirst) + arr("FLAG", "unsigned char", map(int, f.flags))
         for h, w in (("ROW", 6), ("COL", 4), ("LA", 8), ("PD", 16), ("RQ", 16 if f.rec else 0)): tabs += arr(f"N_{h}", "unsigned short", [n.get(f"{h}{i}" + ("_n" if h == "ROW" else ""), n["VCC"]) for i in range(w)] or [0])
+        tabs += arr("BNO", "unsigned char", [int(x[2:]) + 16 * (x[0] == "R") if digits(x, "PD", "RQ") else 255 for x in f.nets])
         one = "".join(f"enum {{ N_{x} = {n[x]} }};\n" for x in ("LOE_n", "PWE_n", "LBUF_n", "RUN_SW", "RUN", "REL_n", "OSC", "ERR", "LOCK") + (("PWER_n", "EOE_n", "CK64") if f.rec else ()) + (("ERRX",) if "ERRX" in n else ()))
         rec = f"enum {{ REC = {int(f.rec)}, N_CE = {n["REC_n"] if f.rec else 0} }};\n" + ("" if f.rec else "enum { N_PWER_n = 0, N_EOE_n = 0, N_CK64 = 0 };\n")
         cases = "\n".join(f"    case {i}: {{ {C[p]} break; }}  // {p}" for i, p in enumerate(PARTS))
@@ -121,7 +123,7 @@ class Form:
 #define LOW(x) __builtin_ctzll(x)
 #endif
 typedef unsigned int u32; typedef unsigned long long u64;
-enum {{ NN = {nn}, NC = {nc}, NO = {no}, SLOTS = {SLOTS}, POOL = {POOL}, LOADS = {LOADS}, DRAWS = {DRAWS}, FAR = {FAR}, OPS = {OPS}, HALF = {HALF} }};
+enum {{ NN = {nn}, NC = {nc}, NO = {no}, SLOTS = {SLOTS}, POOL = {POOL}, DRAWS = {DRAWS}, FAR = {FAR}, OPS = {OPS}, BUS = {BUS}, HALF = {HALF} }};
 struct S {{
 {body}}};
 {tabs}{one}{rec}TAB unsigned char UA[] = {{{', '.join(map(str, ua))}}};
@@ -168,9 +170,13 @@ IN int settle(S *s, const Ctx *c, int n) {   // 線の値を決め直し、変�
   }
   return 1;
 }
+IN void bump(S *s, int n) {   // PD・RQ で L と H が一緒に出ている時間
+  const int b = BNO[n]; if (b == 255) return; const int x = s->nlo[n] && s->nhi[n];
+  if (x && s->since[b] < 0) s->since[b] = s->t; else if (!x && s->since[b] >= 0) { s->tot[b] += s->t - s->since[b]; s->since[b] = -1; }
+}
 IN int put(S *s, const Ctx *c, int n, int x) {   // 表の外（ext・mem・pmem・rec）が出す値。2 は離す
   const int w = s->ext[n]; if (w == 0) s->nlo[n]--; else if (w == 1) s->nhi[n]--;
-  s->ext[n] = x; if (x == 0) s->nlo[n]++; else if (x == 1) s->nhi[n]++;
+  s->ext[n] = x; if (x == 0) s->nlo[n]++; else if (x == 1) s->nhi[n]++; bump(s, n);
   return settle(s, c, n);
 }
 FN void cols(S *s, const Ctx *c) {
@@ -181,7 +187,7 @@ FN void cols(S *s, const Ctx *c) {
 IN int byte(const S *s, const unsigned short *n) { int x = 0; for (int b = 0; b < 8; b++) x |= s->v[n[b]] << b; return x; }
 FN void finish(S *s, int i) {
   const int n = s->nload[i]; int hit = n >= 3; for (int k = 0; k < 3 && hit; k++) hit = s->load[i][k] == (UA[k] << 8 | UD[k]);
-  if (hit) for (int k = 3; k < n; k++) s->cells[i][s->load[i][k] >> 8] = s->load[i][k] & 255;
+  if (n > 3) for (int a = 0; a < 256; a++) { if (hit && s->pend[i][a]) s->cells[i][a] = s->pend[i][a] & 255; s->pend[i][a] = 0; }   // 4 つ目からは、番地ごとに最後の値だけを持つ
   s->nload[i] = 0; s->mbusy[i] = 1;
 }
 FN void memory(S *s, const Ctx *c, int i, int adr, int dq, int we, int oe, int ce) {   // AT28C64B の 1 個。0・1 = 記憶、2・3 = 記録
@@ -192,7 +198,7 @@ FN void memory(S *s, const Ctx *c, int i, int adr, int dq, int we, int oe, int c
   const int low = !we && !ce && oe;
   if (low && s->mwe[i]) { s->madr[i] = adr; s->last[i] = t; }
   else if (!low && !s->mwe[i]) {
-    if (oe) { if (s->nload[i] >= LOADS) { s->err |= 8; return; } s->load[i][s->nload[i]++] = s->madr[i] << 8 | s->mdq[i]; far(s, 150001, 2); }
+    if (oe) { if (s->nload[i] < 3) s->load[i][s->nload[i]] = s->madr[i] << 8 | s->mdq[i]; else s->pend[i][s->madr[i]] = 256 | s->mdq[i]; s->nload[i]++; far(s, 150001, 2); }
     s->last[i] = t;
   }
   s->mwe[i] = !low; s->mdq[i] = dq;
@@ -240,6 +246,9 @@ FN int op(S *s, const Ctx *c) {   // 場面の 1 手。0 で終わり
     case 5: s->stk[a] = x; after(s, c, a, settle(s, c, a)); break;                                         // 線の固着。-1 で外す
     case 6: { u32 w = 0; for (int i = 0; i < 8; i++) w |= s->v[N_LA[i]] << i; s->snap[3 * s->nsnap] = w;    // 番地・語・計数器を控える
               w = 0; for (int i = 0; i < 16; i++) w |= s->v[N_LD[i]] << i; s->snap[3 * s->nsnap + 1] = w; w = 0; for (int i = 0; i < 8; i++) w |= s->v[N_LC[i]] << i; s->snap[3 * s->nsnap++ + 2] = w; break; }
+    case 8: for (int i = 0; i < BUS; i++) { s->tot[i] = s->acc[i] = 0; if (s->since[i] >= 0) s->since[i] = s->t; } break;   // ぶつかりの長さを数え直す
+    case 9: s->on = 0; for (int i = 0; i < BUS; i++) { const int d = s->tot[i] + (s->since[i] >= 0 ? s->t - s->since[i] : 0); s->acc[i] += d; if (d > a) s->on |= 1u << i; s->tot[i] = 0; if (s->since[i] >= 0) s->since[i] = s->t; } break;   // 前の 8・9 からの長さを足し、a ns を超えた線を on へ
+    case 10: if (!s->on) return 0; break;                                                                  // ぶつかっていなければ終わり
     case 7: if (lamp(s)) return 0; break;                                                                  // 異常の印が出ていたら終わり
   }
   s->pc++; return 1;
@@ -268,7 +277,7 @@ FN void run(S *s, const Ctx *c, int budget) {
       const int w = nt & (SLOTS - 1), i = s->head[w], o = s->item[i]; if (s->nxt[i] == POOL) s->used[w >> 6] &= ~(1ull << (w & 63)); else s->head[w] = s->nxt[i]; s->nxt[i] = s->free; s->free = i;
       const int r = OCHIP[o], n = ONET[o]; const u32 b = 1u << OPIN[o]; u32 q = s->q[r], v, e; logic(PART[r], s->P[r], &q, 0, 0, &v, &e); s->q[r] = q;
       if (s->de[r] & b) { if (s->dv[r] & b) s->nhi[n]--; else s->nlo[n]--; }
-      if (e & b) { if (v & b) s->nhi[n]++; else s->nlo[n]++; }
+      if (e & b) { if (v & b) s->nhi[n]++; else s->nlo[n]++; } bump(s, n);
       s->de[r] = s->de[r] & ~b | e & b; s->dv[r] = s->dv[r] & ~b | v & b; after(s, c, n, settle(s, c, n));
     }
   }
@@ -295,7 +304,7 @@ extern "C" void go(S *st, const unsigned char *delay, const u32 *raw, const int 
 
     def base(f, s):
         """Python の Sim の状態を写す。返すのは (状態, 遅れの表, 乱数の列)。"""
-        x = np.zeros((), f.state); n = f.no; x["stk"] = -1; x["ext"] = 2
+        x = np.zeros((), f.state); n = f.no; x["stk"] = -1; x["ext"] = 2; x["since"] = -1
         for k, v in s.v.items(): x["v"][n[k]] = v
         for k, v in s.stuck.items(): x["stk"][n[k]] = v
         outs = {(r, k) for r, k, _ in f.outs}
@@ -306,6 +315,7 @@ extern "C" void go(S *st, const unsigned char *delay, const u32 *raw, const int 
         for w, d in s.drv.items():
             out = [y for r, y in d.items() if r not in s.ics and r != "fault"]; assert len(out) < 2, (w, d)
             if out and out[0] is not None: x["ext"][n[w]] = out[0]
+            if w in s.bump and digits(w, "PD", "RQ"): x["since"][int(w[2:]) + 16 * (w[0] == "R")] = s.bump[w]
             x["nlo"][n[w]], x["nhi"][n[w]] = (sum(y == z for y in d.values()) for z in (0, 1))
         x["t"] = x["end"] = s.t; x["next64"] = getattr(s, "next64", 0); x["rel"] = s.rel; x["run"], x["lbuf"], x["oe"] = s.run, s.lbuf, s.oe; x["we"] = getattr(s, "we", 1), getattr(s, "rwe", 1); x["seen"] = s.we_seen, getattr(s, "seen_r", 0); x["keys"] = sum(1 << k for k in s.keys)
         assert all(s.col[i] == x["ext"][n[f"COL{i}"]] for i in range(4))
@@ -333,16 +343,23 @@ class Nets:
     def get(s, k, d=None): return s[k] if k in s.no else d
 
 
-def simulate(bases, jobs, step=20_000):
-    """bases は Python の Sim の並び、jobs は (bases の番号, 手の並び)。返すのは View の並び（あふれた組は None）と、事象の合計。"""
+def simulate(bases, jobs, step=20_000, warm=None):
+    """bases は Python の Sim の並び、jobs は (bases の番号, 手の並び)。返すのは View の並び（あふれた組は None）と、事象の合計。warm は bases ごとの手の並びで、1 回だけ先に動かし、その状態から全部の組を始める。"""
     global G_PARTS
     s = bases[0]; G_PARTS = {r: p for r, (p, _) in s.ics.items()}; f = Form.last = Form(s); b = [f.base(x) for x in bases]; x0, delay, raw = (np.stack([y[i] for y in b]) for i in range(3))
-    st = x0[[j[0] for j in jobs]].copy(); st["base"] = [j[0] for j in jobs]; ops = np.zeros((len(jobs), OPS, 4), np.int32)
-    for i, (_, p) in enumerate(jobs):
+    if warm: x0 = launch(f, x0, range(len(bases)), warm, delay, raw, step); assert (x0["pc"] == -1).all(); x0["pc"] = x0["nsnap"] = 0
+    st = launch(f, x0, [j[0] for j in jobs], [p for _, p in jobs], delay, raw, step)
+    f.err = np.bincount(st["err"]).tolist(); Form.views = [View(f, y) if y["pc"] == -1 else None for y in st]; return Form.views, int(st["events"].sum())
+
+
+def launch(f, x0, base, plans, delay, raw, step):
+    """x0[base] の状態から、組ごとの手の並び plans を最後まで進める。"""
+    st = x0[list(base)].copy(); st["base"] = list(base); ops = np.zeros((len(st), OPS, 4), np.int32)
+    for i, p in enumerate(plans):
         for k, o in enumerate(p): ops[i, k, :len(o)] = o
     t0 = time.time()
     if GPU:
-        up = lambda a: torch.from_numpy(a.view(np.uint8).reshape(-1).copy()).cuda(); a = [up(st), up(delay), up(raw), up(ops)]; pc = f.state.fields["pc"][1]; size = f.state.itemsize; n = len(jobs)
+        up = lambda a: torch.from_numpy(a.view(np.uint8).reshape(-1).copy()).cuda(); a = [up(st), up(delay), up(raw), up(ops)]; pc = f.state.fields["pc"][1]; size = f.state.itemsize; n = len(st)
         while True:                                   # 1 回を短く切る（画面と分け合う GPU では、長い 1 回は OS に止められる）
             t = time.time(); f.go(grid=(-(-n // 64), 1, 1), block=(64, 1, 1), args=[*a, n, step]); left = int((a[0].view(n, size)[:, pc:pc + 4].contiguous().view(torch.int32) >= 0).sum()); d = time.time() - t
             if not left: break
@@ -350,9 +367,8 @@ def simulate(bases, jobs, step=20_000):
         st = a[0].cpu().numpy().view(f.state).copy()
     else:
         ptr = [ctypes.c_void_p(np.ascontiguousarray(y).ctypes.data) for y in (st, delay, raw, ops)]
-        with ThreadPoolExecutor(4) as pool: list(pool.map(lambda i: f.go(*ptr, i, 0x7fffffff), range(len(jobs))))
-    f.time = time.time() - t0
-    f.err = np.bincount(st["err"]).tolist(); Form.views = [View(f, y) if y["pc"] == -1 else None for y in st]; return Form.views, int(st["events"].sum())
+        with ThreadPoolExecutor(4) as pool: list(pool.map(lambda i: f.go(*ptr, i, 0x7fffffff), range(len(st))))
+    f.time = time.time() - t0; return st
 
 
 def cutop(s, r, k, x): return 3, list(s.ics).index(r), k, sorted(s.v).index(s.ics[r][1][k]) << 1 | x
