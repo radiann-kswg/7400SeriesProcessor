@@ -6,7 +6,7 @@
     python -B triage.py pairs     気づけない故障が 2 つ残った組の全部（ones から見て止まらない見込みの組が先）→ triage_pairs.csv
     python -B triage.py both      D2 と D3（stop_gate.py。2 本の道を別々の監視で動かす形）で、故障 1 つずつのとき、左の 5 V が下がったまま・J21 が抜けたままの起動で 5 V が止まるか → triage_both.csv
     python -B triage.py report    2 つの表を合わせて数える → triage.md
-JOBS で並べる数を変えられる（どれも、もう終わっている行は飛ばす）。
+JOBS で並べる数を変えられる（どれも、もう終わっている行は飛ばす）。PLAN=D3b を付けると D3b の図で同じことをする（出力は triage_d3b_*.csv・triage_d3b.md。先に stop_gate.py all D3b）。
 
 「気づけない」には、faults.md の区分の「気づけない」と「余裕が減る」の両方を入れる。「余裕が減る」故障も、左の故障や 12 V の遮断が起きるまでは
 正常な個体と同じに見えるため。「安全側」は許可が出なくなって分かるので入れない。
@@ -17,9 +17,10 @@ from pathlib import Path
 import stop_gate as G                                                           # 先に読む（並べる数を JOBS に合わせる）
 import fault65 as T
 S, HERE = G.S, Path(__file__).resolve().parent
-C = T.C = S.C; S.use(G.PLANS["D2"]); T.FAULT = dict(C.D["F"] + C.G + S.NEW["D2"])
-MD = (HERE / "stop_gate_faults.md").read_text(encoding="utf-8")
-KIND = {m[1]: m[2] for m in re.finditer(r"^\|([^|]+)\|(気づけない|余裕が減る)\|", MD, re.M)}; ALL = [n for n in KIND if n != "R32 開放"]; assert all(n in T.FAULT for n in ALL)   # R32 の開放は一覧に 2 通りの名前で入っている。1 つにまとめる
+PLAN = os.environ.get("PLAN", "D2"); TAG = "" if PLAN == "D2" else "_" + PLAN.lower(); OUT = lambda w: HERE / f"triage{TAG}{w}"
+C = T.C = S.C; S.use(G.PLANS[PLAN]); T.FAULT = dict(G.names(PLAN))
+MD = (HERE / f"stop_gate_faults{TAG}.md").read_text(encoding="utf-8")
+KIND = {m[1]: m[2] for m in re.finditer(r"^\|([^|]+)\|(気づけない|余裕が減る)\|", MD, re.M)}; ALL = [n for n in KIND if n in T.FAULT]      # 名前の重なり（R32 の開放の短い名前）は G.names が長いほうに寄せている
 
 JIG = C.add("Rjig sense_r jig 100\nVjig jig 0 5.14")
 RAMP0 = T.TESTS["5 V を下げる"][3]; BACK0 = T.TESTS["5 V を下げて戻す"][3]
@@ -84,11 +85,11 @@ def split(n, ev):
     except (AssertionError, RuntimeError): return [None, None]
     if v: return [1e6 if g[f"p{c}"] < 2.5 else -1e6 if g.get(f"x{c}") is None else 1e3 * (g[f"x{c}"] - (5.0 if v == "j10" else 4.75)) for c in "ab"]
     return [1e6 if g[f"p{c}"] < 2.5 else -1e6 if g.get(f"t{c}") is None else 1e6 * (g.get("t5", 9) - g[f"t{c}"]) for c in "ab"]
-def ones(): return {n: r for n, _, *r in csv.reader(open(HERE / "triage_ones.csv", encoding="utf-8"))}
+def ones(): return {n: r for n, _, *r in csv.reader(open(OUT("_ones.csv"), encoding="utf-8"))}
 def expect():
     """ones の余裕の差を足して、組の余裕を見込む。J21 の抜けは、3 番の線と FET の両方が効かない組。返すのは (止まらない見込みの組, 残り)"""
     raw = ones(); raw.pop("故障"); v = {n: [None if x == "" else float(x) for x in r] for n, r in raw.items()}; b = v[""]; evs = list(GUARD); hot, cold = [], []
-    see = {(n, t): d for n, t, _, d in list(csv.reader(open(HERE / "triage_see.csv", encoding="utf-8")))[1:]}; J = "J21 を抜いたまま電源を入れる"
+    see = {(n, t): d for n, t, _, d in list(csv.reader(open(OUT("_see.csv"), encoding="utf-8")))[1:]}; J = "J21 を抜いたまま電源を入れる"
     en, fet = ({n for n in ALL if any(w in see.get((n, J), "") for w in ws)} for ws in (("3 番の線",), ("FET の後ろ", "ゲート")))
     for a, c in itertools.combinations(ALL, 2):
         x = (a in en and c in fet) or (c in en and a in fet)
@@ -113,10 +114,10 @@ if __name__ == "__main__":
     J = min(int(os.environ.get("JOBS", 4)), os.cpu_count() or 1); mode = sys.argv[1]
     if mode == "pairs":
         hot, cold = expect(); print("止まらない見込み", len(hot), "、残り", len(cold), flush=True); todo = [()] + [(n,) for n in ALL] + hot + cold
-        resume(HERE / "triage_pairs.csv", COLS, todo[:int(sys.argv[2])] if len(sys.argv) > 2 else todo, job, lambda a, r: [*(list(a) + ["", ""])[:2], *itertools.chain(*((r[e][0], "" if r[e][1] is None else f"{r[e][1]:.1f}") for e in EV))], J)
-    if mode == "ones": resume(HERE / "triage_ones.csv", ["故障", "", *(f"{e}、組 {c}" for e in GUARD for c in "AB")], [(n,) for n in ["", *ALL]], lambda a: (a, [x for e in GUARD for x in split(a[0], e)]), lambda a, r: [a[0], "", *("" if x is None else f"{x:.1f}" for x in r)], J)
+        resume(OUT("_pairs.csv"), COLS, todo[:int(sys.argv[2])] if len(sys.argv) > 2 else todo, job, lambda a, r: [*(list(a) + ["", ""])[:2], *itertools.chain(*((r[e][0], "" if r[e][1] is None else f"{r[e][1]:.1f}") for e in EV))], J)
+    if mode == "ones": resume(OUT("_ones.csv"), ["故障", "", *(f"{e}、組 {c}" for e in GUARD for c in "AB")], [(n,) for n in ["", *ALL]], lambda a: (a, [x for e in GUARD for x in split(a[0], e)]), lambda a, r: [a[0], "", *("" if x is None else f"{x:.1f}" for x in r)], J)
     if mode == "stop":                                                          # 5 V そのものが止まるか（許可ではなく）と、止める 2 本の道（3 番の線と FET）を別々に見る試験
-        P = [n for n in ALL if re.search(r"Q6|R90|R91|R32 開放$|R21|D7|Q1 |R22|R33|3 番", n)]; L, U = "左を下げる", "J21 を抜いたまま電源を入れる"      # R32 の開放は 2 通りの名前で入っているので、組には片方だけ
+        P = [n for n in ALL if re.search(r"Q6|R90|R91|R32 開放|R21|D7|Q1 |R22|R33|3 番" + ("" if PLAN == "D2" else "|U11|TMO|R9[3-6]|C93|SENSE_L|LOOP|LEFT_OK|AL |BL |U3|U10|R5 |R31|R18|R19|R20|C10|Q2|R5[0-4]|R7[0-4]|C50|C70|U8|U2 |U7 "), n)]; L, U = "左を下げる", "J21 を抜いたまま電源を入れる"
         jump = C.add("Rjump vbulk vsw 0.05"); GATE = ".meas tran vfg FIND V(fg) AT=390m"
         LOOK = [("左の 5 V が下がったまま", L, None, T.TESTS[L][2][2][3]), ("同じ、Q6 のゲート（390 ms）", L, None, GATE), ("同じ、Q6 の D-S を治具でつなぐ", L, jump, T.TESTS[L][2][2][3]),
                 ("J21 を抜いて起動: VCC の山", U, None, T.TESTS[U][2][3][3]), ("同じ、FET の後ろ", U, None, T.TESTS[U][2][1][3]), ("同じ、Q6 の D-S を治具でつなぐ: VCC の山", U, jump, T.TESTS[U][2][3][3])]
@@ -130,9 +131,9 @@ if __name__ == "__main__":
                 except RuntimeError: r.append("解けない"); continue
                 r.append(("止まらない" if g is None else f"{1e3 * (g - .04):.1f} ms で止まる") if "vstop" in m else "測れない" if g is None else f"{g:.2f} V")
             return a, r
-        resume(HERE / "triage_stop.csv", ["故障 1", "故障 2", *(x[0] for x in LOOK)], [("", ""), *((n, "") for n in ALL), *itertools.combinations(P, 2)], stop, lambda a, r: [*a, *r], J)
+        resume(OUT("_stop.csv"), ["故障 1", "故障 2", *(x[0] for x in LOOK)], [("", ""), *((n, "") for n in ALL), *itertools.combinations(P, 2)], stop, lambda a, r: [*a, *r], J)
     if mode == "both":
-        L, U = "左を下げる", "J21 を抜いたまま電源を入れる"; T.FAULT.update(S.NEW["D3"]); TODO = [("D2", ""), *(("D2", n) for n in ALL), ("D3", ""), *(("D3", n) for n in dict.fromkeys([*ALL, *(n for n, _ in S.NEW["D3"] + S.OLD)]))]; T.FAULT.update(S.OLD)
+        L, U = "左を下げる", "J21 を抜いたまま電源を入れる"; T.FAULT.update(dict(G.names("D3")) | {G.canon(n): f for n, f in S.OLD}); TODO = [("D2", ""), *(("D2", n) for n in ALL), ("D3", ""), *(("D3", n) for n in dict.fromkeys([*ALL, *(G.canon(n) for n, _ in S.NEW["D3"] + S.OLD)]))]
         def both(a):
             r = []
             for t, m in ((L, T.TESTS[L][2][2][3]), (U, T.TESTS[U][2][3][3])):
@@ -148,15 +149,15 @@ if __name__ == "__main__":
         def look(a):
             n, t = a; d = T.differ(t, BASE[t], T.run((n, t))[1])
             return a, [("1" if d[1] else "2" if d[2] else ""), "、".join(f"{x[0]} {T.pair(x) if x[3] != 'logic3' else f'{x[1]:.2f} V → {x[2]:.2f} V'}" for x in d[1] + d[2])]
-        resume(HERE / "triage_see.csv", ["故障", "試験", "段（1 = J24 と灯、2 = 板の上）", "違い"], [(n, t) for n in ALL for t in T.TESTS], look, lambda a, r: [*a, *r], J)
+        resume(OUT("_see.csv"), ["故障", "試験", "段（1 = J24 と灯、2 = 板の上）", "違い"], [(n, t) for n in ALL for t in T.TESTS], look, lambda a, r: [*a, *r], J)
     if mode == "report":
-        load = lambda f: list(csv.reader(open(HERE / f, encoding="utf-8")))[1:]
+        load = lambda f: list(csv.reader(open(OUT(f), encoding="utf-8")))[1:]
         see = {}
-        for n, t, lv, d in load("triage_see.csv"):
+        for n, t, lv, d in load("_see.csv"):
             if lv: see.setdefault(n, {}).setdefault(lv, []).append(f"{t}: {d}")
-        res = {(a, b): dict(zip(EV, r[::2])) for a, b, *r in load("triage_pairs.csv")}; BAD = ("止まらない", "間に合わない")
+        res = {(a, b): dict(zip(EV, r[::2])) for a, b, *r in load("_pairs.csv")}; BAD = ("止まらない", "間に合わない")
         hot, cold = expect(); ran = list(itertools.combinations(ALL, 2)); lack = [k for k in [("", ""), *((n, "") for n in ALL), *ran] if k not in res]; assert not lack, (len(lack), lack[:3])
-        gap = {(a, b): [(v, float(m) if m else None) for v, m in (r[2 * i:2 * i + 2] for i, e in enumerate(EV) if "V が切" in e or "降圧" in e)] for a, b, *r in load("triage_pairs.csv")}
+        gap = {(a, b): [(v, float(m) if m else None) for v, m in (r[2 * i:2 * i + 2] for i, e in enumerate(EV) if "V が切" in e or "降圧" in e)] for a, b, *r in load("_pairs.csv")}
         short = lambda k, w: any(v in BAD or (v == "止まる" and m is not None and m < w) for v, m in gap[k])       # 12 V の遮断と降圧器の停止で、許可が落ちてから J10 が 5.00 V を切るまでが w µs に足りない
         hit = lambda k: {e for e, v in res[k].items() if v in BAD}
         new = {}                                                                # 1 つずつなら止まるのに、2 つそろうと止まらない・間に合わない出来事
@@ -164,18 +165,18 @@ if __name__ == "__main__":
             e = hit((a, b)) - hit((a, "")) - hit((b, "")) - hit(("", ""))
             if e: new[a, b] = e
         mate = {n: sorted({x for k in new if n in k for x in k if x != n}) for n in ALL}
-        R32 = next(n for n in ALL if n.startswith("R32 開放")); fix = lambda n: R32 if n == "R32 開放" else n; stop = {(fix(a), fix(b)): r for a, b, *r in load("triage_stop.csv")}; num = lambda x: float(x.split()[0]) if x[0].isdigit() else None
+        stop = {(a, b): r for a, b, *r in load("_stop.csv")}; num = lambda x: float(x.split()[0]) if x[0].isdigit() else None
         def dead(k): return {w for w, x in (("左", stop[k][0] == "止まらない"), ("J21", (num(stop[k][3]) or 0) > 2.5)) if x}       # 5 V が止まらない場面
         chain = [n for n in ALL if "左" in dead((n, ""))]; lone = [n for n in ALL if "J21" in dead((n, ""))]
         five = {(a, b): e for a, b in stop if b and (e := dead((a, b)) - dead((a, "")) - dead((b, "")))}; mate5 = {n: sorted({x for k in five if n in k for x in k if x != n}) for n in ALL}
         n0 = stop["", ""]; via = {n: [w for w, bad in (("左を下げ、Q6 の D-S を治具でつなぐ: 5 V が止まらない", n not in chain and stop[n, ""][2] == "止まらない"),
                                                        ("左を下げた後の Q6 のゲート " + n0[1] + " → " + stop[n, ""][1], n not in chain and abs(num(stop[n, ""][1]) - num(n0[1])) > 1),
                                                        ("J21 を抜き、Q6 の D-S を治具でつなぐ: VCC が出る", n not in lone and num(stop[n, ""][5]) > 2.5)) if bad] for n in ALL if all(num(stop[n, ""][i]) is not None for i in (1, 3, 5))}
-        G2 = [(r"Q6|R90|R91|R32|R21|D7|Q1 |R22|R33|3 番|TMO|LOOP", "止める道"), *T.GROUP]
+        G2 = [(r"Q6|R90|R91|R32|R21|D7|Q1 |R22|R33|3 番|TMO|LOOP|U11|R9[3-6]|C93", "止める道"), *T.GROUP]
         group = lambda n: next((g for q, g in G2 if re.search(q, n)), "そのほか")
         lv = lambda n: "J24 と灯で見える" if "1" in see.get(n, {}) else "板の上で見える" if "2" in see.get(n, {}) else "どの試験でも見えない"
         bad = lambda n: bool(mate[n] or mate5[n] or n in chain or n in lone or hit((n, ""))); LV = ("J24 と灯で見える", "板の上で見える", "どの試験でも見えない"); tab = {(bool(m), v): [n for n in ALL if bool(mate[n]) == m and lv(n) == v] for m in (True, False) for v in LV}
-        out = ["# 12 V 入口（第 3 案に D2 を入れた図）の、気づけない故障の仕分けの材料（triage.py report の出力）", "", "審査前の計算で、仕分けの決定ではない。部品は公称（「悪い側」と書いた出来事だけ悪い側）。", "",
+        out = [f"# 12 V 入口（第 3 案に {PLAN} を入れた図）の、気づけない故障の仕分けの材料（triage.py report の出力）", "", "審査前の計算で、仕分けの決定ではない。部品は公称（「悪い側」と書いた出来事だけ悪い側）。", "",
                f"気づけない故障 {len(ALL)} 件（区分が「気づけない」{sum(KIND[n] == '気づけない' for n in ALL)}・「余裕が減る」{sum(KIND[n] != '気づけない' for n in ALL)}）、2 つの組 {len(ALL) * (len(ALL) - 1) // 2}。組は全部計算した。",
                f"1 つずつの余裕から止まると見込んだ {len(cold)} 組のうち、見込みと違って止まらない・間に合わなかった組: " + ("、".join(f"{a} × {b}" for a, b in cold if (a, b) in new) or "0"),
                f"1 つだけで止まらない・間に合わない故障: " + ("、".join(f"{n}（{'・'.join(sorted(hit((n, ''))))}）" for n in ALL if hit((n, ""))) or "なし"),
@@ -192,4 +193,4 @@ if __name__ == "__main__":
         out += ["", "## 5 V そのものが止まるか（許可とは別。triage.py stop）", "", f"上の表は許可（PWR_A・PWR_B）が落ちるかだけを見ている。ここは、左の 5 V が下がったままのときと、J21 が抜けているときに、降圧器の 5 V が止まるか。{len(ALL)} 件を 1 つずつと、止める道の部品どうしの {sum(bool(b) for _, b in stop)} 組。", "",
                 f"1 つだけで、左が下がっても 5 V が止まらない故障 {len(chain)} 件: " + "、".join(chain), f"1 つだけで、J21 が抜けていても 5 V が出る故障 {len(lone)} 件: " + "、".join(lone), "", f"2 つそろって初めて止まらない組 {len(five)}:", "", "|故障|故障|止まらない場面|", "|---|---|---|", *[f"|{a}|{b}|{'・'.join(sorted(e))}|" for (a, b), e in five.items()],
                 "", "計算できなかった組: " + ("、".join(f"{a} × {b}" for (a, b), r in stop.items() if "解けない" in r or "入れられない" in r) or "なし"), "", "|故障|前の試験での見え方|5 V が止まらなくなる相手の数|足す試験での見え方|", "|---|---|---:|---|", *[f"|{n}|{lv(n)}|{len(mate5[n])}|{'。'.join(via.get(n, [])) or '—'}|" for n in ALL if mate5[n] or via.get(n)]]
-        (HERE / "triage.md").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n"); print("\n".join(out[4:45]))
+        OUT(".md").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n"); print("\n".join(out[4:45]))

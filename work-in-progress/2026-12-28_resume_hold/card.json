@@ -1,0 +1,495 @@
+{
+ "card": "loader_hold",
+ "title": "ローダの止める印（電池で保つ側だけ）の下書き",
+ "roles": [
+  "LOADER"
+ ],
+ "status": "draft",
+ "notes": [
+  "審査前。hw/ に入れない。部品は採用していない。",
+  "X1 は図の境目で、実物の接続口ではない。",
+  "SETC・REL2・DONE・REL3・DONE2 を出す門と、Q1・Q2・Q2B を受ける門（SN74AHCT08N・SN74AHCT02N・SN74AHCT132N・SN74AHCT32N）は主電源の側で、この図には無い。"
+ ],
+ "nets": {
+  "VBK": "電池で保つ線（B14 の VOUT）",
+  "VBAT": "電池の線。逆流止めの後",
+  "BAT_POS": "電池の正",
+  "BAT_R": "突入の制限の後",
+  "RESET_n": "主電源が低い間だけ L（B14）",
+  "HOLD_n": "L で HOLD（走れない・書いてよい）",
+  "FREE1_n": "L で Q1 を H にする",
+  "FREE2_n": "L で Q2 を L にする",
+  "Q1": "走ってよい（B8.10・B17.3 へ）",
+  "Q1B": "Q1 の反転",
+  "Q2": "書いてよい（B13.1・2 へ。走る側が反転して使う）",
+  "Q2B": "Q2 の反転（B9.4 へ。書く側が使う）",
+  "SETC": "HOLD にする合図",
+  "REL2": "解除の合図（1 の道）",
+  "DONE": "B1 が 256 語を数えた",
+  "REL3": "解除の合図（2 の道、別の接点）",
+  "DONE2": "B10 が 256 語を数えた",
+  "HOLD_S": "HOLD_n の MOSFET の間",
+  "FREE1_S": "FREE1_n の MOSFET の間",
+  "FREE2_S": "FREE2_n の MOSFET の間（上）",
+  "FREE2_T": "FREE2_n の MOSFET の間（下）",
+  "FREE_S": "FREE の 2 組の下",
+  "SETC_G": "SETC のゲート",
+  "REL2_G": "REL2 のゲート",
+  "DONE_G": "DONE のゲート",
+  "REL3_G": "REL3 のゲート",
+  "DONE2_G": "DONE2 のゲート"
+ },
+ "connector": {
+  "ref": "X1",
+  "note": "図の境目。実物には無い",
+  "signals": [
+   "VCC",
+   "GND",
+   "SETC",
+   "REL2",
+   "DONE",
+   "REL3",
+   "DONE2",
+   "Q1",
+   "Q2",
+   "Q2B"
+  ]
+ },
+ "components": [
+  {
+   "ref": "B12",
+   "part": "74x132",
+   "device": "SN74HC132N",
+   "role": "止める印。NAND 2 個ずつで、走ってよい（Q1）と書いてよい（Q2）を逆の向きに覚える",
+   "pins": {
+    "1": "FREE1_n",
+    "2": "Q1B",
+    "3": "Q1",
+    "4": "HOLD_n",
+    "5": "Q1",
+    "6": "Q1B",
+    "7": "GND",
+    "8": "Q2",
+    "9": "HOLD_n",
+    "10": "Q2B",
+    "11": "Q2B",
+    "12": "FREE2_n",
+    "13": "Q2",
+    "14": "VBK"
+   },
+   "nc": {},
+   "supply": "VBK"
+  },
+  {
+   "ref": "B14",
+   "part": "MAX691A",
+   "device": "MAX691ACPE",
+   "role": "主電源と電池の切替、主電源が低い間は RESET_n を L にする。使わない足は pmem の U10 と同じ扱い",
+   "pins": {
+    "1": "VBAT",
+    "2": "VBK",
+    "3": "VCC",
+    "4": "GND",
+    "5": "NC",
+    "6": "NC",
+    "7": "GND",
+    "8": "VBK",
+    "9": "GND",
+    "10": "NC",
+    "11": "NC",
+    "12": "NC",
+    "13": "GND",
+    "14": "NC",
+    "15": "RESET_n",
+    "16": "NC"
+   },
+   "nc": {
+    "5": "未使用出力",
+    "6": "未使用出力",
+    "10": "未使用出力",
+    "11": "監視タイマを使わないため指定どおり開放（Pin Description 11）",
+    "12": "未使用出力",
+    "14": "未使用出力",
+    "16": "未使用出力"
+   }
+  },
+  {
+   "ref": "B15",
+   "part": "MCP111-TO92",
+   "device": "MCP111-240",
+   "role": "電池の線が 2.262〜2.378 V を下回ると HOLD_n を L に引く",
+   "pins": {
+    "1": "HOLD_n",
+    "2": "VBK",
+    "3": "GND"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q1H",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "HOLD の合図で引く（上）",
+   "pins": {
+    "1": "HOLD_S",
+    "2": "SETC_G",
+    "3": "HOLD_n"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q2H",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "主電源が低い間は引かせない（下）。FREE の線とは共用しない",
+   "pins": {
+    "1": "GND",
+    "2": "RESET_n",
+    "3": "HOLD_S"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q3F",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "1 の道: 解除の合図（上）",
+   "pins": {
+    "1": "FREE1_S",
+    "2": "REL2_G",
+    "3": "FREE1_n"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q4F",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "1 の道: B1 が 256 語を数えた",
+   "pins": {
+    "1": "FREE_S",
+    "2": "DONE_G",
+    "3": "FREE1_S"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q5F",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "2 の道: 2 つ目の接点の解除の合図（上）",
+   "pins": {
+    "1": "FREE2_S",
+    "2": "REL3_G",
+    "3": "FREE2_n"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q6F",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "2 の道: B10 が 256 語を数えた",
+   "pins": {
+    "1": "FREE2_T",
+    "2": "DONE2_G",
+    "3": "FREE2_S"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q8F",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "2 の道: 1 の道が済んでいる（Q1 が H）",
+   "pins": {
+    "1": "FREE_S",
+    "2": "Q1",
+    "3": "FREE2_T"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q7F",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "主電源が低い間は引かせない（下）。FREE の 2 本で共通",
+   "pins": {
+    "1": "GND",
+    "2": "RESET_n",
+    "3": "FREE_S"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "R1",
+   "kind": "R",
+   "value": "100k",
+   "role": "HOLD_n の引上げ。電池の線へ",
+   "pins": {
+    "1": "VBK",
+    "2": "HOLD_n"
+   }
+  },
+  {
+   "ref": "C1",
+   "kind": "C",
+   "value": "1n",
+   "role": "HOLD_n を電池の線と一緒に動かす。GND へは付けない",
+   "pins": {
+    "1": "VBK",
+    "2": "HOLD_n"
+   }
+  },
+  {
+   "ref": "R2",
+   "kind": "R",
+   "value": "100k",
+   "role": "FREE1_n の引上げ。電池の線へ",
+   "pins": {
+    "1": "VBK",
+    "2": "FREE1_n"
+   }
+  },
+  {
+   "ref": "C2",
+   "kind": "C",
+   "value": "1n",
+   "role": "FREE1_n を電池の線と一緒に動かす。GND へは付けない",
+   "pins": {
+    "1": "VBK",
+    "2": "FREE1_n"
+   }
+  },
+  {
+   "ref": "R3",
+   "kind": "R",
+   "value": "100k",
+   "role": "FREE2_n の引上げ。電池の線へ",
+   "pins": {
+    "1": "VBK",
+    "2": "FREE2_n"
+   }
+  },
+  {
+   "ref": "C3",
+   "kind": "C",
+   "value": "1n",
+   "role": "FREE2_n を電池の線と一緒に動かす。GND へは付けない",
+   "pins": {
+    "1": "VBK",
+    "2": "FREE2_n"
+   }
+  },
+  {
+   "ref": "R4",
+   "kind": "R",
+   "value": "10k",
+   "role": "SETC の RC。約 5 ms",
+   "pins": {
+    "1": "SETC",
+    "2": "SETC_G"
+   }
+  },
+  {
+   "ref": "C4",
+   "kind": "C",
+   "value": "470n",
+   "role": "SETC の RC。220 nF より小さくしない",
+   "pins": {
+    "1": "SETC_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R9",
+   "kind": "R",
+   "value": "1M",
+   "role": "SETC が来ないときにゲートを L にする。値は仮",
+   "pins": {
+    "1": "SETC_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R5",
+   "kind": "R",
+   "value": "10k",
+   "role": "REL2 の RC。約 5 ms",
+   "pins": {
+    "1": "REL2",
+    "2": "REL2_G"
+   }
+  },
+  {
+   "ref": "C5",
+   "kind": "C",
+   "value": "470n",
+   "role": "REL2 の RC。220 nF より小さくしない",
+   "pins": {
+    "1": "REL2_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R10",
+   "kind": "R",
+   "value": "1M",
+   "role": "REL2 が来ないときにゲートを L にする。値は仮",
+   "pins": {
+    "1": "REL2_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R6",
+   "kind": "R",
+   "value": "10k",
+   "role": "DONE の RC。約 5 ms",
+   "pins": {
+    "1": "DONE",
+    "2": "DONE_G"
+   }
+  },
+  {
+   "ref": "C6",
+   "kind": "C",
+   "value": "470n",
+   "role": "DONE の RC。220 nF より小さくしない",
+   "pins": {
+    "1": "DONE_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R11",
+   "kind": "R",
+   "value": "1M",
+   "role": "DONE が来ないときにゲートを L にする。値は仮",
+   "pins": {
+    "1": "DONE_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R7",
+   "kind": "R",
+   "value": "10k",
+   "role": "REL3 の RC。約 5 ms",
+   "pins": {
+    "1": "REL3",
+    "2": "REL3_G"
+   }
+  },
+  {
+   "ref": "C7",
+   "kind": "C",
+   "value": "470n",
+   "role": "REL3 の RC。220 nF より小さくしない",
+   "pins": {
+    "1": "REL3_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R12",
+   "kind": "R",
+   "value": "1M",
+   "role": "REL3 が来ないときにゲートを L にする。値は仮",
+   "pins": {
+    "1": "REL3_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R8",
+   "kind": "R",
+   "value": "10k",
+   "role": "DONE2 の RC。約 5 ms",
+   "pins": {
+    "1": "DONE2",
+    "2": "DONE2_G"
+   }
+  },
+  {
+   "ref": "C8",
+   "kind": "C",
+   "value": "470n",
+   "role": "DONE2 の RC。220 nF より小さくしない",
+   "pins": {
+    "1": "DONE2_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R13",
+   "kind": "R",
+   "value": "1M",
+   "role": "DONE2 が来ないときにゲートを L にする。値は仮",
+   "pins": {
+    "1": "DONE2_G",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "BT1",
+   "kind": "BT",
+   "value": "3x NiMH",
+   "role": "外付けの 3 直列。1 番が正。基板の上では充電しない（D110）",
+   "pins": {
+    "1": "BAT_POS",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R14",
+   "kind": "R",
+   "value": "220 5%",
+   "role": "電池側の突入の制限",
+   "pins": {
+    "1": "BAT_POS",
+    "2": "BAT_R"
+   }
+  },
+  {
+   "ref": "D1",
+   "kind": "DIODE",
+   "value": "1N4148",
+   "role": "電池への逆流止め",
+   "pins": {
+    "1": "VBAT",
+    "2": "BAT_R"
+   }
+  },
+  {
+   "ref": "C9",
+   "kind": "C",
+   "value": "1u",
+   "role": "電池の線が下がる速さを抑え、B15 が間に合うようにする",
+   "pins": {
+    "1": "VBK",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C10",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "B14 の主電源",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R15",
+   "kind": "R",
+   "value": "1M",
+   "role": "B14.15 が開いたとき、MOSFET を切ったままにする（印が動かず、書けない側）。値は仮",
+   "pins": {
+    "1": "RESET_n",
+    "2": "GND"
+   }
+  }
+ ]
+}
