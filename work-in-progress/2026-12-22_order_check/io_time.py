@@ -19,7 +19,7 @@ FREE_A = 276.7                                       # 今の版で CK4↑ か�
 LS139, AHCT139 = (0, 38), (1, 10.5)                  # LS139A に最短の規定は無いので 0。38 は 25 ℃・15 pF の値で、全温度の保証ではない
 
 def table(u3, plan):
-    b, d = S244[u3], AHCT139 if plan else LS139; skew = d[1] - d[0]; m = q55.margins()
+    b, d = S244[u3], AHCT139 if plan else LS139; skew = d[1] - d[0]; m = q55.margins(skew=SKEW)
     # q55 の ACK は ALS244AN の最短 2 を使っているので、型番の差だけ直す。案の無い版 A は RC の遅れが 0
     hold = m["ACK"] + b["off"][0] - 2 if plan else U6[0] + F138_OFF[0] + b["off"][0] - ACK[1] - skew - SKEW
     tau = q55.OHM*1.01*(q55.CTRL_PF*1.05 + 20)/1000
@@ -32,7 +32,7 @@ def table(u3, plan):
          "OUT: OSTB8_n の L の幅（要る 3.3 を引く）": PHASE - skew - (OR[1][1] - OR[0][0]) - (A138_DN[1] - A138_UP[0]) - SKEW - CLK_W,
          "OUT: CLK↑ の後に A が残る（要る 2 を引く）": PHASE - skew - (OR[0][1] + A138_UP[1]) - SKEW - HO,
          "OUT: A がそろってから CLK↑ まで（要る 2 を引く）": 3*PHASE - skew - 20 - SKEW - SU,           # A は前の命令の ACK↑ で決まる。acc の遅れを 20 と置く
-         "OUT: FN がそろってから OSTB_n↓ まで（要る 45 を引く）": 2*PHASE - skew - (o.d157.PCK + o.TRIG + hi + o.SET + max(o.LE_Q.values()) + SKEW if plan else o.d157.PCK + 1000) - 45}
+         "OUT: FN がそろってから OSTB_n↓ まで（要る 45 を引く）": 2*PHASE - skew - (o.d157.PCK + o.TRIG + hi + o.SET + max(o.LE_Q.values()) + SKEW if plan else o.d157.PCK + 1000 + SKEW) - 45}      # 1,000 は PCK→IR の枠。配線の差は別に引く
     return r
 
 if __name__ == "__main__":
@@ -43,6 +43,8 @@ if __name__ == "__main__":
     now, plan = table("SN74ALS244CN", False), table("SN74ALS244CN", True)
     bad = lambda t: [k for k, v in t.items() if v is None or v < 0]
     assert len(bad(now)) == 2 and all("IN の終わり" in k for k in bad(now)) and not bad(plan)
+    # 経路ごとに逆向きへ 20 ns ずつ（相対で 40 ns）ずれると、案でも残らない
+    assert 31 < plan["IN の終わり: ACK・ZCK の後に R が残る"] + SKEW < 32
     # 悪い例: ctrl の C15 を外すと R が残らない
     assert q55.margins(ctrl_pf=0)["ACK"] - 1 < 0
     print("足りないのは、今の版 A の IN の終わりだけ。案では全部残る。io の型番と基板には依らない")
