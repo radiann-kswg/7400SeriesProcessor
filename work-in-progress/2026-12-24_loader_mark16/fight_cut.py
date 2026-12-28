@@ -12,8 +12,11 @@
     mr    m ＋ 異常の印で LOE_n を L にし、記憶に PD を離させる（IC 0 増。反転だけに使っていた X1 の 3 つ目の 74x10 で LOEW_n・REC_n・ERR_n をまとめ、反転 2 つは X3 の空きへ）
     mrs   mr ＋ 異常の印で実行も止める（IC 0 増。M12 の空いた AND に RUNREQ と ERR_n を入れ、U14 の 2 番へ）
     mrsb  mrs ＋ 異常の印で、ローダの出力（BUF_SAFE_n）と、写しから RQ への出力（M7・M8 の 1 番）も切る（IC 0 増）。印の後は PD も RQ も誰も出さない
+    mrsb1 mrsb ＋ 実行を止める印を、2 つ目の印（ERRX = ERR OR KEEP の反転）に替える。反転は X3 の空き 13 → 12 番（IC 0 増）
+    mrsb4 mrsb ＋ 実行を止める印を、S2 とは別に作った ERR OR KEEP の反転に替える（X2 の空き 12・13 → 11 番、X3 の空き 13 → 12 番。IC 0 増）
+    mrsb5 mrsb ＋ KEEP の反転を、U22 の印とは別の門で実行に効かせる（IC 0 増）。X2 の空きで RUN_K OR KEEP_n、X3 の空きで反転して RUNK を作り、U13 の 4・9 番へ RUNREQ の代わりに入れる。U14 の 2 番は RUNREQ と ERR_n のまま
     mc    m ＋ PD の切離し Z1・Z2 74x541。BUSY_n と LBUF_n が両方 L の間だけ PD へ出す（IC 2 増）
-mr・mrs は異常の印の後の PD（16 本）、mrsb は PD と RQ（32 本）、mc は切り替えの間の PD を、誰も出さない。浮かせないための抵抗がその数だけ要る（模型では H と置く）。82・m は要らない。
+mr・mrs は異常の印の後の PD、mrsb は PD と RQ、mc は切り替えの間の PD を、誰も出さない（模型では H と置く）。PD には pmem の RN4・RN5（47 kΩ、VCC へ引上げ）が既にあるので、足す抵抗は mrsb の RQ の 16 本。82・m は要らない。
 「続く」は、故障から 10 ms 後の 6 ms の間にもぶつかっていること。続いていれば、さらに 230 ms（1 語の時間切れ N17 の約 234 ms を過ぎるまで）進めて同じ見方をする。
 """
 import re, sys
@@ -25,7 +28,7 @@ import shut as V
 from joint import MS, WI
 
 R, H = V.R, V.H; LA, WORD, OLD = 0x35, 0xA55A, 0x2F00
-FORMS = {"82": 82, "m": 82, "mr": 82, "mrs": 82, "mrsb": 82, "mc": 84}
+FORMS = {"82": 82, "m": 82, "mr": 82, "mrs": 82, "mrsb": 82, "mrsb1": 82, "mrsb4": 82, "mrsb5": 82, "mc": 84}
 SRC = ("U19", "U20", "U31", "U32", "U33", "U34", "N1")
 BUS = re.compile(r"(PDI?|RQ)\d+$"); DATA = re.compile(r"(PDI?|RQ|CQ|LD|WC|AC|ND|LC|LA|K|COL|ROW)\d+(_n)?$")
 FIRST = ("BUF_SAFE_n", "BUSY_n", "LBUF_n", "TOFF", "@U38", "@S1", "@S2", "@S3", "@X2", "@M9")
@@ -47,6 +50,10 @@ def wire(form, was):
             put("S3", 4, "GND", "LOCK"); put("S3", 5, "GND", "ALLH"); put("S3", 6, "NC", "ALM_n")
             for k, a, b in ((12, "LOCK", "LBUF_n"), (13, "ALLH", "ERR"), (11, "ALM_n", "LBX")): put("U38", k, a, b)
             put("U38", 10, "LBUF_n", "LBX"); put("M7", 1, "GND", "ERR"); put("M8", 1, "GND", "ERR")
+        if form[-1] == "4": put("X2", 12, "GND", "ERR"); put("X2", 13, "GND", "KEEP_n"); put("X2", 11, "NC", "ERRY"); put("X3", 13, "GND", "ERRY"); put("X3", 12, "NC", "ERRY_n"); put("M12", 2, "ERR_n", "ERRY_n")
+        if form[-1] == "5": put("X2", 12, "GND", "RUN_K"); put("X2", 13, "GND", "KEEP_n"); put("X2", 11, "NC", "RUNK_n"); put("X3", 13, "GND", "RUNK_n"); put("X3", 12, "NC", "RUNK"); put("U13", 4, "RUNREQ", "RUNK"); put("U13", 9, "RUNREQ", "RUNK")
+        if form[-1] == "1":                           # 2 つ目の印でも止める（設計側〈Codex〉の 2026-12-28 15:57 の反例: 実行中の KEEP_n の H 固着で、灯はつくが実行が止まらない）
+            put("X3", 13, "GND", "ERRX"); put("X3", 12, "NC", "ERRX_n"); put("M12", 2, "ERR_n", "ERRX_n")
         if "c" in form:
             for r in SRC:
                 for k in range(11, 19): d, p = (by[r], "p") if r in by else (part[r]["pins"], ""); assert d[f"{p}{k}"].startswith("PD"); d[f"{p}{k}"] = "PDI" + d[f"{p}{k}"][2:]
@@ -97,13 +104,13 @@ def probe(s, acc, wait):
     s.go(wait * MS); drain(s, acc); s.go(6 * MS); return drain(s, acc)
 
 
-def sweep_one(job):
+def sweep_one(job, late=False):
     form, seed, when, a, b = job; key = (form, seed, when); s = CACHE.get(key)
     if s is None: CACHE.clear(); s = CACHE[key] = boot(form, seed, when)
     s = deepcopy(s)
     for n, x in {**dict(expand(s, a)), **dict(expand(s, b) if b else [])}.items(): s.fault(n, x)
     acc = Counter(); s.clash.clear(); s.bump = {a: s.t for a in s.bump}; nets = probe(s, acc, 10)
-    if nets: nets = probe(s, acc, LATE)                 # 書込み中は、印が出るのが 1 語の終わりか、時間切れ（N17。約 234 ms）になる
+    if nets or late: nets = probe(s, acc, LATE)                 # 書込み中は、印が出るのが 1 語の終わりか、時間切れ（N17。約 234 ms）になる
     return job, kinds(s, nets), max(acc.values(), default=0), H.lamp(s), s.v["ERR"]
 
 
