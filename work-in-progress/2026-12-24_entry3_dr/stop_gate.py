@@ -9,6 +9,8 @@
     D1: L1 の手前の P チャネルの FET のゲートを、待ち時間の比較器 TMO で直接引く。TMO は「待ち時間の内だけ L」のオープンコレクタなので、
         L の間だけ FET が入り、時間切れ・U2 の無給電・線の開放のどれでも FET が切れる。足す部品は FET と抵抗 2 本、変える値は R32（100 kΩ → 4.7 kΩ。H のときに TMO が Q1 のベースの抵抗で下がり、FET が半端に入るのを防ぐ）
     D2: D1 に、LOOP（J21 が抜けると H）からゲートへのダイオード 1 本を足す。J21 が抜けていれば最初から FET が入らない。変える値は R32 と R21（100 kΩ → 2.2 kΩ）
+    D3: D2 の 2 本の道を、別々の監視で動かす。FET の道は組 A の待ち時間 TMO のまま。3 番の道（R33 → Q1）は、組 B の分圧と基準（BLI・BLF・VREFB）を読む 2 回路の比較器 U11（LM393）と、別の待ち時間 TMO2 で動かす。
+        左の監視か待ち時間が 1 か所壊れても、もう片方の道が止める。許可 A・B は結合しない。足す部品は D2 に 7 点（U11、R93〜R96、C93、C94）
 図（../2026-12-23_power_entry3/card.json）と stop_line.py は変えない。未採用・審査前。
 FET の模型は onsemi FQP47P06/D（2022-05 Rev. 3）2・3 頁の表（2026-12-28 に目視）に寄せた簡単なもの（−60 V、VGS ±25 V、最大 26 mΩ、しきい値 −2.0〜−4.0 V、84 nC）。型番は比べるための仮の候補。
 """
@@ -33,12 +35,15 @@ def plan(diode, vto=-3.0):
     parts = ["MQ6 vsw fg vbulk PF47", fet(vto), f"RR90 vbulk fg {'470k' if diode else '100k'}", f"RR91 fg tmo {'47k' if diode else '1k'}"] + (["DD7 loop fg DS"] if diode else [])
     edit = [sub(r"^LL1 vbulk ", "LL1 vsw "), sub(r"^RR30 vbulk ", "RR30 vsw "), setr("R32", 4700)] + ([setr("R21", 2200)] if diode else [])
     return both(*edit, add("\n".join(parts)))
-PLANS = {"D1": plan(False), "D2": plan(True)}
+TWO = both(sub(r"^RR33 tmo q1b ", "RR33 tmo2 q1b "), add("\n".join(["XU110 bli blf dis2 vbulk CMP", "XU111 vrefb tim2 tmo2 vbulk CMP", "RR93 vbulk tim2 100k", "RR94 tim2 0 47k", "RR95 tim2 dis2 1k", "RR96 vbulk tmo2 100k", "RC93e tim2 C93x 0.005", "CC93 C93x 0 2.2u"])))   # C94（U11 の電源の 100 nF）は模型に入れない
+PLANS = {"D1": plan(False), "D2": plan(True), "D3": both(plan(True), TWO)}
 S.PLANS.update(PLANS | {"D2（しきい値 −1.5 V）": plan(True, -1.5), "D2（しきい値 −4 V）": plan(True, -4.0)})
 CUT = {"故障なし": None, "3 番の線の開放": S.OPEN3, "Q1 の開放": S.Q1OPEN, "ゲートの線（R91）の開放": setr("R91", 1e9), "TMO の線の開放": C.D["dead"]("U2", 3)}
 S.NEW.update({p: [("Q6 開放", sub(r"^MQ6 .*$", "*")), ("Q6 短絡（D-S）", add("Rq6 vbulk vsw 0.01")), ("Q6 短絡（G-S）", add("Rq6 vbulk fg 0.01")), ("Q6 短絡（G-D）", add("Rq6 vsw fg 0.01")),
-                  *[(f"{r} {n}", setr(r, v)) for r in ("R90", "R91", "R32") + (("R21",) if p == "D2" else ()) for n, v in (("開放", 1e9), ("短絡", .01))],
-                  *([("D7 開放", sub(r"^DD7 .*$", "*")), ("D7 短絡", add("Rd7 loop fg 0.01"))] if p == "D2" else [])] for p in PLANS})
+                  *[(f"{r} {n}", setr(r, v)) for r in ("R90", "R91", "R32") + (("R21",) if p != "D1" else ()) + (("R93", "R94", "R95", "R96") if p == "D3" else ()) for n, v in (("開放", 1e9), ("短絡", .01))],
+                  *([("D7 開放", sub(r"^DD7 .*$", "*")), ("D7 短絡", add("Rd7 loop fg 0.01"))] if p != "D1" else []),
+                  *([("U11 の監視の出力の開放", sub(r"^XU110 .*$", "*")), ("U11 の監視の出力の L 短絡", add("Ru110 dis2 0 1")), ("TMO2 の開放", sub(r"^XU111 .*$", "*")), ("TMO2 の L 短絡", add("Ru111 tmo2 0 1")), ("C93 開放", setr("C93e", 1e9)), ("C93 短絡", add("Rc93s tim2 0 0.01")),
+                     ("U11 の GND 開放（2 回路とも引けない）", both(sub(r"^XU110 .*$", "*"), sub(r"^XU111 .*$", "*")))] if p == "D3" else [])] for p in PLANS})
 
 def say(case, g):
     try: s = S.say(case, g)
