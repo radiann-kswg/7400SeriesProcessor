@@ -984,6 +984,25 @@ PD の切離しに 74x541 を 2 個足す形（`mc`、84 個）は、正常な 2
 
 **まだのもの**: 種 7・12・23 以外（時刻の一巡は種 7 だけ）、足 1 本の開放との重なり、データの線（PD・RQ など）の固着との重なり、RQ の抵抗の値と、浮いた線が落ち着くまでの時間、故障の始まりが 2 か所でずれる場合、3 か所目、実物。足した止め方そのものが壊れている場合（X2・X3・M12・U13 の固着など、上の 5 つ）は、ふだんの書込みでは印が出ない。
 
+### 記録の EEPROM の「中の書込み」と読み返しが重ならないようにする形（`mrsb5w`。2026-12-29 の追加。[`late_read.py`](late_read.py)。審査前・未採用）
+
+**いまの配線では、必ず重なる。** 記録への最後の合図の 0.06 ms 後に読み返しを始めるので、EEPROM が中で書いている間（合図の後、最大で約 10.15 ms）の 10.09 ms が、読み返しと重なる（種 7・12・23 とも同じ）。枠の記録で「重なるかどうかは未確認」としていた点の答え。仮に 1 個 50 mA と置くと、本線の 82 個の形だけで 500.28 mA になる側の数え方が、いまの配線に当たる（[枠の README](../2026-12-22_slot_budget/README.md) 8.15・8.16 節）。
+
+**読み返しを 16.11 ms 後に始めれば重ならない。IC は増えない。** 1 組は約 7.8 ms の区間 4 つでできていて、結果を取るのは 4 つ目の終わり（最後の合図の 23.50 ms 後）だけ。そこで、読み返しの許可 EOE_n を 4 つ目の区間（W1 = W0 = H）だけにする。
+
+|門|前|後|
+|---|---|---|
+|N16 の 9・10・12・13 → 8 番（4 入力の NAND）|4 本とも LONG。反転して LONG_n|GY0・LOEW_n・W0・W1 → **EOE_n**|
+|M9 の 4・5 → 6 番（2 入力の NAND）|GY0・LOEW_n → EOE_n|2 本とも LONG → **LONG_n**|
+
+- 正常な 2 語: 12／12 が正しい（語 4 × 種 3）。ぶつかりの最長 121 ns も同じ。結果を取る時刻と 1 語の長さは変わらない。書く前に一瞬（0.06 ms）読み出していたのも無くなる。
+- 故障 1 か所（種 7）: 線の固着 1,316 通りは、`mrsb5` と 1 件も違わない。足の開放 2,648 通りと、時刻を決めた足の固着 2,648 通りで違ったのは、つなぎ替えた N16 と M9 の足だけ。前は M9 の足で出ていた異常の印が、N16 の足で出るように移った。印なしで誤る数は増えない（開放 17、固着 12 のまま）。
+- 故障 2 つの全部の組（種 7・12・23、各 621,612 組）: 続くぶつかりは 0。最長 209.7 ms。どれも `mrsb5` と同じ。
+- 再開を止める形（[99 個・100 個の形](../2026-12-28_resume_hold/README.md)）との組合せ: このつなぎ替えを重ねても、動きの試験は 99 個の形の 29 件・100 個の形の 31 件とも外れ 0。99 個の形の 256 語を通した照合も、3 回止まって直した後に初めて解除でき、記憶は一覧と同じになる。故障の一巡は、重ねた形では回していない。
+- **電流の見立て（枠の担当の数え方と確認が要る）**: 中の書込みが「書込みのときだけの負荷」に重なるなら、1 個 50 mA と置いて 453.9 mA。読み返しの 480.28 mA を超えるのは、1 個が約 63 mA を超えるとき。**中の書込みの電流は資料に無いので、実物で測ることは変わらない。**
+- 中の書込みが 16.11 ms より長い個体では、また重なる（資料の最大は 10 ms）。
+- **プログラムの EEPROM（pmem の側）は、この直しの後も重なる。** 最後の合図の 0.06 ms 後に LOE_n が H に戻り、pmem の OE_n がすぐ L になって、中の書込みの間も読み出し続ける（`mrsb5` も同じ）。J10 の側の電流なので、ここでは変えていない。
+
 ## 電流（資料の最大の値の足し算。実測ではない）
 
 |増える分|mA|
@@ -1094,6 +1113,7 @@ python3 -B shut.py; python3 -B shut.py 79 2   # 8 章「異常の印でも個別
 python3 -B guard.py; for n in 72 81; do python3 -B guard.py ops $n; done; for n in 71 72; do python3 -B guard.py edge $n; python3 -B guard.py all $n g$n.jsonl; done; for n in 79 81; do python3 -B guard.py all $n g$n.jsonl; done; python3 -B guard.py open 72 o72.jsonl; python3 -B guard.py stuck 72; python3 -B guard.py ops 73; python3 -B guard.py edge 73; python3 -B guard.py stuck 73; for n in 72 73 82; do python3 -B guard.py seeds $n s$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 U25.2; done   # 9 章「書く瞬間の番地の番」（4 コアで約 110 分。記録は Git に入れない）
 for n in 7 12; do python3 -B one_we.py $n; python3 -B one_we.py $n both; done   # 9 章「書込みの合図が IC に届かなかった場合」（3 並列で約 20 分）
 python3 -B fight_cut.py good mrsb; for n in 82 mrsb; do python3 -B fight_pairs.py all $n 7,12,23; for w in stuck open all; do python3 -B fight_pairs.py one $n $w $n$w.jsonl; done; done; python3 -B fight_cut.py diff 82stuck.jsonl mrsbstuck.jsonl   # 9 章「ぶつかりを切る配線」（GPU か CPU 4 本で約 30 分。記録は Git に入れない）
+python3 -B late_read.py when; python3 -B late_read.py good mrsb5 mrsb5w   # 9 章の終わり「中の書込みと読み返し」（4 コアで約 2 分）。故障の一巡は、late_read を import してから fight_pairs.py の one・all を mrsb5w で走らせる（4 コアで約 25 分）
 python3 -B kernel.py logic; for n in 72 73 81 82; do python3 -B kernel.py state $n 20; done; for n in 73 82; do python3 -B kernel.py seeds $n k$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16; python3 -B guard.py seeds $n k$n.jsonl 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16; done   # 9 章「種を 16 に広げた」（g++ か CUDA が要る。4 コアで約 15 分）
 LAST_LOG=all71.jsonl python3 -B shut.py all 71 2; LAST_LOG=all79.jsonl python3 -B shut.py all 79 2   # 9 章「最後の判定の間の、全部の線」（4 コアで約 45 分と 80 分。続きから走れる。記録は Git に入れず、形ごとに分ける）
 python3 -B pin_open.py po.jsonl 79; python3 -B pin_open.py po.jsonl sum; python3 -B pin_open.py po.jsonl show 79   # 9 章「足 1 本ずつの開放」（4 コアで約 1 時間。記録は Git に入れない。直した形は 65s・71s・79s。固着は shut.py stuck 65 2 と stuck 71 2）
