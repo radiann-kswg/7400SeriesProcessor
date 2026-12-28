@@ -31,7 +31,7 @@ def make(S):
         """FF の中身 mark = [Q1, Q2] は電源をまたいで残る。since は、MOSFET のゲートの元の値と、変わった時刻。"""
         pos0 = HOLD
         def __init__(s, seed, old=None, pos=None, stuck=None):
-            pos = Sim.pos0 if pos is None else pos; s.mark = [int(pos == FREE), int(pos == HOLD)]; s.since = {}; s.fix = dict(stuck or {}); super().__init__(seed, old); X.reset(s)
+            pos = Sim.pos0 if pos is None else pos; s.mark = list(pos) if isinstance(pos, tuple) else [int(pos == FREE), int(pos == HOLD)]; s.since = {}; s.fix = dict(stuck or {}); super().__init__(seed, old); X.reset(s)
         stuck = property(lambda s: s.fix, lambda s, x: None)                    # 始めからの固着を、電源投入の前から効かせる
         pos = property(lambda s: {(0, 1): HOLD, (1, 0): FREE}.get(tuple(s.mark), tuple(s.mark)))
         def show(s):

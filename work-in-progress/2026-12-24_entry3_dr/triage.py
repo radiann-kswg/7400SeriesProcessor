@@ -164,7 +164,7 @@ if __name__ == "__main__":
             e = hit((a, b)) - hit((a, "")) - hit((b, "")) - hit(("", ""))
             if e: new[a, b] = e
         mate = {n: sorted({x for k in new if n in k for x in k if x != n}) for n in ALL}
-        stop = {(a, b): r for a, b, *r in load("triage_stop.csv")}; num = lambda x: float(x.split()[0]) if x[0].isdigit() else None
+        R32 = next(n for n in ALL if n.startswith("R32 開放")); fix = lambda n: R32 if n == "R32 開放" else n; stop = {(fix(a), fix(b)): r for a, b, *r in load("triage_stop.csv")}; num = lambda x: float(x.split()[0]) if x[0].isdigit() else None
         def dead(k): return {w for w, x in (("左", stop[k][0] == "止まらない"), ("J21", (num(stop[k][3]) or 0) > 2.5)) if x}       # 5 V が止まらない場面
         chain = [n for n in ALL if "左" in dead((n, ""))]; lone = [n for n in ALL if "J21" in dead((n, ""))]
         five = {(a, b): e for a, b in stop if b and (e := dead((a, b)) - dead((a, "")) - dead((b, "")))}; mate5 = {n: sorted({x for k in five if n in k for x in k if x != n}) for n in ALL}
@@ -174,13 +174,14 @@ if __name__ == "__main__":
         G2 = [(r"Q6|R90|R91|R32|R21|D7|Q1 |R22|R33|3 番|TMO|LOOP", "止める道"), *T.GROUP]
         group = lambda n: next((g for q, g in G2 if re.search(q, n)), "そのほか")
         lv = lambda n: "J24 と灯で見える" if "1" in see.get(n, {}) else "板の上で見える" if "2" in see.get(n, {}) else "どの試験でも見えない"
-        LV = ("J24 と灯で見える", "板の上で見える", "どの試験でも見えない"); tab = {(bool(m), v): [n for n in ALL if bool(mate[n]) == m and lv(n) == v] for m in (True, False) for v in LV}
+        bad = lambda n: bool(mate[n] or mate5[n] or n in chain or n in lone or hit((n, ""))); LV = ("J24 と灯で見える", "板の上で見える", "どの試験でも見えない"); tab = {(bool(m), v): [n for n in ALL if bool(mate[n]) == m and lv(n) == v] for m in (True, False) for v in LV}
         out = ["# 12 V 入口（第 3 案に D2 を入れた図）の、気づけない故障の仕分けの材料（triage.py report の出力）", "", "審査前の計算で、仕分けの決定ではない。部品は公称（「悪い側」と書いた出来事だけ悪い側）。", "",
-               f"気づけない故障 {len(ALL)} 件（区分が「気づけない」{sum(v == '気づけない' for v in KIND.values())}・「余裕が減る」{sum(v != '気づけない' for v in KIND.values())}）、2 つの組 {len(ALL) * (len(ALL) - 1) // 2}。組は全部計算した。",
+               f"気づけない故障 {len(ALL)} 件（区分が「気づけない」{sum(KIND[n] == '気づけない' for n in ALL)}・「余裕が減る」{sum(KIND[n] != '気づけない' for n in ALL)}）、2 つの組 {len(ALL) * (len(ALL) - 1) // 2}。組は全部計算した。",
                f"1 つずつの余裕から止まると見込んだ {len(cold)} 組のうち、見込みと違って止まらない・間に合わなかった組: " + ("、".join(f"{a} × {b}" for a, b in cold if (a, b) in new) or "0"),
                f"1 つだけで止まらない・間に合わない故障: " + ("、".join(f"{n}（{'・'.join(sorted(hit((n, ''))))}）" for n in ALL if hit((n, ""))) or "なし"),
                f"2 つそろって初めて止まらない・間に合わない組: {len(new)}。計算に入れられない組（同じ部品の 2 つの故障）: {sum('入れられない' in r.values() for r in res.values())}。解けなかった組: {sum('解けない' in r.values() for r in res.values())}", "",
                "|見え方|2 つ目が壊れると止まらない相手がある|相手が無い|", "|---|---:|---:|", *[f"|{v}|{len(tab[True, v])}|{len(tab[False, v])}|" for v in LV], "",
+               "上は許可だけ。降圧器の 5 V が止まらない場合（終わりの節）と、1 つだけで止まらない場合も入れると:", "", "|見え方|1 つだけで、または 2 つ目と重なると止まらない|そういう相手が見つからない|", "|---|---:|---:|", *[f"|{v}|{sum(bad(n) for n in ALL if lv(n) == v)}|{sum(not bad(n) for n in ALL if lv(n) == v)}|" for v in LV], "",
                "## 出来事ごとの組の数", "", "|出来事|組|", "|---|---:|", *[f"|{e}|{sum(e in x for x in new.values())}|" for e in EV], "", "## 許可が落ちてから J10 が 5.00 V を切るまでの時間を、変えて数える", "", "12 V の遮断（公称・悪い側）と降圧器だけの停止（悪い側）のどれかで足りないもの。比べるための窓で、合否の線ではない（問い 16 は未決）。", "", "|窓|1 つ|2 つの組（1 つで足りないものを含む）|うち、1 つずつなら足りる組|", "|---:|---:|---:|---:|",
                 *[f"|{w} µs|{sum(short((n, ''), w) for n in ALL)}|{sum(short(k, w) for k in ran)}|{sum(short(k, w) and not any(short((n, ''), w) for n in k) for k in ran)}|" for w in (.83, 31, 36)], "", "## まとまりどうしの組の数", "", "|まとまり|まとまり|組|", "|---|---|---:|"]
         cnt = {}

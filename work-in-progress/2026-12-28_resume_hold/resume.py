@@ -170,16 +170,18 @@ def quick():
 
 
 def full():
-    """一覧（原本）は 35h だけ WORD、ほかは OLD ^ 番地。照合に使う語は、記憶を読んだ値ではなく、この一覧から入れる。"""
+    """一覧（原本）は 35h だけ WORD、ほかは OLD ^ 番地。照合に使う語は、記憶を読んだ値ではなく、この一覧から入れる。
+    1 語書くたびに、00h には停止の命令 F8aa（aa は書いた番地）が処理中の印として入る（元の設計）。だから 00h → 35h → 35h を書き直した後の 00h、の 3 回止まるのが正しい。"""
     book = [OLD ^ a for a in range(256)]; book[LA] = WORD; pos, n, mem, rec = cut_write(FULL); s = new(pos, mem, rec); assert s.pos == HOLD
-    s.load(0, book[0]); a = fixed = 0; print("書きかけの語", hex(mem[LA]), "一覧", hex(book[LA]))
+    s.load(0, book[0]); a, stops = 0, []; print("書きかけの語", hex(mem[LA]), "一覧", hex(book[LA]))
     while a < 256:
         s.load(s.num("LC", 8), book[a]); key(s, CHK)
         if count(s) == a + 1: a += 1
         else:
-            print(f"{a:02X}h で止まる（数 {count(s)}、番地 {s.num('LC', 8):02X}h）。解除は", (key(s, REL), s.pos, run(s))[1:], flush=True); assert not fixed; fixed = 1
+            print(f"{a:02X}h で止まる（数 {count(s)}、番地 {s.num('LC', 8):02X}h）。解除は", (key(s, REL), s.pos, run(s))[1:], flush=True); stops.append(a); assert len(stops) < 9, stops
             s.switch(write=True); s.go(10 * MS); s.load(a, book[a]); write(s); s.switch(write=False); s.go(5 * MS); s.load(0, book[0]); print("書き直すと", s.word(a) == book[a], "、数は", count(s)); a = 0
         if a % 64 == 0 and a: print(a, s.v["DONE"], s.v["DONE2"], flush=True)
+    assert stops == [0, LA, 0], stops
     s2 = run(s); key(s, REL); print("解除の前の RUN", s2, "、解除の後", (s.pos, run(s)), "、記憶が一覧と同じ", dump(s)[0] == book)
 
 
