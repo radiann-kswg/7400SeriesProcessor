@@ -2,7 +2,7 @@
 
     python -B hold_step.py            表の全部（4 コアで約 20 分）
     python -B hold_step.py quick      設計側の数字との突き合わせの 3 行だけ
-    python -B hold_step.py 4 5        1 章と、挙げた章だけ
+    python -B hold_step.py 4 5        1 章と、挙げた章だけ（6 は EEPROM の案の合図 30.5 µs。約 8 分）
 
 図（card.json）と check_entry3.py は変えない。配線表から作った回路の、J10 側のコンデンサ・負荷の行だけを書き換えて走らせる。
 c・esr は J10 側の合成の「悪い側の値」（許容差・温度・電圧での目減りを引いた後の容量と、一番大きい直列抵抗）で、部品の資料の値ではない。部品を選ぶときの条件として読む。
@@ -30,20 +30,21 @@ def patch(t, c, esr, right=None, far=False):
         t = swap1(t, rf"^R{r}e (\S+) (\S+) \S+$", rf"R{r}e {'\\1' if far else 'j10'} \2 {2*esr}m"); t = swap1(t, rf"^C{r} (\S+) (\S+) \S+$", rf"C{r} \1 \2 {c/2}u")
     return swap1(t, r"^Bright vcc 0 I=[\d.]+\*", f"Bright vcc 0 I={right:.4f}*") if right else t
 
-def run(c, esr, i0=0.0, di=0.80, at=5.0, rise=0.01, right=None, v=None, low=False, far=False):
+def run(c, esr, i0=0.0, di=0.80, at=5.0, rise=0.01, right=None, v=None, low=False, far=False, ends=T_END):
     """降圧器だけが 40 ms で止まり、at [µs] 後に J10 の負荷が i0 から i0+di [A] へ rise [µs] で増える。部品は悪い側。"""
+    us = AT if max(ends) < 20 else [x / 2 for x in range(1, 121)]
     meas = [".meas tran pre FIND V(j10) AT=39.99m", ".meas tran pb FIND V(pwr) AT=39.99m", ".meas tran tp WHEN V(pwr)=2.5 FALL=1 TD=40m",
-            *[f".meas tran a{int(2*a)} FIND V(j10) AT={40 + a/1000:.5f}m" for a in AT]]
+            *[f".meas tran a{int(2*a)} FIND V(j10) AT={40 + a/1000:.5f}m" for a in us]]
     t = patch(C.net(C.ON + STOP, "40.1m", meas, step="0.1u", **C.BAD, **({"v": v} if v else {})), c, esr, right, far)
     t = swap1(t, r"^Bj10 j10 0 I=[\d.]+\*", f"Vstep step 0 PWL(0 0 {40 + at/1000:.6f}m 0 {40 + (at + rise)/1000:.6f}m {di})\nBj10 j10 0 I=({i0}+V(step))*")
     if low: t = C.lowest("")(t)
-    g = C.sim(t); w = [g["pre"]] + [g[f"a{int(2*a)}"] for a in AT]
+    g = C.sim(t); w = [g["pre"]] + [g[f"a{int(2*a)}"] for a in us]
     low_to = lambda us: min(w[:int(2 * us) + 1])          # 0.5 µs 刻みの標本で、その時刻までの最低
     out = {"pre": g["pre"], "on": g["pb"] > 2.5, "d": {u: 1e3 * (g["pre"] - low_to(u)) for u in (5, 10, 15)}}
     if "tp" in g:
         out["tp"] = 1e6 * (g["tp"] - .04)
-        for e in T_END:
-            u = min(30.0, out["tp"] + e); out[e] = (1e3 * (g["pre"] - low_to(u + .5)), low_to(u + .5))   # 次の標本まで含めて、悪い側に丸める
+        for e in ends:
+            u = min(us[-1], out["tp"] + e); out[e] = (1e3 * (g["pre"] - low_to(u + .5)), low_to(u + .5))   # 次の標本まで含めて、悪い側に丸める
     return out
 
 def table(head, rows):
@@ -68,6 +69,7 @@ def main(quick=False, only=()):
     if want(3): part3(PICK)
     if want(4): bad += part4(PICK)
     if want(5): bad += part5()
+    if want(6): part6()
     return bad
 
 def part2():
@@ -133,6 +135,17 @@ def part5():
         if (c, e) != NOW and (max(a["vm"], a["jm"]) >= 5.25 or a["pe"] < 4 or max(f["vm"], f["jm"]) >= 6.5 or q["dm"] >= 1.5 or k["tj"] - k["tp"] < 200e-6): bad.append(f"{c} µF・{e} mΩ: ほかの検査の合格の線を外れる")
     table(["J10 側", "起動の山（VCC／J10。5.25 V 以下）", "突入", "U1 の上側の短絡の山（6.5 V 未満）", "出口の短絡 50 mΩ（差 1.5 V 未満）", "12 V の遮断から J10 5.00 V まで（200 µs 以上）", "動作中に 0 → 0.80 A（降圧器は動いたまま）の谷"], rows)
     return bad
+
+def part6():
+    W = 31.0                                             # µs。EEPROM の案の書込みの合図 1 回 30.5 µs と、遅れの分 0.5
+    print("\n## 6. EEPROM の案: 許可が落ちた後も、始まっている合図 1 回（30.5 µs）を最後まで出す場合の J10（L の 31 µs 後まで）")
+    CE, LD = (NOW, (750, 10), (1000, 5), (1500, 5), (2200, 2)), ((.445, 0), (.288, .157), (0, .445)); VAR = [dict(v=v, low=lo) for v in (5.140, 5.055, 5.065, 5.075) for lo in (False, True)]
+    it = iter(pmap(run, [dict(c=c, esr=e, i0=a, di=d, ends=(W,), **k) for c, e in CE for a, d in LD for k in VAR])); rows = []
+    for c, e in CE:
+        for a, d in LD:
+            on = [(k, x) for k in VAR for x in (next(it),) if x["on"] and W in x]; hi = [x for k, x in on if k["v"] == 5.140]; lo = min(on, key=lambda q: q[1][W][1])
+            rows.append([f"{c} µF・{e} mΩ", f"{a:.3f} A のまま" if not d else f"{a:g} → {a + d:.3f} A", "／".join(f"{x[W][0]:.1f}" for x in hi), f"{max(x[W][0] for _, x in on):.1f}", f"{lo[1][W][1]:.3f} V（設定 {lo[0]['v']:.3f} V{'、低い個体' if lo[0]['low'] else ''}）", f"{len(on)}/{len(VAR)}"])
+    table(["J10 側", "J10 の負荷", "設定 5.140 V の下がり mV（監視のしきい値が中心／一番低い個体）", "全部の中で最大の下がり mV", "最低の電圧", "許可が出ている組"], rows)
 
 if __name__ == "__main__":
     bad = main(sys.argv[1:] == ["quick"], {int(a) for a in sys.argv[1:] if a.isdigit()}); print(f"\n外れ {len(bad)} 件"); [print("-", x) for x in bad]; raise SystemExit(bool(bad))

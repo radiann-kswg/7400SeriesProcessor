@@ -1,5 +1,5 @@
 """8 で決まったこと・机上で見えたことを、16 の幅と板の数に置き直して数える。標準ライブラリだけ。数えただけで、回路も配置も無い。審査待ち。
-使い方: python -B work-in-progress/2026-12-24_ccp16_carry/carry16.py
+使い方: python -B work-in-progress/2026-12-24_ccp16_carry/carry16.py [dr1228]
 8 の数は 8 の道具から読み、ここには写さない（同じ式に 8 の幅を入れると 8 の表に戻ることを確かめてから、16 の幅を入れる）。"""
 import contextlib, io, json, math, sys
 from pathlib import Path
@@ -78,5 +78,60 @@ def size():
     print(f'環の幅（穴 1.30 mm）: ' + '、'.join(f'ランド {l:.2f} で {(l - 1.3)/2:.3f} mm' for l in (1.80, 2.05)))
     pins = [72, 76, 86, 68, 40]; print('60 極（信号 26＋予備 3）の組: ' + '、'.join(f'{p} 本 → {up(p, 26)} 組' for p in pins) + f'。端の数 {sum(up(p, 26) for p in pins)}')
 
+# ---- 7. 8 の 12/28 の集計（compare_1228.md）を 16 の幅で数え直す。引数 dr1228 でこの節だけを出す。どの数も未配線の見積もりを含む
+def dr1228():
+    r = lambda n: (n, n); sub = lambda a, b: (a[0] - b[0], a[1] - b[1]); area = lambda t, v, *b: rng([f'{x*v/sum(b):.0%}' for x in t])
+    near, far = (tuple(sum(e[k][i] for e in plan_a.EXTRA) for i in (0, 1)) for k in (2, 1)); far = sub(far, near)     # slot と期限のうち、SRAM の隣／別の板
+    late = {'手順と停止と見張り': r(24), '灯': r(1)}; check = (18, 24)                                                    # 手順 24 = 11＋停止 1＋見張り 1＋受け直し 6＋消去 3＋受付 2。点検 18〜24 は 8 の見積もりのまま
+    def sram(a, comp):
+        t, s = total(guard(a, 16)); send = r(2*up(a + 16, 4)); final = plan_a.BLOCKS[0]
+        load = add(r(20), r(4 if a > 8 else 0), send, (0, 2), *late.values())                                          # 共通部 20、番地の計数と出力 +4、読み返しの比較 0〜2
+        rest = add(sub(sub(t, s), send), far)                                                                        # 最終段の残りと、slot・期限の「別の板」の側
+        hold = r(2*up(a + 16, 8)); core = add(final[2], hold); aux = sub(add(s, near), core)
+        return dict(load=load, core=core, aux=aux, rest=rest, check=check, comp=comp, all=add(load, core, aux, rest, check, comp))
+    s8, s16 = sram(8, (2, 2)), sram(16, (2, 3)); assert s8['all'] == (132, 144) and add(s8['core'], s8['aux']) == (39, 42) and s8['rest'] == (16, 17), s8   # 8 の幅なら 8 の集計と板の表に戻る
+    print('\n## 7. 8 の 12/28 の集計を 16 の幅で\n### 7.1 8 が SRAM の案のとき')
+    for n, d in (('8', s8), ('16', s16)): print(f'{n}: 計 {rng(d["all"])}。ローダ {rng(d["load"])}、最終段の SRAM の隣と保持 {rng(d["core"])}、受ける側と記録 {rng(d["aux"])}、**最終段などの残り {rng(d["rest"])}**、点検 {rng(d["check"])}、番地の番 {rng(d["comp"])}')
+    main = add(s16['core'], s16['comp'], r(BASE + 4 + 2)); old = s16['aux']; miss = add(old, s16['rest']); full = add(miss, check); mem = add(main, full)
+    print(f'主記憶の板（元からの {BASE}、窓の見張り 4、選択 2、番地の番を入れて）{rng(main)} 個、B5 の {area(main, PER, B5)}')
+    for n, t in (('12-24 の数え（残りの置き場所が抜けていた）', old), ('残りも載せる。点検なし', miss), ('点検も載せる', full)):
+        print(f'補助の板。{n}: {rng(t)} 個。' + '、'.join(f'{k} {area(t, PER, *b)}（制御の詰め方なら {area(t, ctl16.GATE_CM2, *b)}）' for k, b in (('B5 1 枚', [B5]), ('A4 1 枚', [A4]), ('B5 2 枚', [B5, B5]), ('A4＋B5', [A4, B5]))))
+    print(f'主記憶と補助を合わせて {rng(mem)} 個')
+    cpu = 3*B5 + A4                                                                                                  # 主記憶の板を除く 4 枚
+    for n, b in (('B5 1＋補助 B5 1（16-D19 の仮枠）', [B5]*2), ('B5 1＋補助 B5 2', [B5]*3), ('B5 1＋補助 A4 1・B5 1', [B5, A4, B5]), ('B5 1＋補助 B5 3', [B5]*4), ('B5 1＋補助 A4 1', [B5, A4])):
+        print(f'  {n}: 母板 {4 + len(b)} 枚、平均 {(cpu + sum(b))/(4 + len(b))/B5:.2f}、合計 {(cpu + sum(b))/B5:.2f}、主記憶と補助の板を均して {area(mem, PER, *b)}（制御の詰め方なら {area(mem, ctl16.GATE_CM2, *b)}）')
+    print('### 7.2 8 が EEPROM の案のとき（プログラムの領域だけ EEPROM に替える形）')
+    e8 = (82, 83); wide = {'番地の計数 193': 2, '番地の切替 157': 2, '番地の表示へ出す 541': 1, '番地の写し 273': 1, '番地を比べる 688': 1}
+    e16 = add(e8, r(sum(wide.values()))); m = add((2, 5), r(BASE + 4 + 2)); print(f'ローダ {rng(e8)} → {rng(e16)} 個（' + '、'.join(f'{k} +{v}' for k, v in wide.items()) + f'）、B5 の {area(e16, PER, B5)}。SRAM の案のローダは {rng(s16["load"])} 個、{area(s16["load"], PER, B5)}')
+    print(f'主記憶の板: 32 K × 8 を 2 個か、8 K × 8 を 4 個と選択 1 個で {rng(m)} 個、B5 の {area(m, PER, B5)}。補助の板は無し。母板 5 枚、平均 {(4*B5 + A4)/5/B5:.2f}、合計 {(4*B5 + A4)/B5:.2f}')
+    m8 = add(m, r(8)); print(f'5 枚とも B5 にして、番地の選択 8 個を主記憶の板へ移すと {rng(m8)} 個、B5 の {area(m8, PER, B5)}。制御の板と番地の板は ctl16.py の案 4 のまま（77%・81%）')
+    print('### 7.3 ローダの口の線（60 極 1 組に信号 26 本）'); p8 = 8 + 16 + 5; p16 = 16 + 16 + 5; assert p8 == 29        # 番地、語、RUN・RUN_SW・PWE_n・LOE_n・LBUF_n
+    for n, k in (('足す前', 0), ('SRAM の案 +11', 11), ('EEPROM の案 +1', 1), ('SRAM の案 +11 と PANEL_OK', 12)): print(f'{n}: 8 は {p8 + k} 本、16 は {p16 + k} 本 → {up(p16 + k, 26)} 組（席 {26*up(p16 + k, 26)}）')
+    print('主記憶の板 ↔ 補助の板: 番地 16＋語 16＋最終段を分けた線 25〜30（8 の split）= ' + f'{rng((57, 62))} 本 → {rng((up(57, 26), up(62, 26)))} 組。ローダからの 11 本も通すと {rng((68, 73))} 本 → {rng((up(68, 26), up(73, 26)))} 組。点検の線は入っていない')
+    print('### 7.4 16,384 語を入れて照合する時間'); lap = 256/32768                                                     # port.py: 書く回 26 周（うち「処理中」11 周）、読み直し 15 周
+    assert round(41*lap*16384/60, 1) == 87.5
+    for n, ms in (('SRAM の案、「処理中」6.7 ms', 6.7), ('同 32.6 ms', 32.6), ('いまの要件の数（11 周）', 11*lap*1000), ('EEPROM の案 94 ms', 94), ('同、記録も EEPROM 125 ms', 125)): print(f'{n}: {(30*lap + ms/1000)*16384/60:.0f} 分')
+    rom16(lap)
+
+# ---- 8. 8 の本線（82 個の形。2026-12-28 の二者 DR の問い 8・11）を 16 のプログラムの領域 0000〜3FFF に当てる。解錠の番地と書換えの回数は pmem_sdp の README（AT28C64B）の値
+def rom16(lap):
+    import isa16
+    words = 0x4000; print('### 7.5 82 個の形を 16 のプログラムの領域に当てる（8 K × 8 の組 2 つ）')
+    hit = lambda top, cell: [a for a in range(top) if cell(a) in (0x1555, 0x0AAA)]
+    c8 = lambda a: a | (a & 1)*0x1500 | (a >> 1 & 1)*0x0A00; assert len({c8(a) for a in range(256)}) == 256       # 8 の配線: A8・A10・A12 = PA0、A9・A11 = PA1
+    assert hit(256, c8) == [0x55, 0xAA]; h16 = hit(words, lambda a: a & 0x1FFF); print('解錠の番地と重なるプログラムの番地: 8 は 0055h・00AAh、16 は ' + '・'.join(f'{a:04X}h' for a in h16) + f'（{len(h16)} 語）')
+    def halts(w, c=isa16.CPU({})):
+        c.m[0], c.pc, c.n, c.k, c.bus, c.why = w, 0, 0, 0, 'M', None                                              # 0 番地に置いて 1 命令だけ走らせる
+        try: c.run(1)
+        except AssertionError: pass
+        return c.why == 'HLT'
+    stop = [w for w in range(1 << 16) if halts(w)]; free = math.log2(len(stop)); print(f'停止になる語: {len(stop)} 通り（{stop[0]:04X}h〜{stop[-1]:04X}h）。自由に使えるのは {free:g} bit で、番地の {math.log2(words):g} bit に足りない')
+    assert stop == list(range(0x9800, 0xA000))
+    print('00 番地の書換え（1 回の書き入れで、1 語ごとに 1 回）。10 万回に届くまでの書き入れの回数: ' + '、'.join(f'{n:,} 語 {100000//n}' for n in (256, 1048, 4096, words)))
+    print(f'印を初めに 1 回だけ書くなら、0 番地は印・消去・本来の語で 3 回: {100000//3:,} 回。ほかの番地は消去と本来の語で 2 回: {100000//2:,} 回')
+    print(f'ローダ: 82 + 7 = 89 個は、記録を 2 個のまま（32 K × 8）としたとき。記録も 8 K × 8 なら 4 個と選択 1 個で {82 + 7 + 3} 個')
+    for n, g in (('8 と同じ 4 組（記録、0 番地の印、消去、本来の語）', 4), ('0 番地の印を 1 語ごとに書かない 3 組', 3)): print(f'{n}: 1 語約 {125*g/4:.0f} ms、16,384 語の書き入れと照合で {(30*lap + .125*g/4)*words/60:.0f} 分')
+
 if __name__ == '__main__':
-    g16, ge, extra = protect(); board(g16, ge, extra); hold(power()); loader(); size()
+    if sys.argv[1:] == ['dr1228']: dr1228(); sys.exit()
+    g16, ge, extra = protect(); board(g16, ge, extra); hold(power()); loader(); size(); dr1228()

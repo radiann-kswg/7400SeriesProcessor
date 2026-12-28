@@ -7,6 +7,7 @@
     python3 -B guard.py edge 71|72|79|81        書込みの合図が下がる前後の数十 ns に番地が変わる場合
     python3 -B guard.py open 72|81 FILE         全部の入力の足を外したままにする（pin_open.py と同じ時刻と見方。2 語続けて試す）
     python3 -B guard.py stuck 72|81             線 1 本の固着（shut.py stuck と同じ時刻と見方）
+    python3 -B guard.py power 79|82             書込みの途中の停電（record.py と同じ時刻と見方。書いている番地と 00 番地のほかが変わっていないかも見る）
 
 知らない形の番号は断る。FILE（jsonl）は UTF-8 で書く。
 見ていない（設計側〈Codex〉の 2026-12-27 09:40 の指摘）: look は中身と番地だけを見る。前の中身が書く語と同じときに、書込みのパルスそのものが欠けても、短くても、正しく書けたと数える。
@@ -100,12 +101,24 @@ def edge(job):
     s.go(f + d - s.t); net = s.ics[r][1][k]; P.cut(s, r, k, 0); s.go(5 * MS); heal(s, r, k, net); s.go(t + (WAIT + 25) * MS - s.t); s.set_keys(set()); s.go(35 * MS); return job, look(s)
 
 
+def power(seed):
+    """1 回の書込みを 1 ms ずつ進め、その時刻で電源が落ちたときに残るものを record.py の left で見る。書いている番地（35h）と 00 番地のほかも見る。"""
+    Q = V.K.Q; assert S is Q.Sim; s = Q.start(seed); s.set_keys({WI}); s.go(12 * MS); out = []
+    for ms in range(12, 160):
+        other = [i for i in range(256) if i not in (0, LA) and s.word(i) != Q.OLD ^ i] + [i for i in range(256) if i != LA and s.rword(i) != 0xFFFF]
+        out.append((ms, Q.left(s) + (f"、ほかの番地も変わった {other[:4]}" if other else ""))); s.go(MS)
+    return out
+
+
 if __name__ == "__main__":
     names = [a for a in sys.argv[1:] if a.isdigit()] if "seeds" not in sys.argv else sys.argv[2:3]; name = names[0] if names else "72"; [init(n) for n in names[1:]]; init(name)
     if "ops" in sys.argv:
         with Pool(4, init, (name,)) as pool: print(f"形 {name}: 電源投入の直後に異常の印 {sum(pool.map(H.boot, range(1, 201), chunksize=5))}/200", flush=True)
         if REC: R.I.CL.done = V.Q.settled
         R.K.set_form = lambda f: init(name); sys.argv = ["mark16.py", R.L.BASE]; R.K.main(); sys.exit()
+    if "power" in sys.argv:
+        with Pool(4, init, (name,)) as pool: g = sum(pool.map(power, (7, 12, 3, 16), chunksize=1), [])
+        t = {}; [t.setdefault(r, []).append(ms) for ms, r in g]; print(f"## {name} 個の形、書込みの途中の停電（種 7・12・3・16 × 12〜159 ms、1 ms おき、{len(g)} 通り）"); [print(f"- {k}: {len(x)} 回（{min(x)}〜{max(x)} ms）") for k, x in sorted(t.items(), key=lambda a: min(a[1]))]; sys.exit()
     if "seeds" in sys.argv:
         f, ss, only = Path(sys.argv[3]), [int(s) for s in sys.argv[4].split(",")], sys.argv[5:]; P.same(f, f"guard seeds {name}"); a, b = (71, 111) if REC else (40, 80)
         jobs = [(r, k, x, a, b, 1, s) for s in ss for r, k in pins() if not only or f"{r}.{k}" in only for x in (0, 1)]; got = {tuple(j): o for j, o in map(json.loads, f.read_text(encoding="utf-8").splitlines())} if f.exists() else {}
