@@ -110,6 +110,26 @@ def dr1228():
     print('### 7.4 16,384 語を入れて照合する時間'); lap = 256/32768                                                     # port.py: 書く回 26 周（うち「処理中」11 周）、読み直し 15 周
     assert round(41*lap*16384/60, 1) == 87.5
     for n, ms in (('SRAM の案、「処理中」6.7 ms', 6.7), ('同 32.6 ms', 32.6), ('いまの要件の数（11 周）', 11*lap*1000), ('EEPROM の案 94 ms', 94), ('同、記録も EEPROM 125 ms', 125)): print(f'{n}: {(30*lap + ms/1000)*16384/60:.0f} 分')
+    rom16(lap)
+
+# ---- 8. 8 の本線（82 個の形。2026-12-28 の二者 DR の問い 8・11）を 16 のプログラムの領域 0000〜3FFF に当てる。解錠の番地と書換えの回数は pmem_sdp の README（AT28C64B）の値
+def rom16(lap):
+    import isa16
+    words = 0x4000; print('### 7.5 82 個の形を 16 のプログラムの領域に当てる（8 K × 8 の組 2 つ）')
+    hit = lambda top, cell: [a for a in range(top) if cell(a) in (0x1555, 0x0AAA)]
+    c8 = lambda a: a | (a & 1)*0x1500 | (a >> 1 & 1)*0x0A00; assert len({c8(a) for a in range(256)}) == 256       # 8 の配線: A8・A10・A12 = PA0、A9・A11 = PA1
+    assert hit(256, c8) == [0x55, 0xAA]; h16 = hit(words, lambda a: a & 0x1FFF); print('解錠の番地と重なるプログラムの番地: 8 は 0055h・00AAh、16 は ' + '・'.join(f'{a:04X}h' for a in h16) + f'（{len(h16)} 語）')
+    def halts(w, c=isa16.CPU({})):
+        c.m[0], c.pc, c.n, c.k, c.bus, c.why = w, 0, 0, 0, 'M', None                                              # 0 番地に置いて 1 命令だけ走らせる
+        try: c.run(1)
+        except AssertionError: pass
+        return c.why == 'HLT'
+    stop = [w for w in range(1 << 16) if halts(w)]; free = math.log2(len(stop)); print(f'停止になる語: {len(stop)} 通り（{stop[0]:04X}h〜{stop[-1]:04X}h）。自由に使えるのは {free:g} bit で、番地の {math.log2(words):g} bit に足りない')
+    assert stop == list(range(0x9800, 0xA000))
+    print('00 番地の書換え（1 回の書き入れで、1 語ごとに 1 回）。10 万回に届くまでの書き入れの回数: ' + '、'.join(f'{n:,} 語 {100000//n}' for n in (256, 1048, 4096, words)))
+    print(f'印を初めに 1 回だけ書くなら、0 番地は印・消去・本来の語で 3 回: {100000//3:,} 回。ほかの番地は消去と本来の語で 2 回: {100000//2:,} 回')
+    print(f'ローダ: 82 + 7 = 89 個は、記録を 2 個のまま（32 K × 8）としたとき。記録も 8 K × 8 なら 4 個と選択 1 個で {82 + 7 + 3} 個')
+    for n, g in (('8 と同じ 4 組（記録、0 番地の印、消去、本来の語）', 4), ('0 番地の印を 1 語ごとに書かない 3 組', 3)): print(f'{n}: 1 語約 {125*g/4:.0f} ms、16,384 語の書き入れと照合で {(30*lap + .125*g/4)*words/60:.0f} 分')
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['dr1228']: dr1228(); sys.exit()
