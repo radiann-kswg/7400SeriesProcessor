@@ -12,10 +12,21 @@
 図（../2026-12-23_power_entry3/card.json）と stop_line.py は変えない。未採用・審査前。
 FET の模型は onsemi FQP47P06/D（2022-05 Rev. 3）2・3 頁の表（2026-12-28 に目視）に寄せた簡単なもの（−60 V、VGS ±25 V、最大 26 mΩ、しきい値 −2.0〜−4.0 V、84 nC）。型番は比べるための仮の候補。
 """
-import os, sys
+import os, re, sys
 os.cpu_count = lambda: int(os.environ.get("JOBS", 4))                       # check_entry3.py の並べる数も JOBS に合わせる
 import stop_line as S
 C, sub, both, setr, add = S.C, S.sub, S.both, S.setr, S.add
+
+SIM0 = C.sim
+def sim(t):
+    """解けずに途中で止まった計算（まれな故障で起きる）だけ、誤差の設定を緩めてもう 1 回走らせる。それでも止まれば例外にする。"""
+    end = re.search(r"^\.tran \S+ ([\d.]+)(\w*) ", t, re.M); mark = f"\n.meas tran solved FIND V(vbulk) AT={float(end[1]) * .9999:.6f}{end[2]}\n"     # 終わりまで解けたときだけ出る
+    for opt in ("", ".options reltol=0.003 abstol=1e-9 vntol=1e-5\n"):
+        try: g = SIM0(t.replace("\n.tran ", mark + opt + ".tran ", 1))
+        except RuntimeError: continue
+        if g.pop("solved", None) is not None: return g
+    raise RuntimeError("解けない")
+C.sim = C.D["scen"].__globals__["sim"] = sim
 
 def fet(vto): return f".model PF47 VDMOS(PCHAN VTO={vto} KP=9.4 RD=14m RS=5m RG=2 CGDMAX=2.5n CGDMIN=0.3n CGS=3.2n CJO=1.7n IS=1e-12 RB=5m)"
 def plan(diode, vto=-3.0):
