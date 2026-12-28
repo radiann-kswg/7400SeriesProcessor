@@ -3,6 +3,7 @@
     python3 -B fight_pairs.py same 形 種 FILE.pkl     fight_cut.py sweep の記録と、1 組ずつ全部の値を比べる
     python3 -B fight_pairs.py sweep 形 種,種…         fight_cut.py と同じ組（1 つ目 = FIRST）を、種を替えて
     python3 -B fight_pairs.py all 形 種,種… [--late]   制御の線の L・H と IC 1 個の全出力の L・H を、2 つずつ全部の組で。--late は、10 ms で止まっている組も時間切れの後（約 246 ms）まで見る
+    python3 -B fight_pairs.py times 形 種 始:終:刻み  故障が始まる時刻（押してからの ms）を刻んで、1 か所だけの全部と、sweep の組を時間切れの後まで。時刻ごとの最長を出す
     python3 -B fight_pairs.py one 形 stuck|all|open FILE   fight_cut.py one と同じ故障 1 か所の一巡と、同じ形の記録（2 つの形の差は fight_cut.py diff で出す）
 
 結果の並びは fight_cut.py と同じ（組、ぶつかりの相手、いちばん長い線の合計 ns、異常の印、ERR）。同じ線を 2 通りに固める組は、fight_cut.py と同じく 2 つ目の値にする。
@@ -35,7 +36,7 @@ def sweep(form, seed, pairs, late=False, note=True):
         part = pairs[i:i + BATCH]; v, n = K.simulate(bases, [(whens.index(w), [(5, no[k], 0, x) for k, x in {**nets(a), **nets(b)}.items()] + tail) for w, a, b in part], warm=warm); ev += n
         for (w, a, b), x in zip(part, v):
             job = (form, seed, w, a, b)
-            if x is None: lost += 1; out.append(F.sweep_one(job)); continue
+            if x is None: lost += 1; out.append(F.sweep_one(job, late)); continue
             y = x.x; c = Counter()
             for j in range(32):
                 if y["on"] >> j & 1: c["RQ: 記録と写し" if j > 15 else "PD: 記憶とローダ" if y["ext"][no[f"PD{j}"]] != 2 else "PD: ローダどうし"] += 1
@@ -91,6 +92,13 @@ def table(got, form):
 
 if __name__ == "__main__":
     if sys.argv[1] == "one": one(*sys.argv[2:]); sys.exit()
+    if sys.argv[1] == "times":
+        form, seed, at = sys.argv[2], int(sys.argv[3]), sys.argv[4]; F.WHEN = tuple(range(*map(int, at.split(":")))); two = F.second(start(form, seed, 0)); BATCH = 65536 // len(F.WHEN) * len(F.WHEN)
+        got = sweep(form, seed, [(w, a, b) for a, b in [(a, None) for a in two] + [(a, b) for a in F.FIRST for b in two] for w in F.WHEN], True); table(got, form); print("\n|始まる時刻|1 か所だけの最長|2 か所の最長|続く組|\n|---:|---|---|---:|")
+        for w in F.WHEN:
+            x = [[r for r in got if r[0][2] == w and (r[0][4] is None) == k] for k in (True, False)]; top = [max(y, key=lambda r: r[2]) for y in x]
+            print(f"|{w} ms|{top[0][2] / 1e6:.1f} ms（{top[0][0][3]}）|{top[1][2] / 1e6:.1f} ms（{top[1][0][3]} × {top[1][0][4]}）|{sum(bool(r[1]) for y in x for r in y)}|")
+        pickle.dump([r for r in got if r[1] or r[2] > 1e6], open(f"fight_times_{form}_{seed}.pkl", "wb")); sys.exit()
     late = "--late" in sys.argv; mode, form, seeds, *rest = [a for a in sys.argv[1:] if a != "--late"]
     for seed in map(int, seeds.split(",")):
         if mode == "same":
