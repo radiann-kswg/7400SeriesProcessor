@@ -112,12 +112,15 @@ def norec(job):
 
 def cutoff(job):
     """WI を押してから us の後に電源が落ちたとき、記憶と記録に残っているもの。内部で書いている最中の 1 語は不定として扱う。"""
-    seed, us = job; s = start(seed); s.set_keys({WI}); s.go(us * 1000)
+    seed, us = job; s = start(seed); s.set_keys({WI}); s.go(us * 1000); return job, left(s)
+
+
+def left(s):
     main, rec = {i: s.word(i) for i in range(256)}, s.rword(LA); wm = any(m.busy or m.load for m in s.mem); wr = any(m.busy or m.load for m in s.rec)
     new = [i for i in range(256) if main[i] != OLD ^ i]; good = rec == WORD and not wr
-    if wm: return job, "記憶を書いている最中、記録は" + ("正しい" if good else "不定")
-    if not new: return job, "記憶は元のまま、記録は" + ("書いている最中" if wr else "正しい" if good else "書く前")
-    return job, f"00h は印 {main[0]:04X}h、記録は" + ("正しい" if good else "不定") + ("、35h も正しい" if main[LA] == WORD else "、35h は書きかけの印" if LA in new else "、35h は元のまま")
+    if wm: return "記憶を書いている最中、記録は" + ("正しい" if good else "不定")
+    if not new: return "記憶は元のまま、記録は" + ("書いている最中" if wr else "正しい" if good else "書く前")
+    return f"00h は印 {main[0]:04X}h、記録は" + ("正しい" if good else "不定") + ("、35h も正しい" if main[LA] == WORD else "、35h は書きかけの印" if LA in new else "、35h は元のまま")
 
 
 DONE = R.I.CL.done
