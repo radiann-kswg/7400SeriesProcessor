@@ -21,6 +21,7 @@
 解除の後は、接点が動き終わって R と R2 が H になり、そこで STOP の位置を見てから、RUN にしたときだけ走る（D58）。RUN の位置では照合も解除も受けない。
 """
 import sys
+from copy import deepcopy
 from multiprocessing import Pool
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "2026-12-24_loader_mark16"))
@@ -28,7 +29,7 @@ import fight_cut as F
 import guard as G
 from joint import MS, WI
 
-R, H, V = F.R, F.H, F.V; LA, WORD, OLD = 0x35, 0xA55A, 0x2F00; CHK, REL = 20, 21; HOLD, FREE = 0, 1; MOVE = 4 * MS; CHAT = 0; FULL = 100
+R, H, V = F.R, F.H, F.V; LA, WORD, OLD = 0x35, 0xA55A, 0x2F00; CHK, REL = 20, 21; HOLD, FREE = 0, 1; MOVE = 4 * MS; CHAT = 0; CHATS = 20_000, 200_000; FULL = 100
 _logic = R.K.logic; EQP = ((2, 3), (4, 5), (6, 7), (8, 9), (11, 12), (13, 14), (15, 16), (17, 18))
 
 
@@ -161,7 +162,7 @@ def quick():
     s.switch(run=1); s.go(5 * MS); key(s, REL); say("RUN の位置のままでは解除を受けない", (s.pos, s.run), (HOLD, 0)); s.switch(run=0); s.go(5 * MS); key(s, REL); say("解除すると走る", (s.pos, run(s)), (FREE, 1)); say("数は 0 に戻る", count(s), 0)
     s = new(); s.fault("ERR", 1); s.fault("ERR_n", 0); s.go(20 * MS); say("異常の印が出ると HOLD になり、走らない", (s.pos, run(s)), (HOLD, 0)); mem, rec = dump(s); s = new(s.pos, mem, rec); key(s, REL); say("入れ直しても、照合なしでは解除できない", (s.pos, run(s)), (HOLD, 0))
     global CHAT
-    for CHAT in (20_000, 200_000):
+    for CHAT in CHATS:
         s = new(HOLD); setcount(s, 256); x = early(s); say(f"接点が {CHAT // 1000} µs ごとに 4 回跳ねる解除で、同じこと", (x, run(s)), ((HOLD, 1, FREE, 0), 1))
         s = new(HOLD); setcount(s, 256); key(s, REL); say("  STOP のまま解除したとき", (s.pos, run(s)), (FREE, 1))
         s = new(); s.load(LA, WORD); s.switch(write=True); s.go(10 * MS); write(s); say("  同じ跳ねで WRITE へ。1 語書けて印なし", (s.pos, s.word(LA) == WORD, H.lamp(s)), (HOLD, True, 0))
@@ -200,9 +201,10 @@ def stuck(job):
 
 def glitch(job):
     """00h の照合の間（押してから 8.5〜12 ms の 41 か所と、押す前後の 4 か所）に、線 1 本を 1 µs だけ x にする。番地と数が、そろって 2 つ以上進むと語が飛ぶ。"""
-    net, x = job; out = []
+    net, x = job; out = []; base = new(HOLD); base.load(0, base.word(0)); base.set_keys({CHK}); now = 0
     for at in [int(8.5 * MS + k * 3.5 * MS / 40) for k in range(41)] + [10_925_000, 10_935_000, 11_410_000, 11_425_000, 50 * MS]:
-        s = new(HOLD); s.load(0, s.word(0)); s.set_keys({CHK}); s.go(min(at, 40 * MS)); up = at > 40 * MS
+        if at < now: base = new(HOLD); base.load(0, base.word(0)); base.set_keys({CHK}); now = 0
+        base.go(min(at, 40 * MS) - now); now = min(at, 40 * MS); s = deepcopy(base); up = at > 40 * MS
         if up: s.set_keys(set()); s.go(at - 40 * MS)
         s.fault(net, x); s.go(1000); del s.stuck[net]; s.put(net, None, "fault")
         if not up: s.go(40 * MS - at); s.set_keys(set())
@@ -231,14 +233,16 @@ def bits():
 
 
 def mid(job):
-    """照合を n 語（1 か 255）まで正しく済ませた所で、線 1 本か IC 1 個（全部の出力）を固着させる。残りの語は見ていない。①解除キー ②違う語で照合キー 1 回 → 解除キー、のそれぞれの後に STOP → RUN。戻り値は（走った、RL1）。"""
+    """照合を n 語（1 か 255）まで正しく済ませた所で、線 1 本か IC 1 個（全部の出力）を固着させる。残りの語は見ていない。①解除キー ②違う語で照合キー 1 回 → 解除キー ③正しい語で照合キー 1 回（解除キーは押さない）、のそれぞれの後に STOP → RUN。戻り値は（走った、RL1）。"""
     n, what = job; out = []
-    for wrong in (0, 1):
-        s = new(HOLD); setcount(s, n); s.load(n, s.word(n) ^ wrong)
+    for way in (0, 1, 2):
+        s = new(HOLD); setcount(s, n); s.load(n, s.word(n) ^ (way == 1))
         for a, x in F.expand(s, what): s.fault(a, x)
         s.go(5 * MS)
-        if wrong: key(s, CHK)
-        a = run(s); key(s, REL); out.append((a | run(s), s.pos, H.lamp(s)))
+        if way: key(s, CHK)
+        a = run(s)
+        if way < 2: key(s, REL); a |= run(s)
+        out.append((a, s.pos, H.lamp(s)))
     return job, out
 
 
@@ -248,7 +252,7 @@ def mids():
     with Pool(4, init) as pool: res = pool.map(mid, jobs, chunksize=1)
     print(f"線 {len(NEAR + MANY)} 本と IC {len(ics)} 個（{' '.join(ics)}）、{len(res)} 通り")
     for n in (1, 255):
-        for k, t in enumerate(("残りを見ないまま解除キー", "違う語で照合キーを 1 回押してから解除キー")):
+        for k, t in enumerate(("残りを見ないまま解除キー", "違う語で照合キーを 1 回押してから解除キー", "正しい語で照合キーを 1 回押し、解除キーは押さない")):
             for w, f in (("走った", lambda o: o[0]), ("走らないが、RL1 は FREE になった", lambda o: not o[0] and o[1] == FREE)):
                 g = [j[1] + ("（印）" if o[k][2] else "") for j, o in res if j[0] == n and f(o[k])]; print(f"- {n} 語まで済み、{t} → {w}: {len(g)}　" + "、".join(g), flush=True)
 

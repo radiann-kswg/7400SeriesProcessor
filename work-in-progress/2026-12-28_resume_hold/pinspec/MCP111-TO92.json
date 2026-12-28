@@ -1,0 +1,24 @@
+{
+ "part": "MCP111-TO92",
+ "package_pins": 3,
+ "source": {
+  "doc_id": "Microchip DS20001889F, p.1",
+  "checked": "2026-12-28",
+  "method": "p.1 の TO-92 の図の並び（VOUT・VDD・VSS）を目視。番号は回路図の中だけの仮のもの。図を上から見たものか足の側から見たものかを確かめるまで基板にしない",
+  "confidence": 50
+ },
+ "pins": {
+  "1": {
+   "name": "VOUT",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "VDD",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "VSS",
+   "dir": "passive"
+  }
+ }
+}

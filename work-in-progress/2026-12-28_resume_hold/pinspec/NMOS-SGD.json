@@ -1,0 +1,24 @@
+{
+ "part": "NMOS-SGD",
+ "package_pins": 3,
+ "source": {
+  "doc_id": "onsemi 2N7000/D Rev. 8 (2011-04), p.1",
+  "checked": "2026-12-28",
+  "method": "2N7000G。p.1 の外形の図（TO-92、CASE 29 STYLE 22）を目視: 1 = Source、2 = Gate、3 = Drain。印字の面を手前、足を下にして左から 1・2・3。別のメーカーの品を使うときは照合し直す",
+  "confidence": 90
+ },
+ "pins": {
+  "1": {
+   "name": "S",
+   "dir": "passive"
+  },
+  "2": {
+   "name": "G",
+   "dir": "passive"
+  },
+  "3": {
+   "name": "D",
+   "dir": "passive"
+  }
+ }
+}
