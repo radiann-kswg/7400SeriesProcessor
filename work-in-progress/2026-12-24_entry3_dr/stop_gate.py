@@ -15,23 +15,30 @@
     D3c: D3b の、左の 5 V を読む線 SENSE_L を、組 A（SENSE_L）と組 B（SENSE_B）の 2 本に分ける。左の基板の別々の点から 866 Ω を通して取り、R50・R70 は 9.53 → 8.66 kΩ（抵抗 2 本増、J21 の端子 1 本増）。設計側の 2026-12-29 04:01 の求め
     D3d: D3c の 2 本の線を、左の基板で分圧した後の電圧（ふだん約 2.7 V）にする。R50・R70 を左の基板へ移して 953 Ω にし、下側は 133 Ω + 887 Ω、C50・C70 は 22 nF（漏れに強くするため、分圧を約 1/10 の抵抗にする）。866 Ω はやめる。線が VCC に触れると電圧が上がるので、別の 2 回路の比較器 U12（LM393）が
         「高すぎ」（左で約 5.7 V に当たる所）と見て、左の監視の入力を L に引く。監視は「左が低い」と同じ道で止める。1 本だけ触れても、2 本とも触れても止まる。所有者の 2026-12-29 08:50 の条件（両側短絡の反例を解くこと）に向けた案
+    D4: 左の 5 V を左の基板の上で判定し（LM393 と 1.225 V の基準 2 個、電源は左の 5 V）、J21 には「正常」の合図だけを逆向きの 2 本で渡す。D3d の漏れ・ずれ・起動時の反例（設計側の 2026-12-29 16:07）への答え。詳しい場面は left_local.py
     python -B stop_gate.py lines [形…]    左の電圧を読む線 2 本の短絡・漏れ（両方いっぺんも）で止まるか
     python -B stop_gate.py loads [形…]    同じ線の漏れで、左の負荷が増える量と J21 の接触の抵抗を変えたとき、どこから止まるか
 図（../2026-12-23_power_entry3/card.json）と stop_line.py は変えない。未採用・審査前。
 FET の模型は onsemi FQP47P06/D（2022-05 Rev. 3）2・3 頁の表（2026-12-28 に目視）に寄せた簡単なもの（−60 V、VGS ±25 V、最大 26 mΩ、しきい値 −2.0〜−4.0 V、84 nC）。型番は比べるための仮の候補。
 """
-import os, re, sys
+import os, re, subprocess, sys, types
 os.cpu_count = lambda: int(os.environ.get("JOBS", 4))                       # check_entry3.py の並べる数も JOBS に合わせる
 import stop_line as S
 C, sub, both, setr, add = S.C, S.sub, S.both, S.setr, S.add
 
 SIM0 = C.sim
+SIM0.__globals__["subprocess"] = types.SimpleNamespace(run=lambda *a, **k: subprocess.run(*a, **{**k, "timeout": 240}))   # 進まなくなった計算を 900 秒待たずに、下のなめらかな境目へ回す
 def sim(t):
-    """解けずに途中で止まった計算（まれな故障で起きる）だけ、誤差の設定を緩めてもう 1 回走らせる。それでも止まれば例外にする。"""
+    """解けずに途中で止まった計算（まれな故障で起きる）だけ、誤差の設定を緩めてもう 1 回走らせる。
+    それでも止まれば、比較器の「電源が 2 V を超えたら引ける」と出力の切り替わりの境目をなめらかにして走らせる（出力が自分の電源と短絡すると、境目で引く・離すを無限にくり返して止まるため）。240 秒で終わらない計算（刻み 0.1 µs で、ある時刻から進まなくなるもの）も同じ。まだ止まれば例外にする。"""
     end = re.search(r"^\.tran \S+ ([\d.]+)(\w*) ", t, re.M); mark = f"\n.meas tran solved FIND V(vbulk) AT={float(end[1]) * .9999:.6f}{end[2]}\n"     # 終わりまで解けたときだけ出る
-    for opt in ("", ".options reltol=0.003 abstol=1e-9 vntol=1e-5\n"):
-        try: g = SIM0(t.replace("\n.tran ", mark + opt + ".tran ", 1))
+    edge = "*(V(q)>0.5 ? 1 : 0)*(V(vcc)>2 ? 1 : 0)"; assert t.count(edge) == 1; soft = t.replace(edge, "/(1+exp(-(V(q)-0.5)/10m))/(1+exp(-(V(vcc)-2)/50m))")
+    slow = False
+    for u, opt in ((t, ""), (t, ".options reltol=0.003 abstol=1e-9 vntol=1e-5\n"), (soft, "")):
+        if slow and u is t: continue
+        try: g = SIM0(u.replace("\n.tran ", mark + opt + ".tran ", 1))
         except RuntimeError: continue
+        except subprocess.TimeoutExpired: slow = True; continue
         if g.pop("solved", None) is not None: return g
     raise RuntimeError("解けない")
 C.sim = C.D["scen"].__globals__["sim"] = sim
@@ -62,9 +69,26 @@ def window(pick=4.7e3, ref=47e3, fb=220e3, top=953, tap=133, low=887, cap=22e-9)
         return add("\n".join(f"RR{n} {x}li {x}li2 {pick}\nRR{n + 1} {v} {x}of {ref}\nRR{n + 2} {x}of {x}li2 {fb}\nXU12{i} {x}to {x}of {x}li2 vbulk CMP" for i, (x, n, v) in enumerate((("a", 101, "vref"), ("b", 111, "vrefb")))))(t)
     return f
 PLANS["D3d"] = both(PLANS["D3b"], window())
+def local(top=2980, low=1e3, vr=1.225, rr=2200, hys=1e6, pu=4700, bu=1500, bd=3900, ser=2200, cap=2.2e-9):
+    """D4。左の 5 V は左の基板の上で判定し、J21 には「正常」の合図を逆向きの 2 本（la: 正常で L、lb: 正常で H）で渡す。
+    la は開放と VCC への短絡で、lb は開放と GND への短絡で「異常」に見える。da・db が左の分圧、rfa・rfb が左の 1.225 V の基準。右の比較器は、合図が 2.5 V より上か下かだけを見る。
+    la の引上げは VBULK から取る。右の 5 V から取ると、切った後に 5 V が落ちて la が L（正常）に見え、もう一度入ってしまう。
+    同じことが、線どうしや線と VCC の短絡で起きないように、待ち時間を戻す条件に右の 5 V の監視を足し（U8 の空いた入力へ av_n）、bli は右の 5 V より上がらないようにする（D8）。"""
+    def f(t):
+        m = re.search(r"^Rsl left sense_l (\S+)$", t, re.M); q = 1e9 if float(m[1]) > 1e6 else .05; j = 1e9 if float(re.search(r"^Rj21 vcc left (\S+)$", t, re.M)[1]) > 1e6 else .05
+        for x, y in ((m[0], f"Rsl la sla {q}\nRslb lb slb {j}"), ("RR50 sense_l ali 9530.0", f"RR50 left da {top}"), ("RR51 ali 0 10200.0", f"RR51 da 0 {low}"), ("RR70 sense_l bli 9530.0", f"RR70 left db {top}"), ("RR71 bli 0 10200.0", f"RR71 db 0 {low}"),
+                     ("XU81 al_n al_n al_n al_n left_ok", "XU81 al_n av_n al_n al_n left_ok"), ("RR53 al_n alf ", "RR53 al_n ali "), ("XU20 ali alf ", "XU20 alf ali ")): assert t.count(x) == 1, x; t = t.replace(x, y)
+        t = both(*(sub(rf"^CC{n}0 C{n}0x 0 .*$", f"CC{n}0 C{n}0x 0 {cap}") for n in (5, 7)))(t)
+        return add("\n".join([".subckt REF12 k a", f"Bz k a I=max(0,V(k,a)-{vr})/0.3", ".ends", f"RR121 left rfa {rr}", "XU12 rfa 0 REF12", f"RR122 left rfb {rr}", "XU13 rfb 0 REF12",
+                              "RR123 rfa ra2 1k", f"RR124 la ra2 {hys:g}", "XU140 da ra2 la left CMP", "RR125 db db2 0.01", f"RR126 lb db2 {hys:g}", "XU141 rfb db2 lb left CMP", f"RR127 left lb {bu}",
+                              f"RR128 vbulk sla {pu}", f"RR132 sla 0 {pu}", f"RR129 sla ali {ser}", f"RR130 slb 0 {bd}", f"RR131 slb bli {ser}", "DD8 bli vcc DS"]))(t)
+    return f
+PLANS["D4"] = both(PLANS["D3b"], local())
 S.PLANS.update(PLANS | {"D2（しきい値 −1.5 V）": plan(True, -1.5), "D2（しきい値 −4 V）": plan(True, -4.0)})
 def touch(line, node, ohm=.01): return add(f"Rtc{line}{node} {line} {node} {ohm:g}")
-def lines(p): return ("ali", "bli") if p == "D3d" else ("sense_l", "sense_l" if p in ("D3", "D3b") else "sense_b")
+SPLIT = "D3b", "D3c", "D3d", "D4"
+def lines(p): return {"D3d": ("ali", "bli"), "D4": ("sla", "slb")}.get(p) or ("sense_l", "sense_l" if p in ("D3", "D3b") else "sense_b")
+LINES4 = {"SENSE_B と VCC の短絡": touch("slb", "vcc"), "SENSE_L と SENSE_B の短絡": touch("sla", "slb"), "SENSE_B の開放": sub(r"^Rslb lb slb .*$", "*"), "SENSE_L と GND の短絡": touch("sla", "0"), "SENSE_B と GND の短絡": touch("slb", "0"), "SENSE_L と VBULK の短絡": touch("sla", "vbulk"), "SENSE_B と VBULK の短絡": touch("slb", "vbulk")}
 LINES = {"SENSE_L と VCC の短絡": touch("ali", "vcc"), "SENSE_B と VCC の短絡": touch("bli", "vcc"), "SENSE_L と SENSE_B の短絡": touch("ali", "bli"), "SENSE_B の開放": sub(r"^Rslb left sense_b .*$", "*"), "SENSE_L と GND の短絡": touch("ali", "0"), "SENSE_B と GND の短絡": touch("bli", "0")}
 def bias(p, i=.4e-6):
     """監視の比較器の入力から流れ出る電流（LM339・LM393 とも最大 −400 nA。TI SLCS006Z の 10 頁・SLCS005AH の 8 頁）。組 B の線は U7 と U11 の 2 つの入力が受ける。"""
@@ -76,16 +100,20 @@ def shorts(p):
     return out | {"A–B と VCC": both(touch(a, b), touch(a, "vcc"))} | {f"2 本とも VCC {o:g} Ω": two("vcc", o) for o in (.01, 1, 10, 100, 1e3, 3e3, 1e4, 3e4, 5e4, 7e4, 1e5, 2e5, 1e6)}
 CUT = {"故障なし": None, "3 番の線の開放": S.OPEN3, "Q1 の開放": S.Q1OPEN, "ゲートの線（R91）の開放": setr("R91", 1e9), "TMO の線の開放": C.D["dead"]("U2", 3)}
 S.NEW.update({p: [("Q6 開放", sub(r"^MQ6 .*$", "*")), ("Q6 短絡（D-S）", add("Rq6 vbulk vsw 0.01")), ("Q6 短絡（G-S）", add("Rq6 vbulk fg 0.01")), ("Q6 短絡（G-D）", add("Rq6 vsw fg 0.01")),
-                  *[(f"{r} {n}", setr(r, v)) for r in ("R90", "R91", "R32") + (("R21",) if p != "D1" else ()) + (("R93", "R94", "R95", "R96") if p[:2] == "D3" else ()) + (("R21B", "R91B") if p in ("D3b", "D3c", "D3d") else ()) for n, v in (("開放", 1e9), ("短絡", .01))],
+                  *[(f"{r} {n}", setr(r, v)) for r in ("R90", "R91", "R32") + (("R21",) if p != "D1" else ()) + (("R93", "R94", "R95", "R96") if p in SPLIT + ("D3",) else ()) + (("R21B", "R91B") if p in SPLIT else ()) for n, v in (("開放", 1e9), ("短絡", .01))],
                   *([("D7 開放", sub(r"^DD7 .*$", "*")), ("D7 短絡", add("Rd7 loop fg 0.01"))] if p != "D1" else []),
                   *([("U11 の監視の出力の開放", sub(r"^XU110 .*$", "*")), ("U11 の監視の出力の L 短絡", add("Ru110 dis2 0 1")), ("TMO2 の開放", sub(r"^XU111 .*$", "*")), ("TMO2 の L 短絡", add("Ru111 tmo2 0 1")), ("C93 開放", setr("C93e", 1e9)), ("C93 短絡", add("Rc93s tim2 0 0.01")),
-                     ("U11 の GND 開放（2 回路とも引けない）", both(sub(r"^XU110 .*$", "*"), sub(r"^XU111 .*$", "*")))] if p[:2] == "D3" else []),
-                  *([("監視線 SENSE_L と VCC の短絡", add(f"Rcm1 {'ali' if p == 'D3d' else 'sense_l'} vcc 0.01")), ("監視線 LOOP と GND の短絡", add("Rcm2 loop 0 0.01")), ("R22 開放", setr("R22", 1e9)), ("R22 短絡", setr("R22", .01))] if p in ("D3b", "D3c", "D3d") else []),
+                     ("U11 の GND 開放（2 回路とも引けない）", both(sub(r"^XU110 .*$", "*"), sub(r"^XU111 .*$", "*")))] if p in SPLIT + ("D3",) else []),
+                  *([("監視線 SENSE_L と VCC の短絡", add(f"Rcm1 {lines(p)[0]} vcc 0.01")), ("監視線 LOOP と GND の短絡", add("Rcm2 loop 0 0.01")), ("R22 開放", setr("R22", 1e9)), ("R22 短絡", setr("R22", .01))] if p in SPLIT else []),
                   *([("監視線 SENSE_B と VCC の短絡", add("Rcm3 sense_b vcc 0.01")), ("監視線 SENSE_L と SENSE_B の短絡", add("Rcm4 sense_l sense_b 0.01")), ("監視線 SENSE_B の開放", sub(r"^Rslb left sense_b .*$", "*")),
                      ("監視線 SENSE_L と GND の短絡", add("Rcm5 sense_l 0 0.01")), ("監視線 SENSE_B と GND の短絡", add("Rcm6 sense_b 0 0.01"))]  if p == "D3c" else []),
                   *([(f"監視線 {n}", f) for n, f in LINES.items() if n in ("SENSE_B と VCC の短絡", "SENSE_L と SENSE_B の短絡", "SENSE_B の開放", "SENSE_L と GND の短絡", "SENSE_B と GND の短絡")] + [(f"{r} {n}", setr(r, v)) for r in ("R51B", "R71B", "R101", "R102", "R103", "R111", "R112", "R113") for n, v in (("開放", 1e9), ("短絡", .01))]
                     + [(f"U12 の {x} 側の出力の{n}", f) for x, i, o in (("A", 0, "ali2"), ("B", 1, "bli2")) for n, f in (("開放", sub(rf"^XU12{i} .*$", "*")), ("L 短絡", add(f"Ru12{i} {o} 0 1")), ("VBULK 短絡", add(f"Ru12{i} {o} vbulk 1")))]
-                    + [("U12 の GND 開放（2 回路とも引けない）", both(sub(r"^XU120 .*$", "*"), sub(r"^XU121 .*$", "*")))] if p == "D3d" else [])] for p in PLANS})   # 2 本の道が一緒に使う線と、前の一覧に抜けていた R22
+                    + [("U12 の GND 開放（2 回路とも引けない）", both(sub(r"^XU120 .*$", "*"), sub(r"^XU121 .*$", "*")))] if p == "D3d" else []),
+                  *([(f"監視線 {n}", f) for n, f in LINES4.items()] + [(f"{r} {n}", setr(r, v)) for r in ("R121", "R122", "R123", "R124", "R126", "R127", "R128", "R129", "R130", "R131", "R132") for n, v in (("開放", 1e9), ("短絡", .01))]
+                    + [(f"左の基準 {x} の{n}", f) for x, i, o in (("A", 2, "rfa"), ("B", 3, "rfb")) for n, f in (("開放", sub(rf"^XU1{i} .*$", "*")), ("短絡", add(f"Rr1{i} {o} 0 1")))]
+                    + [(f"U14 の {x} 側の出力の{n}", f) for x, i, o in (("A", 0, "la"), ("B", 1, "lb")) for n, f in (("開放", sub(rf"^XU14{i} .*$", "*")), ("L 短絡", add(f"Ru14{i} {o} 0 1")), ("左の 5 V 短絡", add(f"Ru14{i} {o} left 1")))]
+                    + [("U14 の GND 開放（2 回路とも引けない）", both(sub(r"^XU140 .*$", "*"), sub(r"^XU141 .*$", "*"))), ("U14 の 2 回路とも L 短絡", add("Ru142 la 0 1\nRu143 lb 0 1")), ("D8 開放", sub(r"^DD8 .*$", "*")), ("D8 短絡", add("Rd8 bli vcc 0.01"))] if p == "D4" else [])] for p in PLANS})   # 2 本の道が一緒に使う線と、前の一覧に抜けていた R22
 def canon(n):
     """S.NEW・S.OLD の短い名前が check_entry3.py の長い名前（後ろに括弧の説明が付く）と同じ故障なら、長いほうを返す。"""
     return next((m for m, _ in C.D["F"] + C.G if m.startswith(n + "（")), n)
