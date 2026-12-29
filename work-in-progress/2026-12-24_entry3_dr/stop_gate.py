@@ -53,7 +53,7 @@ def taps(r=866, top=8660):
         return t
     return f
 PLANS["D3c"] = both(PLANS["D3b"], taps())
-def window(pick=47e3, ref=47e3, fb=220e3, top=953, tap=133, low=887, cap=22e-9):
+def window(pick=4.7e3, ref=47e3, fb=220e3, top=953, tap=133, low=887, cap=22e-9):
     """D3d。ali・bli が J21 を通る線（分圧の後）、ali2・bli2 が監視の比較器の入力。U12 は、線が高すぎるときに ali2・bli2 を L に引き、基準も下げて、離れにくくする。"""
     def f(t):
         t = taps(0, top)(t)
@@ -66,6 +66,9 @@ S.PLANS.update(PLANS | {"D2（しきい値 −1.5 V）": plan(True, -1.5), "D2�
 def touch(line, node, ohm=.01): return add(f"Rtc{line}{node} {line} {node} {ohm:g}")
 def lines(p): return ("ali", "bli") if p == "D3d" else ("sense_l", "sense_l" if p in ("D3", "D3b") else "sense_b")
 LINES = {"SENSE_L と VCC の短絡": touch("ali", "vcc"), "SENSE_B と VCC の短絡": touch("bli", "vcc"), "SENSE_L と SENSE_B の短絡": touch("ali", "bli"), "SENSE_B の開放": sub(r"^Rslb left sense_b .*$", "*"), "SENSE_L と GND の短絡": touch("ali", "0"), "SENSE_B と GND の短絡": touch("bli", "0")}
+def bias(p, i=.4e-6):
+    """監視の比較器の入力から流れ出る電流（LM339・LM393 とも最大 −400 nA。TI SLCS006Z の 10 頁・SLCS005AH の 8 頁）。組 B の線は U7 と U11 の 2 つの入力が受ける。"""
+    a, b = ("ali2", "bli2") if p == "D3d" else ("ali", "bli"); return add(f"Ibi1 0 {a} {i:g}\nIbi2 0 {b} {2 * i:g}")
 def shorts(p):
     """線の短絡と漏れ。片方だけと、2 本いっぺん。"""
     a, b = lines(p); two = lambda x, o: both(touch(a, x, o), touch(b, x, o)) if a != b else touch(a, x, o)
@@ -109,10 +112,10 @@ def both_lines():
             print(f"|{p}|{n}|{q}|" + "|".join(say(c, R[p, f, c]) if R[p, f, c].get("toff") or R[p, f, c]["vend"] > .5 else "40 ms より前に止まっている" for c in list(S.CASES)[1:3]) + "|", flush=True)
 
 def loads():
-    P = sys.argv[2:] or ["D3b", "D3c", "D3d"]; A = (3, 3.5, 4, 4.5, 5, 6); Z = (.1, .2, .3, .5, 1)
+    P = sys.argv[2:] or ["D3b", "D3c", "D3d"]; A = (3, 3.5, 4, 4.25, 4.5, 5, 6); Z = (.1, .2, .3, .5, 1)
     for a in A: S.CASES[f"+{a} A"] = (f"\nBov left 0 I={a}*min(1,max(0,V(left))/4)*(time>40m ? 1 : 0)", "300m", set())
     for z in Z: S.CASES[f"J21 {z} Ω"] = ("", "300m", set())
-    K = [*(f"+{a} A" for a in A), *(f"J21 {z} Ω" for z in Z)]; F = {p: {n: f for n, f in shorts(p).items() if n == "なし" or n.startswith("2 本とも")} for p in P}
+    K = [*(f"+{a} A" for a in A), *(f"J21 {z} Ω" for z in Z)]; F = {p: {n: f for n, f in shorts(p).items() if n == "なし" or n.startswith("2 本とも")} | {"入力の電流が最大": bias(p)} for p in P}
     bad = lambda f, c: both(*(x for x in (f, sub(r"^Rj21 vcc left \S+$", f"Rj21 vcc left {c[4:-2]}") if c[0] == "J" else None) if x)) if f or c[0] == "J" else None
     J = {(p, n, c): (p, bad(f, c), c) for p in P for n, f in F[p].items() for c in K}; R = dict(S.pmap(S.scene, J.values()))
     print("|形|線|" + "|".join(K) + "|\n|---|---|" + "---|" * len(K))
