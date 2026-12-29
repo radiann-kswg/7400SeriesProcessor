@@ -3,7 +3,7 @@
     python3 -B battery_card.py            card.json・pinspec と、生成器の検査、動きの照合
     python3 -B battery_card.py 出力先     さらに配線表と回路図を書き、kicad-cli があれば ERC
     python3 -B battery_card.py 出力先 --図だけ   図と生成器の検査だけ（動きの照合と故障 1 か所の試験〈約 4 分〉を飛ばす）
-番地 8 bit と期待値 16 bit も電池で保つ形（word_hold.py）の図も card24.json と loader_hold24 に書く。足した所は生成器の検査だけで、動きの照合と故障の試験は card.json の範囲。
+番地 8 bit と期待値 16 bit も電池で保つ形（word_hold.py）の図も card24.json と loader_hold24 に書く。写しの所は生成器の検査だけで、動きの照合と故障の試験は止める印の範囲（card.json と、card24.json に入れた closed.py の直し C〈MOSFET 3 個〉を足した形）。
 接続口 X1 は図の境目で、実物には無い（ローダの基板の中で、ほかの IC につながる）。hw/ には何も書かない。"""
 import itertools, json, sys
 from pathlib import Path
@@ -56,9 +56,16 @@ def card():
                 connector=dict(ref="X1", note="図の境目。実物には無い", signals=["VCC", "GND", *SIG, "Q1", "Q2", "Q2B"]), components=c)
 
 
+def fold(d):
+    """closed.py の直し C: 電源を入れた直後（POR が H の間）、FREE でない形（Q2 か Q1B が H）はどれも HOLD へ戻す。"""
+    d["components"] += [fet("Q10H", "直し C: 書いてよい（Q2 が H）なら HOLD へ", "POR_S Q2 HOLD_n"), fet("Q11H", "直し C: 走ってよくない（Q1B が H）なら HOLD へ", "POR_S Q1B HOLD_n"), fet("Q12H", "直し C: 電源を入れた直後だけ", "GND POR POR_S"),
+                        two("R", "R22", "1M", "POR が来ないときにゲートを L にする。値は仮", "POR", "GND")]
+    d["nets"] |= {"POR": "電源を入れた直後だけ H（元のローダの初期化）", "POR_S": "直し C の MOSFET の間"}; d["connector"]["signals"].append("POR"); return d
+
+
 def card24():
     """card() に、写し M1〜M3（番地と期待値）と、主電源が低い間に出力を切り離す MOSFET、B14 の CE の門を足す。"""
-    d = card(); by = {x["ref"]: x for x in d["components"]}; LD, WC, LC, AC = ([f"{n}{i}" for i in range(k)] for n, k in (("LD", 16), ("WC", 16), ("LC", 8), ("AC", 8)))
+    d = fold(card()); by = {x["ref"]: x for x in d["components"]}; LD, WC, LC, AC = ([f"{n}{i}" for i in range(k)] for n, k in (("LD", 16), ("WC", 16), ("LC", 8), ("AC", 8)))
     def reg(ref, role, D, Q): return ic(ref, "74x374", "SN74HC374N", role, f"KOE_n {Q[0]} {D[0]} {D[1]} {Q[1]} {Q[2]} {D[2]} {D[3]} {Q[3]} GND HCK {Q[4]} {D[4]} {D[5]} {Q[5]} {Q[6]} {D[6]} {D[7]} {Q[7]} VBK") | dict(supply="VBK")
     by["B14"]["pins"] |= {"13": "WK_n", "12": "HCK"}; by["B14"]["nc"].pop("12"); by["C9"].update(value="10u")
     d["components"] += [reg("M1", "期待値の下位", LD[:8], WC[:8]), reg("M2", "期待値の上位", LD[8:], WC[8:]), reg("M3", "番地", LC, AC),
@@ -122,18 +129,19 @@ def reach(d, inp, q, **fault):
     return out
 
 
-def every(ban=False):
-    for t in itertools.product((0, 1), repeat=6):
-        i = dict(zip((*SIG, "RESET_n"), t))
+def every(d, ban=False):
+    names = (*SIG, "RESET_n", *(["POR"] if "POR" in d["nets"] else []))
+    for t in itertools.product((0, 1), repeat=len(names)):
+        i = dict(zip(names, t))
         if not (ban and (i["REL2"] and i["DONE"] or i["REL3"] and i["DONE2"])): yield i
 
 
 def moves(d):
     """故障なし: 合図と覚えている値の全部の組で次の値を求め、決まりと比べる。"""
     bad = n = 0
-    for i, q in itertools.product(every(), ((0, 1, 1, 0), (1, 0, 0, 1), (1, 0, 1, 0))):
-        on = i["RESET_n"]; hold = i["SETC"] & on; one = i["REL2"] & i["DONE"] & on; q1 = one | (q[0] & (1 - hold)); two = i["REL3"] & i["DONE2"] & q1 & on; want = q1, hold | (q[2] & (1 - two))
-        n += 1; bad += any("wild" in v or (v["Q1"], v["Q2"]) != want or any(v[k] != 1 - (on & all({**v, **i}[s] for s in by)) for k, by in PULL.items()) for v in reach(d, i, q))
+    for i, q in itertools.product(every(d), ((0, 1, 1, 0), (1, 0, 0, 1), (1, 0, 1, 0))):
+        on = i["RESET_n"]; hold = i["SETC"] & on | i.get("POR", 0) & (q[1] | q[2]); one = i["REL2"] & i["DONE"] & on; q1 = one | (q[0] & (1 - hold)); two = i["REL3"] & i["DONE2"] & q1 & on; want = q1, hold | (q[2] & (1 - two))
+        n += 1; bad += any("wild" in v or (v["Q1"], v["Q2"]) != want or any(v[k] != 1 - (on & all({**v, **i}[s] for s in by) | (k == "HOLD_n") & i.get("POR", 0) & (v["Q2"] | v["Q1B"])) for k, by in PULL.items()) for v in reach(d, i, q))
     print(f"動きの照合 {n} 通り、違い {bad}"); return bad
 
 
@@ -151,7 +159,7 @@ def singles(d):
         seen, new = set(), {(0, 1, 1, 0)}
         while new:
             q = new.pop(); seen.add(q)
-            for i in every(ban=True):
+            for i in every(d, ban=True):
                 for v in reach(d, i, q, **f):
                     if "wild" in v: swing.add(name)
                     if v["Q1"] and not v["Q2"] and name not in bad: bad.append(name); print(f"  {what} {name}: {i} で走ってよい形になる")
@@ -173,5 +181,6 @@ if __name__ == "__main__":
             gen_card.write_wiring(data["card"], data, comps, nets, warnings); sch = gen_card.write_schematic(data["card"], data, comps); cli = gen_card.find_cli()
             if cli: n = gen_card.run_erc(cli, sch); print(f"ERC 違反 {n} 件"); bad += n
             else: print("kicad-cli が無いので ERC は未実施")
-    if "--図だけ" not in sys.argv: bad += moves(card()); singles(card())
+    if "--図だけ" not in sys.argv: 
+        for d in (card(), fold(card())): bad += moves(d); singles(d)
     raise SystemExit(bool(bad))

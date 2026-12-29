@@ -3,7 +3,10 @@
     python3 -B battery_side.py              推す形で全部の場面（135 通り、数秒）。外れがあれば終了コード 1
     python3 -B battery_side.py 名前=値 …    値を 1 つ以上替えて全部の場面。名前は下の NOM
         one=1       HOLD_n と FREE の MOSFET が、一番下の MOSFET（RESET_n）を共用する形（前の下書き）
+        cut=setc    その線のコンデンサ 1 個が開いた形（ゲートの RC は setc・rel2・done・rel3・done2、VBK への 1 nF は hold_n・free1_n・free2_n）
+        fold=free   closed.py の直し C（POR が H の間、FREE でなければ HOLD_n を引く MOSFET 3 個）を付け、中身が FREE のとき（ゲート 2 本が L）
         cl=1e-15    3 本の線に 1 nF を付けない形      to=0   1 nF を VOUT でなく GND へ付けた形      cg=1e-8   ゲートの RC を 0.1 ms にした形
+    python3 -B battery_side.py half         直し C を付け、途中の形（Q1 = Q2）や HOLD のまま主電源が切れて戻ると、HOLD になるか
     python3 -B battery_side.py old          B15 が無く、HOLD_n に 100 nF を付けた前の形で、電池の抜き差しだけ（42 通り）
 
 見るのは、B12（SN74HC132N の NAND 4 個で作るラッチ 2 組。HOLD: Q1 = 0・Q2 = 1、FREE: Q1 = 1・Q2 = 0）が、電源の切替・電池の抜き差し・電池の低下で化けないか。
@@ -17,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 HOLD, FREE = (0, 1), (1, 0); ANY = frozenset(itertools.product((0, 1), repeat=2)); LINES = ("hold_n", "free1_n", "free2_n"); SIG = "setc", "rel2", "done", "rel3", "done2"
-NOM = dict(trip=2.32, hys=.08, slow=1, vth=1.8, vr=4.65, td=80e-6, leak=1e-6, load=10e-6, c=1e-6, sw=.03, old=0, one=0, cl=1e-9, to='vout', stray=30e-12, cg=4.7e-7, pull=1e5)
+NOM = dict(trip=2.32, hys=.08, slow=1, vth=1.8, vr=4.65, td=80e-6, leak=1e-6, load=10e-6, c=1e-6, sw=.03, old=0, one=0, cl=1e-9, to='vout', stray=30e-12, cg=4.7e-7, pull=1e5, cut='', fold='')
 
 
 def pwl(p): return "PWL(" + " ".join(f"{t:.9g} {v:.6g}" for t, v in p) + ")"
@@ -44,7 +47,11 @@ def net(vcc, bat, end, want, **k):
     good = [(a + .005 if a else 0, b) for a, b in above(vcc, 4.5, end)]; hold = "Cold hold_n 0 100n" if k["old"] else ""
     sig = lambda n: f"V{n}g {n}g 0 {pwl(steps(good, end))}\nV{n}w {n}w 0 {pwl(steps(want.get(n, []), end))}\nB{n} {n} 0 V=V(vcc)*(1-V({n}g)*(1-V({n}w)))\n"
     fet = lambda i, d, g, s: f"M{i} {d} {g} {s} {s} NM\nCd{i} {d} {s} 20p\nCg{i} {d} {g} 5p\n"
-    gate = lambda n: f"R{n} {n} g_{n} 10k\nC{n} g_{n} 0 {k['cg']}\n"
+    gate = lambda n: f"R{n} {n} g_{n} 10k\nC{n} g_{n} 0 {1e-12 if n == k['cut'] else k['cg']}\n"
+    gq = "vout" if k["fold"] == "half" else "0"
+    por = f"""Vpok pok 0 {pwl(steps([(a + .04 if a else 0, b + .001) for a, b in rst if b > a + .04], end))}
+Bpor por 0 V=V(vcc)*(1-V(pok))
+{fet(9, 'hold_n', gq, 'pors')}{fet(10, 'hold_n', gq, 'pors')}{fet(11, 'pors', 'por', '0')}""" if k["fold"] else ""
     det = "" if k["old"] else f"""Bs cmp 0 V=0.5+0.5*tanh((V(vout)-{k['trip']}-{k['hys']}*(1-V(seen)))/1m)
 Rs cmp seen {130e-6 * k['slow'] / .693 / 1e-9:.6g}
 Cs seen 0 1n
@@ -78,9 +85,9 @@ R1 vout hold_n {k['pull']}
 R2 vout free1_n {k['pull']}
 R3 vout free2_n {k['pull']}
 {hold}
-{''.join(f'Cl{n} {n} {k['to']} {k['cl']}{chr(10)}Cs{n} {n} 0 {k['stray']}{chr(10)}Bl{n} {n} 0 I={k["leak"]}*min(1,max(0,V({n})))*{1 if n == "free1_n" else 2}{chr(10)}' for n in LINES)}
+{''.join(f'Cl{n} {n} {k['to']} {1e-15 if n == k['cut'] else k['cl']}{chr(10)}Cs{n} {n} 0 {k['stray']}{chr(10)}Bl{n} {n} 0 I={k["leak"]}*min(1,max(0,V({n})))*{1 if n == "free1_n" else 2}{chr(10)}' for n in LINES)}
 {fet(1, 'hold_n', 'g_setc', 'bot' if k['one'] else 'both')}{fet(2, 'free1_n', 'g_rel2', 'm1')}{fet(3, 'm1', 'g_done', 'bot')}{fet(4, 'free2_n', 'g_rel3', 'm2')}{fet(5, 'm2', 'g_done2', 'm3')}{fet(8, 'm3', 'vout', 'bot')}{fet(6, 'bot', 'rst', '0')}{'' if k['one'] else fet(7, 'both', 'rst', '0')}
-{det}
+{por}{det}
 .model NM NMOS(LEVEL=1 VTO={k['vth']} KP=0.1 LAMBDA=0.01)
 .model D4148 D(IS=2.5n N=1.75 RS=0.6)
 .model DB D(IS=1e-12 N=1 RS=1)
@@ -118,6 +125,12 @@ def case(name, vcc, bat, end, want, starts, ok, step=None, **k):
 
 KEEP = {HOLD: HOLD, FREE: FREE}; TOHOLD = {s: HOLD for s in ANY}
 CORNER = [dict(sw=.3, vth=.5, trip=2.262, hys=.023, slow=3, td=2.4e-4, vr=4.5, load=40e-6), dict(vth=3.0, trip=2.378, hys=.139, slow=3, td=2.4e-4, vr=4.75, load=40e-6), dict(vth=.5, trip=2.378, hys=.139, slow=.3, vr=4.5, load=1e-6, leak=0)]
+def halves():
+    """直し C。どの中身から始めても、主電源が戻った後は HOLD。ゲートは H のまま（FREE でない間はどちらかが H）と置く。"""
+    for (i, c), (n, b), f in itertools.product(enumerate(CORNER), (("3.2 V", WEAK), ("4.35 V", FULL)), (.2e-3, 1e-3, 1e-2, .1)):
+        a = .02; g = a + f + .02; e = g + f + .2; yield f"途中の形で主電源の断と復帰 {f * 1e3:g} ms、電池 {n}、組 {i}", [(0, 5), (a, 5), (a + f, 0), (g, 0), (g + f, 5), (e, 5)], (b, ON(1e3)), e, {}, {s: HOLD for s in ((1, 1), (0, 0), HOLD)}, False, {**c, "fold": "half"}
+
+
 def scenes(old=0):
     if not old:
         for (i, c), (n, b) in itertools.product(enumerate(CORNER), (("3.2 V", WEAK), ("4.35 V", FULL))):
@@ -142,16 +155,16 @@ def scenes(old=0):
 
 
 def main():
-    old = "old" in sys.argv; over = {a: (b if a == "to" else float(b)) for a, b in (x.split("=") for x in sys.argv[1:] if "=" in x)}; bad = safe = 0; low = {}; n = 0
+    old = "old" in sys.argv; over = {a: (b if a in ("to", "cut", "fold") else float(b)) for a, b in (x.split("=") for x in sys.argv[1:] if "=" in x)}; bad = safe = 0; low = {}; n = 0
     from concurrent.futures import ThreadPoolExecutor
     def one(a):
         name, vcc, bat, end, want, starts, ok, c = a; t, e = net(vcc, bat, end, want, **{**c, **over}); x = sim(t, e, end / 4000); r = {s: track(x, s) for s in (starts or {HOLD: 0, FREE: 0})}; cut = next(iter(r.values()))[2]
         w = starts or (TOHOLD if cut else KEEP); return name, all(r[s][0] == {w[s]} for s in r) and (ok or not cut) or (2 if all(r[s][0] <= {w[s], HOLD} for s in r) and not cut else 0), next(iter(r.values()))[1], cut, {s: sorted(q[0]) for s, q in r.items()}
     with ThreadPoolExecutor(4) as ex:
-        for name, good, vm, cut, got in ex.map(one, scenes(old)):
+        for name, good, vm, cut, got in ex.map(one, halves() if "half" in sys.argv else scenes(old)):
             n += 1; bad += not good; safe += good == 2; g = name.split("、組")[0]; low[g] = min(vm, low.get(g, 9))
             if good != 1 or "-v" in sys.argv: print({0: "**外れ**", 1: "合", 2: "安全側（FREE が HOLD に落ちうる。照合のやり直しが要る）:"}[int(good)], name, f"VOUT の最小 {vm:.2f} V", "2 V を切った" if cut else "", got if not good else "", flush=True)
-    print(f"{n} 件、外れ {bad}、安全側に落ちたもの {safe}"); print("2 V を切らないはずの場面の VOUT の最小:", f"{min(v for g, v in low.items() if '電池 3.2 V' in g):.2f} V" if not old else "—"); return bad
+    print(f"{n} 件、外れ {bad}、安全側に落ちたもの {safe}"); print("2 V を切らないはずの場面の VOUT の最小:", f"{min(v for g, v in low.items() if '電池 3.2 V' in g):.2f} V" if not old and "half" not in sys.argv else "—"); return bad
 
 
 if __name__ == "__main__": sys.exit(bool(main()))
