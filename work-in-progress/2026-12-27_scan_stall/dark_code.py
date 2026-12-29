@@ -11,7 +11,7 @@ import random
 import sys
 from itertools import combinations
 
-CODE = [32576, 56705, 8130, 64515, 30404, 24197, 48390, 27719, 60296, 40137, 54858, 26379, 22988, 44557, 21838, 26767, 56016, 31505, 14226, 14675, 7124, 47637, 52374, 19031, 36312, 63513, 61530, 49563, 53916, 2909, 45342, 4319]      # find の出力。先に送る bit が下位
+CODE = [56016, 31505, 8130, 64515, 52374, 24197, 48390, 19031, 60296, 40137, 54858, 36312, 4319, 44557, 21838, 26767, 32576, 56705, 14226, 14675, 7124, 47637, 30404, 27719, 26379, 63513, 61530, 49563, 53916, 2909, 45342, 22988]      # find の出力に、設計側の提案（2026-12-29 22:08、設計枝 f6ee28a の routes.md）で 6 組の入れ替えをしたもの。0〜15 が 1 回目、16〜31 が 2 回目。先に送る bit が下位
 OLD10 = [x + 256 * s for s in (1, 2) for x in (15, 23, 27, 43, 45, 51, 53, 57, 75, 77, 83, 113, 147, 163, 177, 195)]
 OLD12 = [i + 64 * (63 - ((k & 21) << 1) - ((k & 42) >> 1)) for i in range(32) for k in [{11: 21, 21: 11}.get(i, i)]]
 
@@ -68,7 +68,8 @@ def check(tx, n):
         least[parts - 1] = least.get(parts - 1, 0) + 1
     longest = max(len(x) for a, y in combinations(al, 2) for x in format((a ^ y) ^ m, f"0{n}b").split("0"))
     many = "、".join(f"{k} 回 {sum(misses(al, y, n, k) for y in al[32:]):,}" for k in (1, 2, 3))
-    return f"{n} 標本: 列の中の H の数 {sorted({x.bit_count() for x in al})}、違う 2 本がそろって見える最長 {longest} 標本、1 標本ずれて別の列になるもの {slips(al, n)}、見逃しが起きる切替の最小の回数（正解の列の数） {dict(sorted(least.items()))}、見逃す組の数 {many}"
+    half = [[m - x for x in tx[k:k + 16]] for k in (0, 16)]; same = "、".join(f"{k} 回 {sum(misses(h, y, n, k) for h in half for y in h):,}" for k in (2, 3))
+    return f"{n} 標本: 列の中の H の数 {sorted({x.bit_count() for x in al})}、違う 2 本がそろって見える最長 {longest} 標本、1 標本ずれて別の列になるもの {slips(al, n)}、見逃しが起きる切替の最小の回数（正解の列の数） {dict(sorted(least.items()))}、見逃す組の数 {many}。切り替わる先を同じ回の戻り 16 本に限ると {same}"
 
 
 if __name__ == "__main__":
