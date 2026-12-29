@@ -64,7 +64,7 @@ def init(off=None):
             if net in ("NEXT_n", "DISC_n") and "DISC_n" in s.v and "NEXT_n" in s.v: super().put("NEXTB_n", s.v["NEXT_n"] & s.v["DISC_n"], "ext")
             if net in ("WI_n", "WIP_n") and "WIP_n" in s.v and "WI_n" in s.v: super().put("WIK_n", s.v["WI_n"] | 1 - s.v["WIP_n"], "ext")
         def __init__(s, *a, **k):
-            home.kept0 = Sim.kept0; super().__init__(*a, **k); s.put("DISC_n", 1, "ext"); s.put("DISC2", 0, "ext"); s.put("LOWB_n", 1, "ext"); m = Sim.keep or {r: [0] * 8 for r in KEEP} | {"B21": [0, 0]}
+            home.kept0 = Sim.kept0; super().__init__(*a, **k); s.put("DISC2", 0, "ext"); s.go(MS); s.put("DISC_n", 1, "ext"); s.put("LOWB_n", 1, "ext"); m = Sim.keep or {r: [0] * 8 for r in KEEP} | {"B21": [0, 0]}
             for r, y in m.items(): s.q[r][:] = y; s.eval(r, ())
             s.go(MS); s.bad.clear(); s.fight.clear(); s.clash.clear()
     X.Sim = Sim
