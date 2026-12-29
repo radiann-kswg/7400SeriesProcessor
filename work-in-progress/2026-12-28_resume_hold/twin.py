@@ -40,7 +40,7 @@ def init(off=None):
     Sim.put, Sim.show = put2, show2
 
 
-KEEP0 = S.KEEP; W.init = X.init = C.init = init
+KEEP0 = S.KEEP; W.init = X.init = C.init = S.init = init
 
 
 READY = {}
