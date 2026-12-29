@@ -38,6 +38,8 @@
   "DONE_G": "DONE のゲート",
   "REL3_G": "REL3 のゲート",
   "DONE2_G": "DONE2 のゲート",
+  "POR": "電源を入れた直後だけ H（元のローダの初期化）",
+  "POR_S": "直し C の MOSFET の間",
   "WK_n": "写しを取る合図（B18.3 = WI_n OR OWN_n）",
   "HCK": "WK_n を B14 の CE の門に通したもの。主電源が低い間は H のまま",
   "KOE_n": "写しの出力の許可。主電源が低い間は H",
@@ -107,6 +109,7 @@
    "Q1",
    "Q2",
    "Q2B",
+   "POR",
    "WK_n",
    "POR_RC",
    "RC2",
@@ -592,6 +595,52 @@
    "role": "B14.15 が開いたとき、MOSFET を切ったままにする（印が動かず、書けない側）。値は仮",
    "pins": {
     "1": "RESET_n",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "Q10H",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "直し C: 書いてよい（Q2 が H）なら HOLD へ",
+   "pins": {
+    "1": "POR_S",
+    "2": "Q2",
+    "3": "HOLD_n"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q11H",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "直し C: 走ってよくない（Q1B が H）なら HOLD へ",
+   "pins": {
+    "1": "POR_S",
+    "2": "Q1B",
+    "3": "HOLD_n"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "Q12H",
+   "part": "NMOS-SGD",
+   "device": "2N7000（候補）",
+   "role": "直し C: 電源を入れた直後だけ",
+   "pins": {
+    "1": "GND",
+    "2": "POR",
+    "3": "POR_S"
+   },
+   "nc": {}
+  },
+  {
+   "ref": "R22",
+   "kind": "R",
+   "value": "1M",
+   "role": "POR が来ないときにゲートを L にする。値は仮",
+   "pins": {
+    "1": "POR",
     "2": "GND"
    }
   },
