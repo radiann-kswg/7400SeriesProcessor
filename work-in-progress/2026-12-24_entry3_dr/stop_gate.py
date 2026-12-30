@@ -16,6 +16,7 @@
     D3d: D3c の 2 本の線を、左の基板で分圧した後の電圧（ふだん約 2.7 V）にする。R50・R70 を左の基板へ移して 953 Ω にし、下側は 133 Ω + 887 Ω、C50・C70 は 22 nF（漏れに強くするため、分圧を約 1/10 の抵抗にする）。866 Ω はやめる。線が VCC に触れると電圧が上がるので、別の 2 回路の比較器 U12（LM393）が
         「高すぎ」（左で約 5.7 V に当たる所）と見て、左の監視の入力を L に引く。監視は「左が低い」と同じ道で止める。1 本だけ触れても、2 本とも触れても止まる。所有者の 2026-12-29 08:50 の条件（両側短絡の反例を解くこと）に向けた案
     D4: 左の 5 V を左の基板の上で判定し（LM393 と 1.225 V の基準 2 個、電源は左の 5 V）、J21 には「正常」の合図だけを逆向きの 2 本で渡す。D3d の漏れ・ずれ・起動時の反例（設計側の 2026-12-29 16:07）への答え。詳しい場面は left_local.py
+    D5: D4 の 2 本の合図の、もう片側も見張る（A が GND、B が VCC に触れたら、その時点で止まる）。D4 に残る「A が GND、B が VCC へ同時に触れると止まらない」反例への答え。足す部品は LM393 1 個と抵抗 5 本
     python -B stop_gate.py lines [形…]    左の電圧を読む線 2 本の短絡・漏れ（両方いっぺんも）で止まるか
     python -B stop_gate.py loads [形…]    同じ線の漏れで、左の負荷が増える量と J21 の接触の抵抗を変えたとき、どこから止まるか
 図（../2026-12-23_power_entry3/card.json）と stop_line.py は変えない。未採用・審査前。
@@ -84,10 +85,15 @@ def local(top=2980, low=1e3, vr=1.225, rr=2200, hys=1e6, pu=4700, bu=1500, bd=39
                               f"RR128 vbulk sla {pu}", f"RR132 sla 0 {pu}", f"RR129 sla ali {ser}", f"RR130 slb 0 {bd}", f"RR131 slb bli {ser}", "DD8 bli vcc DS"]))(t)
     return f
 PLANS["D4"] = both(PLANS["D3b"], local())
+def ends(rs=787, lo=(78700, 10000), hi=(2490, 10000)):
+    """D5。D4 の 2 本の合図に、もう片側の見張りを足す。A の正常を 0 V 近くから約 1.6 V へ上げ（左の基板の直列 rs）、2 回路の比較器 U15（LM393、VBULK）で「A が低すぎる」（VBULK の約 0.113 倍より下）と「B が高すぎる」（VCC の約 0.80 倍より上）を見て、
+    その組の右の 5 V の監視の入力（avi・bvi）を L に引く。監視は「5 V が低い」と同じ道で、許可を落とし、待ち時間の後に 5 V を止める。線が GND・VCC のどちらに触れても、触れた時点で止まる。"""
+    return both(sub(r"^Rsl la sla (\S+)$", rf"Rsl las sla \1\nRR141 la las {rs}"), add("\n".join([f"RR142 vbulk alo {lo[0]}", f"RR143 alo 0 {lo[1]}", f"RR144 vcc bhi {hi[0]}", f"RR145 bhi 0 {hi[1]}", "XU150 alo ali avi vbulk CMP", "XU151 bli bhi bvi vbulk CMP"])))
+PLANS["D5"] = both(PLANS["D4"], ends())
 S.PLANS.update(PLANS | {"D2（しきい値 −1.5 V）": plan(True, -1.5), "D2（しきい値 −4 V）": plan(True, -4.0)})
 def touch(line, node, ohm=.01): return add(f"Rtc{line}{node} {line} {node} {ohm:g}")
-SPLIT = "D3b", "D3c", "D3d", "D4"
-def lines(p): return {"D3d": ("ali", "bli"), "D4": ("sla", "slb")}.get(p) or ("sense_l", "sense_l" if p in ("D3", "D3b") else "sense_b")
+SPLIT = "D3b", "D3c", "D3d", "D4", "D5"
+def lines(p): return {"D3d": ("ali", "bli"), "D4": ("sla", "slb"), "D5": ("sla", "slb")}.get(p) or ("sense_l", "sense_l" if p in ("D3", "D3b") else "sense_b")
 LINES4 = {"SENSE_B と VCC の短絡": touch("slb", "vcc"), "SENSE_L と SENSE_B の短絡": touch("sla", "slb"), "SENSE_B の開放": sub(r"^Rslb lb slb .*$", "*"), "SENSE_L と GND の短絡": touch("sla", "0"), "SENSE_B と GND の短絡": touch("slb", "0"), "SENSE_L と VBULK の短絡": touch("sla", "vbulk"), "SENSE_B と VBULK の短絡": touch("slb", "vbulk")}
 LINES = {"SENSE_L と VCC の短絡": touch("ali", "vcc"), "SENSE_B と VCC の短絡": touch("bli", "vcc"), "SENSE_L と SENSE_B の短絡": touch("ali", "bli"), "SENSE_B の開放": sub(r"^Rslb left sense_b .*$", "*"), "SENSE_L と GND の短絡": touch("ali", "0"), "SENSE_B と GND の短絡": touch("bli", "0")}
 def bias(p, i=.4e-6):
@@ -113,7 +119,10 @@ S.NEW.update({p: [("Q6 開放", sub(r"^MQ6 .*$", "*")), ("Q6 短絡（D-S）", a
                   *([(f"監視線 {n}", f) for n, f in LINES4.items()] + [(f"{r} {n}", setr(r, v)) for r in ("R121", "R122", "R123", "R124", "R126", "R127", "R128", "R129", "R130", "R131", "R132") for n, v in (("開放", 1e9), ("短絡", .01))]
                     + [(f"左の基準 {x} の{n}", f) for x, i, o in (("A", 2, "rfa"), ("B", 3, "rfb")) for n, f in (("開放", sub(rf"^XU1{i} .*$", "*")), ("短絡", add(f"Rr1{i} {o} 0 1")))]
                     + [(f"U14 の {x} 側の出力の{n}", f) for x, i, o in (("A", 0, "la"), ("B", 1, "lb")) for n, f in (("開放", sub(rf"^XU14{i} .*$", "*")), ("L 短絡", add(f"Ru14{i} {o} 0 1")), ("左の 5 V 短絡", add(f"Ru14{i} {o} left 1")))]
-                    + [("U14 の GND 開放（2 回路とも引けない）", both(sub(r"^XU140 .*$", "*"), sub(r"^XU141 .*$", "*"))), ("U14 の 2 回路とも L 短絡", add("Ru142 la 0 1\nRu143 lb 0 1")), ("D8 開放", sub(r"^DD8 .*$", "*")), ("D8 短絡", add("Rd8 bli vcc 0.01"))] if p == "D4" else [])] for p in PLANS})   # 2 本の道が一緒に使う線と、前の一覧に抜けていた R22
+                    + [("U14 の GND 開放（2 回路とも引けない）", both(sub(r"^XU140 .*$", "*"), sub(r"^XU141 .*$", "*"))), ("U14 の 2 回路とも L 短絡", add("Ru142 la 0 1\nRu143 lb 0 1")), ("D8 開放", sub(r"^DD8 .*$", "*")), ("D8 短絡", add("Rd8 bli vcc 0.01"))] if p in ("D4", "D5") else []),
+                  *([(f"{r} {n}", setr(r, v)) for r in ("R141", "R142", "R143", "R144", "R145") for n, v in (("開放", 1e9), ("短絡", .01))]
+                    + [(f"U15 の {x} 側の出力の{n}", f) for x, i, o in (("A", 0, "avi"), ("B", 1, "bvi")) for n, f in (("開放", sub(rf"^XU15{i} .*$", "*")), ("L 短絡", add(f"Ru15{i} {o} 0 1")), ("VBULK 短絡", add(f"Ru15{i} {o} vbulk 1")))]
+                    + [("U15 の GND 開放（2 回路とも引けない）", both(sub(r"^XU150 .*$", "*"), sub(r"^XU151 .*$", "*")))] if p == "D5" else [])] for p in PLANS})   # 2 本の道が一緒に使う線と、前の一覧に抜けていた R22
 def canon(n):
     """S.NEW・S.OLD の短い名前が check_entry3.py の長い名前（後ろに括弧の説明が付く）と同じ故障なら、長いほうを返す。"""
     return next((m for m, _ in C.D["F"] + C.G if m.startswith(n + "（")), n)

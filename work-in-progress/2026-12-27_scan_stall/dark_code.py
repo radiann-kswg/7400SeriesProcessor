@@ -2,7 +2,7 @@
 
     python3 -B dark_code.py find [標本の数]    列を探す（種を固定。見つけた列は CODE に写してある）
     python3 -B dark_code.py check              CODE の 64 列を、線の切替 1〜4 回・1 標本のずれ・OR と AND で全部調べる。設計側の 10・12 標本の列も同じ数え方で調べる
-    python3 -B dark_code.py long               CODE の後に bit 10〜15 を繰り返して延ばした列（設計側の 2026-12-30 の提案）を、切替 3・4・5 回で全部調べる
+    python3 -B dark_code.py long               CODE の後に bit 10〜15 を繰り返して延ばした列（設計側の 2026-12-30 の提案）を、切替 3〜6 回で全部調べる
     python3 -B dark_code.py time               点検の長さ
 
 考え方: 64 本の列（送り 32、戻り 32 = 送りの反転）で、連続するどの 6 標本を見ても 64 本が全部違えば、違う線が正解とそろって見えるのは続けて 5 標本まで。
@@ -31,7 +31,7 @@ def slips(ws, n): S = set(ws); return sum((w >> 1 | f << n - 1) in S or (w << 1 
 
 def times():
     """1 標本を走査の 1 周期に合わせたときの長さ（ms）。周期 55・147・432 µs は check.py の幅。"""
-    print("|標本|周期 55 µs|147 µs|432 µs|\n|---|---:|---:|---:|"); [print(f"|{n}|" + "|".join(f"{n * c / 1000:.1f}" for c in (55, 147, 432)) + "|") for n in (10, 12, 16, 21, 26)]
+    print("|標本|周期 55 µs|147 µs|432 µs|\n|---|---:|---:|---:|"); [print(f"|{n}|" + "|".join(f"{n * c / 1000:.1f}" for c in (55, 147, 432)) + "|") for n in (10, 12, 16, 21, 26, 31)]
 
 
 def find(n=16, seed=1):
@@ -79,9 +79,9 @@ def longer(tx, n):
 
 
 def long():
-    for n in (16, 20, 21, 25, 26):
+    for n in (16, 20, 21, 25, 26, 30, 31):
         tx = longer(CODE, n); al = tx + [(1 << n) - 1 - x for x in tx]; uniq = all(len({x >> i & 63 for x in al}) == 64 for i in range(n - 5))
-        print(f"- {n} 標本: 連続するどの 6 標本も 64 本で違う {uniq}、1 標本ずれて別の列になるもの {slips(al, n)}、見逃す組の数 " + "、".join(f"{k} 回 {sum(misses(al, y, n, k) for y in al[32:]):,}" for k in (3, 4, 5)))
+        print(f"- {n} 標本: 連続するどの 6 標本も 64 本で違う {uniq}、1 標本ずれて別の列になるもの {slips(al, n)}、見逃す組の数 " + "、".join(f"{k} 回 {sum(misses(al, y, n, k) for y in al[32:]):,}" for k in (3, 4, 5, 6)))
 
 
 if __name__ == "__main__":

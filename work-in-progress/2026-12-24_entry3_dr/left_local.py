@@ -5,13 +5,14 @@
     python -B left_local.py corner  左の判定の誤差（基準・抵抗・比較器）を同じ向きに重ねたとき
     python -B left_local.py ramp    12 V をゆっくり入れたとき、一度落として戻したとき
     python -B left_local.py again   禁止の後に、許可が上がり直すか
+    python -B left_local.py pair    A が GND へ、B が VCC へ、別々の抵抗で同時に触れたとき（D4 に残る反例。D5 の確かめ）
     最後に形の名前を付けると、その形だけ（既定は D4 と D3d）。
 """
 import re
 import sys
 import stop_gate as G
 S, C, add, both, sub = G.S, G.C, G.add, G.both, G.sub
-PAIR = {"D3d": ("ali", "bli"), "D4": ("sla", "slb")}
+PAIR = {"D3d": ("ali", "bli"), "D4": ("sla", "slb"), "D5": ("sla", "slb")}
 def leak(p, a, b, ab=None, cold=False):
     """線 A を a = (相手, Ω)、線 B を b へ、ab なら A と B を ab Ω でつなぐ。cold でなければ 40 ms から。"""
     r = lambda o: f"{o}" if cold else f"R='time>40m ? {o} : 1e10'"; x, y = PAIR[p]
@@ -56,11 +57,28 @@ def f(k, off):
     return g
 def corner(P):
     """ずれは、左が低いのを隠す向き（+）と、正常なのに止める向き（−）。D4 だけ。比較器のずれ 4 mV（LM393A）と 9 mV（LM393）、入力の電流 0.4 µA、抵抗 0.1 %、基準 0.75 %（LM4041 A 級の全温度の ±9.2 mV）。"""
-    N = {"公称": None} | {f"{'隠す' if k > 0 else '止める'}向き、比較器 {o} mV": f(k, o) for k in (1, -1) for o in (4, 9)}; A = (0, 2, 3, 4, 4.5, 5, 6, 8); jobs = {("D4", n, a): ("D4", N[n], a, "42m", "1u", None) for n in N for a in A}
+    N = {"公称": None} | {f"{'隠す' if k > 0 else '止める'}向き、比較器 {o} mV": f(k, o) for k in (1, -1) for o in (4, 9)}; A = (0, 2, 3, 4, 4.5, 5, 6, 8); P = [p for p in P if p in ("D4", "D5")]; jobs = {(p, n, a): (p, N[n], a, "42m", "1u", None) for p in P for n in N for a in A}
     def say(g):
         d, q = g.get("deny"), g.get("drop")
         return (f"**起動しない**" if g["pre"] < 2.5 else f"許可のまま（左 {g['lend']:.3f} V）" if d is None and g["lend"] >= 4.75 else f"**許可のまま（左 {g['lend']:.3f} V）**" if d is None else f"{1e6 * (d - .04):.0f} µs で禁止" + ("" if q is None else f"（{1e6 * (q - d):.1f} µs 前）"if d < q else f"（**{1e6 * (d - q):.0f} µs 後**）"))
-    table([("D4", n) for n in N], A, jobs, say)
+    table([(p, n) for p in P for n in N], A, jobs, say)
+def pair(P):
+    """A が GND へ、B が VCC へ、別々の抵抗で同時に触れたとき（設計側の 2026-12-29 22:08 の反例）。左 +5 A と +6 A。D5 の「隠す」は f() のずれに、足した見張りのずれ（抵抗 1 %、比較器 9 mV、右の 2.5 V の基準 1 %）も隠す向きに重ねる。"""
+    O = (.01, 100, 300, 600, 800, 1e3, 1.3e3, 1.7e3, 2.2e3, 3e3, 1e4, None); B = (.01, 300, 600, 1e3, None); A = (5, 6); name = lambda o: "なし" if o is None else f"{o:g}"
+    def bad(t):
+        for n, k in (("RR142 vbulk alo", 1.01), ("RR143 alo 0", .99), ("RR144 vcc bhi", .99), ("RR145 bhi 0", 1.01), ("RR141 la las", 1.01)): t, m = re.subn(rf"(?m)^{n} (\S+)$", lambda q: f"{n} {float(q[1]) * k:.2f}", t); assert m == 1, n
+        for a, b in (("XU150 alo ali avi ", "XU150 alo alx avi "), ("XU151 bli bhi bvi ", "XU151 blx bhi bvi ")): assert t.count(a) == 1; t = t.replace(a, b)
+        t, m = re.subn(r"(?m)^XU3 vref 0 REF25$", "XU3 vref vro REF25\nVro vro 0 25m", t); assert m == 1
+        t, m = re.subn(r"(?m)^XU10 vrefb 0 REF25$", "XU10 vrefb vrp REF25\nVrp vrp 0 25m", t); assert m == 1
+        return add("Vow1 alx ali 9m\nVow2 bli blx 9m")(f(1, 9)(t))
+    for p in P:
+        N = {"公称": None} | ({"隠す向きに重ねたずれ": bad} if p == "D5" else {}); jobs = {(n, a, b, i): (p, G.both(leak(p, ("0", a) if a else None, ("vcc", b) if b else None), N[n] or (lambda t: t)), i, "180m", "5u", None) for n in N for a in O for b in B for i in A}
+        R = dict(S.pmap(go, list(jobs.values())))
+        def cell(g):
+            d, q = g.get("deny"), g.get("drop")
+            if g["pre"] < 2.5: return "起動しない"
+            return ("**許可のまま**" if d is None else f"{1e6 * (d - .04):.0f} µs" + ("" if q is None or d < q else f"（**{1e6 * (d - q):.0f} µs 遅れ**）")) + ("" if g["tail"] < .5 else "、**5 V は出たまま**")
+        for n in N: print(f"\n|{p} {n}: A–GND ＼ B–VCC（Ω）。左 +5 A／+6 A で禁止まで|" + "|".join(map(name, B)) + "|\n|---|" + "---|" * len(B)); [print(f"|{name(a)}|" + "|".join("／".join(cell(R[jobs[n, a, b, i]]) for i in A) for b in B) + "|", flush=True) for a in O]
 def again(P):
     """禁止の後。左の負荷が増えたまま、または短い時間で元に戻るとき、許可（RX）が上がり直すか。上がり直したときに左が 4.75 V 未満の時間（遅れて禁止した分は「初めの遅れ」に分ける）。D4 だけ。"""
     N = {"公称": None, "隠す向き、比較器 9 mV": f(1, 9)}; T = {"20 µs": .02, "200 µs": .2, "5 ms": 5, "増えたまま": None}
@@ -85,4 +103,4 @@ def ramp(P):
         s = f"{'許可' if g['last'] > 2.5 else '許可しない'}（左 {g['l2']:.2f} V）"; return job, s if g["low"] < 5e-8 else f"**4.75 V 未満で H {1e6 * g['low']:.1f} µs**、{s}"
     R = dict(S.pmap(one, [(p, n, v) for p in P for n in N for v in V]))
     for p in P: print(f"\n|{p} 12 V の入れ方|" + "|".join(N) + "|\n|---|" + "---|" * len(N)); [print(f"|{v}|" + "|".join(R[p, n, v] for n in N) + "|") for v in V]
-if __name__ == "__main__": {"run": running, "cold": cold, "corner": corner, "ramp": ramp, "again": again}[sys.argv[1]](sys.argv[2:] or ["D4", "D3d"])
+if __name__ == "__main__": {"run": running, "cold": cold, "corner": corner, "ramp": ramp, "again": again, "pair": pair}[sys.argv[1]](sys.argv[2:] or ["D4", "D3d"])
