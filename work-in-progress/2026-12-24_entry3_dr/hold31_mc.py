@@ -30,7 +30,7 @@ def main(xp):
         print(f"\n### 止まった後の J10 の負荷 {load:g} A。31 µs 後までの J10 の最低 V（5.00 V を切る割合）／5.00 V を切るまでの最短 µs\n\n|容量 ＼ 直列抵抗|" + "|".join(f"{e} mΩ" for e in (20, 15, 10, 5)) + "|\n|---|" + "---:|" * 4)
         for c in sorted({c for c, _ in SETS}): print(f"|{c} µF|" + "|".join("{0:.4f}（{1}）／{3}".format(q[0], "0" if not q[1] else f"{q[1]:.3f} %", 0, "切らない" if q[3] == float("inf") else f"{q[3]:.0f}") for q in (out[load, c, e] for e in (20, 15, 10, 5))) + "|")
 def confirm(path):
-    S, base, tau = M.card(); W = [w for w in json.load(open(path)) if w["load"] == .445 and w["e"] in (20, 10)]; R = S.pmap(lambda i: M.spice(S, base, W[i], True), [dict(i=i) for i in range(len(W))])
+    S, base, tau = M.card(); W = [w for w in json.load(open(path)) if w["load"] == .445 and w["c"] >= 700]; R = S.pmap(lambda i: M.spice(S, base, W[i], True), [dict(i=i) for i in range(len(W))])
     print("|J10 側|この模型の最低 V|ngspice の最低 V|差 mV|\n|---|---:|---:|---:|")
     for w, g in zip(W, R): print(f"|{w['c']} µF・{w['e']} mΩ|{w['d083']:.4f}|" + (f"{g['lo'][0]:.4f}|{1e3 * (w['d083'] - g['lo'][0]):+.1f}|" if "lo" in g else "許可が出ていないか、L にならない|—|"))
 if __name__ == "__main__": confirm(sys.argv[2]) if sys.argv[1:2] == ["confirm"] else main(M.TH() if "--torch" in sys.argv else M.NP)
