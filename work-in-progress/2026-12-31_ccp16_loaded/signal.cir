@@ -1,0 +1,9 @@
+Loaded R at middle and long. Measure receiving pin.
+Vin src 0 PULSE(0.5 2.4 1n 1p 1p 4000n 10000n)
+R1 src mid 330
+C1 mid 0 122.5p
+R2 src far 680
+C2 far 0 286p
+.save v(mid) v(far)
+.tran 0.25n 5000n 0 0.25n
+.end
