@@ -1,0 +1,34 @@
+CCP16 remote supply at IC. 4.95V less 30mV at t0, effective C only.
+.subckt feed far params: cb=800 rb=30 cl=47 rl=20 l=20 tr=100 amps=2 bleed=0 le=0.001
+Cbulk bank 0 {cb*1u} ic=4.92
+Rbulk bank bus {rb*1m}
+Irev bus 0 PWL(0 {bleed} 5u {bleed} 5.001u 0)
+Rline bus wire 15m
+Lline wire far {l*1n} ic=0
+Lend far pin {le*1n} ic=0
+Rend pin tap {rl*1m}
+Cend tap 0 {cl*1u} ic=4.92
+Iload far 0 PWL(0 0 {tr*1n} {amps})
+.ends feed
+Xref ref feed cl=1
+Xold old feed cb=176
+Xboth both feed cb=1600 rb=15 bleed=1
+Xone one feed bleed=1
+Xleak leak feed bleed=2
+Xlong long feed bleed=1 l=100 tr=20 rl=40
+Xshort short feed bleed=1 l=100 tr=20 rl=40 cl=10
+Xthin thin feed bleed=1 l=100 tr=20 rl=80
+Xlow low feed bleed=1 l=100 tr=20 rl=40 amps=1.734
+Xhigh high feed bleed=1 l=100 tr=20 rl=40 amps=1.687
+Xshare share feed cb=1600 rb=15 amps=3.421
+Xfast fast feed bleed=1 l=100 tr=20 rl=40 le=1
+Xslow slow feed bleed=1 l=100 tr=100 rl=40 le=1
+Xedge edge feed bleed=1 l=100 tr=100 rl=40 le=5
+Xbias bias feed bleed=1 l=100 tr=100 rl=40 le=1 cl=22
+Xdouble double feed cb=1600 rb=15 bleed=1 l=100 tr=20 rl=40 le=1
+Xtight tight feed bleed=1 l=100 tr=20 rl=40 le=0.5
+Xspare spare feed cb=1600 rb=15 bleed=1 l=100 tr=20 rl=40 le=0.5
+Xlight light feed bleed=1 l=100 tr=20 rl=40 le=1 amps=1.734
+.save v(ref) v(tight) v(spare) v(light) v(old) v(both) v(one) v(leak) v(long) v(short) v(thin) v(low) v(high) v(share) v(fast) v(slow) v(edge) v(bias) v(double)
+.tran 1n 25u 0 1n uic
+.end
