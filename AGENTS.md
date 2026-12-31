@@ -84,12 +84,12 @@
 | 一次資料照合 | kicad-happy の datasheets、PartsPlan、`collection/AGENTS.md` の「対話型ファクトチェック手順」 | 抜き出した数値は該当頁を目視してから採用する。信頼度 85% 未満はユーザーに確認する |
 | カード設計 | kicad-happy の kicad・spice（RC の時定数など）、KiCad MCP（ERC・回路図の確認） | 回路図は `card.json` から生成する。MCP で回路図を直接描かない |
 | 保存済みの基板の検査 | `$kicad-engineering` | **一時コピーで ERC・DRC を確認し、元ファイルは変更しない。** 報告先は実行ごとにプロジェクト外に新設する。回路図だけなら ERC を行い、DRC は未実施と記録する。 |
-| 検証 | mattpocock-skills の tdd、Wolfram 系スキル・Wolfram Language 評価器 | テストを先に書く。命令・制御・位相は下の制御シミュレーション、カードのグルー論理は真理値表の総当たりと簡単化・等価性の証明を行う |
+| 検証 | mattpocock-skills の tdd、Wolfram 系スキル・Wolfram Language 評価器（使えない間は下記の代替 MCP） | テストを先に書く。命令・制御・位相は下の制御シミュレーション、カードのグルー論理は真理値表の総当たりと簡単化・等価性の証明を行う |
 | レビュー | ponytail-review（過剰設計）、mattpocock-skills の code-review（規約と仕様）、kicad-happy の kicad（回路の誤り） | 過剰設計と正しさは別々に見る |
 | DR 資料・PDF | emil-design-eng・pdf | 表示の見やすさを点検する。組版後の頁で見出し、表、信号名、図の読みやすさを確認する |
 | 基板化 | kicad-happy の jlcpcb・bom・emc | D38 で手はんだする部品と基板製造の条件を分ける。DR 後に穴径・ランド・外形・DRC・製造データを照合する |
 
-解析器や MCP が使えないときは生成器と `kicad-cli`、PartsPlan がないときは一次資料の目視、Wolfram がないときは Python 試験を使う。CLI 実行とスキル適用を区別する。
+回路の解析器や MCPが使えないときは生成器と `kicad-cli`、PartsPlan がないときは一次資料の目視を使う。CLI 実行とスキル適用を区別する。
 
 ### ponytail との併用
 
@@ -134,7 +134,7 @@ work-in-progress/         作業ログ YYYY-MM-DD_*.md
 7. **ファミリ混在は数字で確かめる。** S / LS / ALS / AS / F / 標準 TTL / HC / HCT が混ざる。ネットごとに、駆動側の IOL・IOH と受け側の入力電流の合計、VOH・VOL と VIH・VIL を一次資料の値で計算し、DR 資料に載せる。
 8. **数値には根拠を付ける。** 抵抗値・遅延・電流・タイミングには、出典（DocID・頁）か計算式を添える。
 9. **高圧を分離する。** ニキシー管の高圧（170 V 級）は表示基板に閉じ込め、ロジック基板へ引き込まない。
-10. `sim/` の Python は標準ライブラリのみ（3.10 以降）。Wolfram の検査は独立して実行する。
+10. `sim/` の Python は標準ライブラリのみ（3.10 以降）。Wolfram と代替 MCP の検査は `sim/` から独立して実行する。
 11. 命令セットや回路を変えたら、`docs/`・`sim/isa.py`・該当する DR 資料を同じ変更の中で直す。
 12. **閲覧用の図面は Claude Design で作図する。** 回路図（`*.kicad_sch`・`svg/`）と `docs/design/generated/` の図は正本からの生成物で、手で描かない。それとは別に、構造や流れを人が読み取るための図面（アーキテクチャ、カードの中の構造（例: alu8 の桁上げの流れ）、クロック位相、基板の構成、LED 表示など。DR 資料や配布用の PDF に載せる図を含む）は、Claude Design のキャンバスで作図し、`docs/design/images/` に PNG で書き出して、一覧と書き出し日を同じフォルダの `README.md` に書く。Mermaid・手書きの SVG・画像編集で代わりの図面を作らない。図面の内容が正本と食い違ったら正本を正とし、図面を直す。
 
@@ -153,6 +153,7 @@ work-in-progress/         作業ログ YYYY-MM-DD_*.md
 
 - [acc の再現手順](work-in-progress/2026-12-15_acc_card.md) に従い、KiCad XML と `card.json` の部品・ピン・ネットを NC と全接続口まで突き合わせる。共通端子列は `scripts.gen_card.load_card` で展開し、通過線、同番導通と差し込み先の端子順も別に検査する。カード間は `hw/system.json` と別に照合する。解析器の指摘と ERC を分け、`lib_symbol_issues` の除外は [生成規則](hw/README.md) の埋め込み専用カードに限る。
 - Wolfram 系スキルとカーネルの有無を別々に調べる。公開可能な `.wl` 全文を接続済みの Wolfram Language 評価器に一括入力するか、ルートで `Get["sim/verify_control.wl"]` を評価する。検査式・評価器・入力範囲・一致件数を記録する。
+- Wolfram が使えない間は Jupyter MCP を主に使い、共有環境では親の `CPU_DESIGN.md` 1.4 節に従う。上表の `.wl` と同じ条件で位相・カード論理と誤配線の対照試験を再現し、Python 試験も実行する。MCP も使えないときは Python 試験を進める。「Wolfram 未実行」と理由、代替結果、未確認範囲を記録する。
 - 制御の再検査では [反例と乗算デモ](work-in-progress/2026-12-15_control_wolfram.md) を再現する。IN の `INRD_n` は T0〜次の T0 で H・L・L・L・H。RSEL は R を解放し、選択された入力ポートだけが L 期間に R を駆動する。旧式に戻した一時コピーで 64 条件が失敗する。
 - 制御式は `docs/design/SYSTEM.md` 4・5 章と `hw/system.json` に照らし、期待値は命令仕様から作る。`.wl` は設計式の転記なので、正本の変更時は対応する式も見直す。OP・FN・C・Z の全組と T0〜T3、次の T0 を調べ、反例は入力・信号・実際値・期待値を残す。未配線部分の仕様モデル、整定後の論理、タイミング、実測を区別する。
 - `collection/` は非公開のサブモジュールで、取得できない環境（クラウドのレビューなど）がある。そのときは Collection の pinspec を使うカード（`reg8_574` など）の生成を省き、`gen_system.py` の IC 一覧の pinspec 欄に出る差分は生成物に含めない。`hw/pinspec/` にある型番だけを使うカードと `sim/` のテストは動く。
