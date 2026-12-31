@@ -91,14 +91,14 @@
 
 解析器や MCP が使えないときは生成器と `kicad-cli`、PartsPlan がないときは一次資料の目視、Wolfram がないときは Python 試験を使う。CLI 実行とスキル適用を区別する。
 
-### Wolfram が使えない間の代わりの MCP
+### Wolfram Engine と代わりの MCP
 
-所有者が導入を依頼中のため、接続の有無を先に確かめ、接続済みのものだけを使う。無ければ無いと報告し、既存の Python 試験で代える。`.wl` はこれらの MCP では評価できない。同じ仕様・入力範囲で検査を書き直し、Wolfram は未実行、代わりに使った道具と範囲を記録する。
+所有者の PC（Halvan）では、ローカルの Wolfram Engine 15.0（公式の [AgentTools](https://github.com/WolframResearch/AgentTools) 経由）を先に使う。無料版の同時起動は 4 つまで。次の 4 つの MCP は導入済みで、検算と、Engine が満員のときやつながらないときの代わりに使う。どちらも使えない環境（クラウドなど）では、使えないと報告し、既存の Python 試験で代える。`.wl` はこれらの MCP では評価できない。代わりに使うときは、同じ仕様・入力範囲で検査を書き直し、Wolfram は未実行、代わりに使った道具と範囲を記録する。
 
-1. [Jupyter MCP](https://github.com/datalayer/jupyter-mcp-server): 主に使う。SymPy・SciPy・Z3 による式の検算、真理値表の総当たり、等価性の証明。
+1. [Jupyter MCP](https://github.com/datalayer/jupyter-mcp-server): 4 つのうち主に使う。SymPy・SciPy・Z3 による式の検算、真理値表の総当たり、等価性の証明。
 2. [Digital MCP](https://github.com/yakupkahraman/digital-mcp): 論理回路のシミュレーション（Digital 0.31 と同じ版、Windows 対応）。
-3. [SageMath MCP](https://github.com/XBP-Europe/sagemath-mcp): 数論と代数。実行制限と検算の機能がある。Windows では Docker か WSL が要る。
-4. [ngspice MCP](https://github.com/pavlol/mcp-ngspice): アナログ回路。導入は後回しでよい。
+3. [SageMath MCP](https://github.com/XBP-Europe/sagemath-mcp): 数論と代数。実行制限と検算の機能がある。Docker Desktop の起動が必要。
+4. [ngspice MCP](https://github.com/pavlol/mcp-ngspice): アナログ回路。`.meas` の値は返らないので、波形から読む。
 
 ### ponytail との併用
 
