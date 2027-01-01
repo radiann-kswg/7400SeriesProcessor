@@ -38,6 +38,8 @@ def place(e, rule):
 def show(v, rule):
     if v == 0:
         return '0'
+    if v < 0:                             # 符号は別の管。絶対値で形と桁数を決める
+        return '-' + show(-v, rule)
     r = C8.plus(v)                        # 有効 8 桁へ四捨五入
     e = r.adjusted()
     if e >= 14:
@@ -92,6 +94,8 @@ def show_int(v, zeros):
     """整数値の小数部の 0（未決）。1 = 出す、2 = 出さず右へ寄せる、3 = 出さず左へ寄せる。_ は消灯。8 桁に入る値だけ。"""
     if zeros == 1:
         return show(v, 2)
+    if v < 0:                             # 符号は別の管。数字 8 桁の外に置く
+        return '-' + show_int(-v, zeros)
     d = f'{v:f}'
     assert '.' not in d and len(d) <= 8
     return d.rjust(8, '_') if zeros == 2 else d.ljust(8, '_')
@@ -132,7 +136,10 @@ def run(start, steps):
     v, k = start
     for op, b, b_int in steps:
         k = d39_is_int(op, v, k, b, b_int)
-        v = {'+': v + b, '-': v - b, '*': v * b, '/': C40.divide(v, b)}[op]
+        if op == '/':                     # 選んだ演算だけを評価する（相手が 0 の足し算で割り算をしない）
+            v = C40.divide(v, b)
+        else:
+            v = v + b if op == '+' else v - b if op == '-' else v * b
     return v, k
 
 
@@ -226,6 +233,13 @@ if __name__ == '__main__':
         print(f"| {name} | {'整数値' if k else '実数値'} | {show_d(v, k)} |")
     print()
     print(f'16-D39〜D41 の例 {len(D39)} 件も、手で書いた種類と形に一致。')
+    # 負の値と、相手が 0 の演算（形は手で書き下した。符号は数字 8 桁の外）
+    assert show_d(D(-99999999), True) == '-99999999'
+    assert show_d(D(-1500), True) == '-____1500'
+    assert show_d(D('-1500.5'), False) == '-1.5005000 K'
+    assert show_d(D('-1E-13'), False) == '-0.0000001 ' + PRE[-6] + '（有効 1 桁）'
+    assert run((D(1), True), [('+', D(0), True), ('-', D(0), True), ('*', D(0), True)]) == (D(0), True)
+    print('負の値 4 件と、相手が 0 の足し算・引き算・掛け算も、手で書いた形に一致。')
     assert THIRD == D('0.33333333') and data8(THIRD * 3) == D('0.99999999')
     assert data8(D(99999999) + 2) == D('1.0000000E+8')
     assert in_range(D('1E-13')) and in_range(D('9.9999999E13'))
