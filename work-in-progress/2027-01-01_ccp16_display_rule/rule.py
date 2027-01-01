@@ -1,6 +1,9 @@
 """7400sCCP16 の表示: 小数点の移動と接頭辞の併用の規則を 3 通り並べる（机上の比べ）。
 
-2027-01-01 の決定（16-D38）: 整数値は案 2、実数値は案 1。整数値を見分ける基準と、小数部の 0 は未決。
+2027-01-01 の決定（16-D38）: 整数値は案 2、実数値は案 1。
+同日の決定（16-D39〜D41）: 整数値どうしの割り算で割り切れなかった場合か、整数値でない値が用いられた場合は実数値。
+整数値は右を 0 で埋めない。10⁻¹³〜10⁻⁶ の値は左を 0 で埋めて表示だけする。
+読みを仮に置いた所: 整数値は右へ寄せて上の桁を消灯。一度実数値になった値は実数値のまま。16-D41 の値の範囲の読みは未決。
 
 前提（16-D35・D36）: 数字 8 桁、小数点の位置 1〜8、接頭辞は µ・m・なし・K・М の 5 段、整数部は 8 桁まで。
 表示基板の種類には依らない。有効 8 桁へ四捨五入してから形を選ぶ（丸めの順は未決で、ここでは仮に置いた）。
@@ -105,6 +108,44 @@ SEQ = [
 EXPECT_ZERO = [(D(1500), ('1500.0000', '____1500', '1500____')), (D(14), ('14.000000', '______14', '14______')),
                (D(99999999), ('99999999', '99999999', '99999999'))]
 
+
+def d39_is_int(op, a, a_int, b, b_int):
+    """16-D39: 整数値どうしの割り算で割り切れなかった場合か、整数値でない値が用いられた場合は実数値。加減乗除だけ。"""
+    assert op in '+-*/'
+    if not (a_int and b_int):
+        return False
+    return a % b == 0 if op == '/' else True
+
+
+def show_d(v, is_int):
+    """16-D38・D40・D41 の形。整数値は 8 桁に入る間、右を 0 で埋めない（右へ寄せ、上の桁は消灯と読んだ）。"""
+    if is_int and abs(v) < 10 ** 8:
+        return show_int(v, 2)
+    return show_kind(v, is_int)
+
+
+def run(start, steps):
+    """(値, 整数値か) から始め、(演算, 相手の値, 相手が整数値か) を順に当てる。"""
+    v, k = start
+    for op, b, b_int in steps:
+        k = d39_is_int(op, v, k, b, b_int)
+        v = {'+': v + b, '-': v - b, '*': v * b, '/': C40.divide(v, b)}[op]
+    return v, k
+
+
+H = D('0.5')
+# 16-D39〜D41 の例: (名前, 始めの値, 演算の並び, 整数値か, 出る形)。形は手で書き下した
+D39 = [
+    ('1500 を入れる', (D(1500), True), [], True, '____1500'),
+    ('0.5 を足す（1500.5）', (D(1500), True), [('+', H, False)], False, '1.5005000 K'),
+    ('もう一度 0.5 を足す（1501）', (D(1500), True), [('+', H, False), ('+', H, False)], False, '1.5010000 K'),
+    ('6000÷3', (D(6000), True), [('/', D(3), True)], True, '____2000'),
+    ('1501÷3', (D(1501), True), [('/', D(3), True)], False, '500.33333'),
+    ('7÷2 に 2 を掛ける（7）', (D(7), True), [('/', D(2), True), ('*', D(2), True)], False, '7.0000000'),
+    ('99,999,999 に 1 を足す', (D(99999999), True), [('+', D(1), True)], True, '100.00000 М'),
+    ('1.25×10⁻⁷', (D('1.25E-7'), False), [], False, '0.1250000 µ（有効 7 桁）'),
+]
+
 # 16-D38 の形。手で書き下した例
 EXPECT_D38 = [
     (D(1500), True, '1500.0000'), (D(1500), False, '1.5000000 K'), (D('1500.5'), False, '1.5005000 K'),
@@ -122,6 +163,9 @@ if __name__ == '__main__':
         assert got == want, (name, got, want)
     for v, want in EXPECT_ZERO:
         assert tuple(show_int(v, z) for z in (1, 2, 3)) == want, (v, want)
+    for name, start, steps, want_int, want in D39:
+        v, k = run(start, steps)
+        assert (k, show_d(v, k)) == (want_int, want), (name, k, show_d(v, k), want)
     for e in range(-6, 14):               # 2 つの形が分かれるのは、1000 以上 10⁸ 未満（指数 3〜7）だけ
         assert (place(e, 1) != place(e, 2)) == (3 <= e <= 7), e
     for v, rule, want in EXPECT:
@@ -148,4 +192,12 @@ if __name__ == '__main__':
         print(f'| {name} | ' + ' | '.join(show_kind(v, is_int_value(c, v, tag, exact)) for c in (1, 2, 3)) + ' |')
     print()
     print(f'基準の例 {len(SEQ)} 件、小数部の 0 の例 {len(EXPECT_ZERO)} 件も、手で書いた形と一致。')
+    print()
+    print('| 操作 | 種類 | 表示 |')
+    print('|---|---|---|')
+    for name, start, steps, want_int, want in D39:
+        v, k = run(start, steps)
+        print(f"| {name} | {'整数値' if k else '実数値'} | {show_d(v, k)} |")
+    print()
+    print(f'16-D39〜D41 の例 {len(D39)} 件も、手で書いた種類と形に一致。')
     print(f'手で書いた例 {len(EXPECT)} 件と一致。3 案とも、指数 −6〜13 で整数部 1〜8 桁に入り、接頭辞は 5 段のどれか')
