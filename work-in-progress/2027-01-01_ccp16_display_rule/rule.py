@@ -1,4 +1,6 @@
-"""7400sCCP16 の表示: 小数点の移動と接頭辞の併用の規則を 3 通り並べる（机上の比べ。決定ではない）。
+"""7400sCCP16 の表示: 小数点の移動と接頭辞の併用の規則を 3 通り並べる（机上の比べ）。
+
+2027-01-01 の決定（16-D38）: 整数値は案 2、実数値は案 1。整数値を見分ける基準と、小数部の 0 は未決。
 
 前提（16-D35・D36）: 数字 8 桁、小数点の位置 1〜8、接頭辞は µ・m・なし・K・М の 5 段、整数部は 8 桁まで。
 表示基板の種類には依らない。有効 8 桁へ四捨五入してから形を選ぶ（丸めの順は未決で、ここでは仮に置いた）。
@@ -44,6 +46,11 @@ def show(v, rule):
     return f'{t} {PRE[p]}'.rstrip() + ('' if e >= -6 else f'（有効 {sig} 桁）')
 
 
+def show_kind(v, is_int):
+    """16-D38: 整数値は案 2（小数点を優先）、実数値は案 1（接頭辞を優先）。小数部の 0 は出す形で書く（未決）。"""
+    return show(v, 2 if is_int else 1)
+
+
 CASES = [
     ('14', D(14)), ('0.125', D('0.125')), ('1÷3', C40.divide(D(1), D(3))),
     ('1500', D(1500)), ('65,535', D(65535)), ('1,500,000', D(1500000)),
@@ -64,7 +71,59 @@ EXPECT = [
     (D(10) ** 14, 1, '範囲の外（上）'), (D('4e-14'), 2, '範囲の外（下。0 に丸まる）'),
 ]
 
+
+def is_int_value(crit, v, tag_int, exact):
+    """整数値を見分ける基準（未決）。1 = 数の種類の印、2 = 正確で分母が 1、3 = 有効 8 桁へ丸めて小数部が無い。"""
+    if crit == 1:
+        return tag_int
+    if crit == 2:
+        return exact and v == v.to_integral_value()
+    r = C8.plus(v)
+    return r == r.to_integral_value()
+
+
+def show_int(v, zeros):
+    """整数値の小数部の 0（未決）。1 = 出す、2 = 出さず右へ寄せる、3 = 出さず左へ寄せる。_ は消灯。8 桁に入る値だけ。"""
+    if zeros == 1:
+        return show(v, 2)
+    d = f'{v:f}'
+    assert '.' not in d and len(d) <= 8
+    return d.rjust(8, '_') if zeros == 2 else d.ljust(8, '_')
+
+
+# 基準の例: (名前, 値, 数の種類の印が整数値か, 正確か, 基準 1〜3 で出る形)。形は手で書き下した
+SEQ = [
+    ('1500', D(1500), True, True, ('1500.0000', '1500.0000', '1500.0000')),
+    ('1500.5', D('1500.5'), False, True, ('1.5005000 K', '1.5005000 K', '1.5005000 K')),
+    ('1501', D(1501), False, True, ('1.5010000 K', '1501.0000', '1501.0000')),
+    ('1501÷3', D(1501) / D(3), False, True, ('500.33333', '500.33333', '500.33333')),
+    ('1501（3 を掛けて戻る）', D(1501), False, True, ('1.5010000 K', '1501.0000', '1501.0000')),
+    ('6000÷3（正確に 2000）', D(2000), False, True, ('2.0000000 K', '2000.0000', '2000.0000')),
+    ('近似の 1500', D(1500), False, False, ('1.5000000 K', '1.5000000 K', '1500.0000')),
+    ('近似の 1499.99999999', D('1499.99999999'), False, False, ('1.5000000 K', '1.5000000 K', '1500.0000')),
+]
+EXPECT_ZERO = [(D(1500), ('1500.0000', '____1500', '1500____')), (D(14), ('14.000000', '______14', '14______')),
+               (D(99999999), ('99999999', '99999999', '99999999'))]
+
+# 16-D38 の形。手で書き下した例
+EXPECT_D38 = [
+    (D(1500), True, '1500.0000'), (D(1500), False, '1.5000000 K'), (D('1500.5'), False, '1.5005000 K'),
+    (D(9003), True, '9003.0000'), (D(9003), False, '9.0030000 K'),
+    (D(999), True, '999.00000'), (D(999), False, '999.00000'),
+]
+D38_CASES = [('14', D(14)), ('999', D(999)), ('1500', D(1500)), ('65,535', D(65535)), ('99,999,999', D(99999999)),
+             ('100,000,000', D(10) ** 8), ('4,294,967,295', D(2 ** 32 - 1))]
+
 if __name__ == '__main__':
+    for v, is_int, want in EXPECT_D38:
+        assert show_kind(v, is_int) == want, (v, is_int, show_kind(v, is_int), want)
+    for name, v, tag, exact, want in SEQ:
+        got = tuple(show_kind(v, is_int_value(c, v, tag, exact)) for c in (1, 2, 3))
+        assert got == want, (name, got, want)
+    for v, want in EXPECT_ZERO:
+        assert tuple(show_int(v, z) for z in (1, 2, 3)) == want, (v, want)
+    for e in range(-6, 14):               # 2 つの形が分かれるのは、1000 以上 10⁸ 未満（指数 3〜7）だけ
+        assert (place(e, 1) != place(e, 2)) == (3 <= e <= 7), e
     for v, rule, want in EXPECT:
         assert show(v, rule) == want, (v, rule, show(v, rule), want)
     for r in NAMES:                       # 境目: 形は e だけで決まるので、同じ値に規則ごとの形は 1 つ
@@ -76,4 +135,17 @@ if __name__ == '__main__':
     for name, v in CASES:
         print(f'| {name} | ' + ' | '.join(show(v, r) for r in NAMES) + ' |')
     print()
+    print('| 値 | 整数値（案 2） | 実数値（案 1） |')
+    print('|---|---|---|')
+    for name, v in D38_CASES:
+        print(f'| {name} | {show_kind(v, True)} | {show_kind(v, False)} |')
+    print()
+    print(f'手で書いた例 {len(EXPECT) + len(EXPECT_D38)} 件と一致。整数値と実数値の形が分かれるのは指数 3〜7 だけ。')
+    print()
+    print('| 値 | 基準 1 | 基準 2 | 基準 3 |')
+    print('|---|---|---|---|')
+    for name, v, tag, exact, want in SEQ:
+        print(f'| {name} | ' + ' | '.join(show_kind(v, is_int_value(c, v, tag, exact)) for c in (1, 2, 3)) + ' |')
+    print()
+    print(f'基準の例 {len(SEQ)} 件、小数部の 0 の例 {len(EXPECT_ZERO)} 件も、手で書いた形と一致。')
     print(f'手で書いた例 {len(EXPECT)} 件と一致。3 案とも、指数 −6〜13 で整数部 1〜8 桁に入り、接頭辞は 5 段のどれか')
