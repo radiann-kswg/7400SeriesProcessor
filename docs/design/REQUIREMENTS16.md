@@ -1,5 +1,7 @@
 # 7400sCCP16 要件定義　8 の設計思想を受け継ぐ
 
+> **2027-01-01、7400sCCP16 は 7400sCCP の系列から離れ、名前と位置づけを変えて [LustrousSignal](https://github.com/radiann-kswg/LustrousSignalProcessor) になった。** 以下はその時点までの記録で、更新しない。状態の「審査待ち」「並行開発」なども当時のもの。載せる予定だった 7400 シリーズ IC は [8 の換装計画](EXCHANGE.md)で扱う。 番号（16-D…・16-A…）はそのまま残し、新しい側では「旧 16-D34」のように引く。
+
 [16 の決定事項](../REQUIREMENTS.md#7400sccp16) · [演算と電卓の仕様](7400sCCP16.md) · [IC ごとの継承先](INHERIT16.md) · [命令表の案](ISA16.md) · [8 のスロットの枠](SLOT.md) · 計算（[要件・命令・制御](../../work-in-progress/2026-12-23_ccp16_requirements/README.md)、[8 の決定の置き直し](../../work-in-progress/2026-12-24_ccp16_carry/README.md)、[機械から送る口](../../work-in-progress/2026-12-24_ccp16_port/README.md)、[クロックと手動 STEP](../../work-in-progress/2026-12-24_ccp16_clock/README.md)、[制御の負荷・リセット・書込みの見張り](../../work-in-progress/2026-12-24_ccp16_drive/README.md)、[見張りの点検と SRAM の選択](../../work-in-progress/2026-12-24_ccp16_selftest/README.md)）
 
 **16 も、性能の基準はマザーボードが持つ。カードはその基準に合わせて、中の IC を自由に替えられる。** 8 で動かしたカードをできるだけそのまま 16 に使い、16 で新しく作るものを減らす。

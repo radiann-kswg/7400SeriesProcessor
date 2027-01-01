@@ -2,9 +2,9 @@
 
 [リポジトリの概要](../README.md) · [デモを動かす](../README.md#まず試す) · [回路図の生成](../hw/README.md) · [試験の再現](../sim/README.md) · [PDF の構成](handouts/README.md)
 
-**2026-12-27 時点。** 7400sCCP8 はカードの詳細設計中。7400sCCP16 は 8 のロジック番号を受け継いで種類を増やす。16-D24 まで決まり、[要件定義](design/REQUIREMENTS16.md)の残りの提案は三者の審査待ち。初版の要件と、現在動く比較モデル v0.1 を分けて読む。両機とも基板製作と実機試験は未実施。
+**2027-01-01 時点。** 7400sCCP8 はカードの詳細設計中で、基板製作と実機試験は未実施。7400sCCP16 は LustrousSignal になり、このリポジトリの管轄から外れた（[旧 7400sCCP16 の記録](#旧-7400sccp16-の記録)）。
 
-[換装計画と試験順序](design/EXCHANGE.md)から、[8 の手動ローダ](design/LOADER.md)、[8 番の入出力基板](design/IO8.md)、[16 の継承先と追加カード](design/INHERIT16.md)をたどれる。8 番は下記のカード定義まで進んだ。ローダと 16 は設計案。ローダへ許可線を 1 本足す案は [PANEL_OK の審査案](design/PANEL_OK.md)（未採用）。
+[換装計画と試験順序](design/EXCHANGE.md)から、[8 の手動ローダ](design/LOADER.md)、[8 番の入出力基板](design/IO8.md)をたどれる。8 番は下記のカード定義まで進んだ。ローダは設計案。ローダへ許可線を 1 本足す案は [PANEL_OK の審査案](design/PANEL_OK.md)（未採用）。
 
 IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/wiring/README.md)を開く。全 15 図の確認結果は、同じページ番号の[配線チェックリスト](handouts/README.md#配線チェックリストの記入欄)に記録できる。
 
@@ -38,17 +38,29 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 - カードごとの遅れ・信号の電流・大きさの[枠](design/SLOT.md)は母板が決め、枠の中でカードの回路と IC を替えられる（D156・D157）。第 1 弾は 100 kHz の 1 段だけで、電源電流の枠は未確定。
 - 差し違えと片側の先入りも、端子が触れる前に止める（D102）。[囲いの案](design/images/main_key.png)は、acc 用の 1 組を通電せずに試してから採否を決める（D112）。設置の目標は幅 600 × 奥行 450 mm（仮、D103、[配置の案](design/images/main_stand.png)）、実機の合格条件は D104。
 
-## 両機の現在地
+## 現在地
 
-| 調べたいこと | 7400sCCP8 | 7400sCCP16 |
-|---|---|---|
-| 仕様と根拠 | [決定事項 D1〜D157](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) | [決定事項 16-D01〜25](REQUIREMENTS.md#7400sccp16)（16-D18・D25 は条件つき、16-D19 は仮）・[8 から受け継ぐ要件](design/REQUIREMENTS16.md)（審査待ち）・[命令表の案](design/ISA16.md)（審査待ち）・[初版の設計と受入例](design/7400sCCP16.md) |
-| 命令を追う | [13 × 11 のプログラム](../sim/programs/mul_nixie.asm)・[命令モデル](../sim/machine.py) | [255 × 255 のプログラム](../sim/programs/ccp16_mul.asm)・[比較モデル v0.1](../sim/explore16.py) |
-| 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../hw/cards/pmem/DESIGN.md)の切り替え | [演算の入出力](design/7400sCCP16.md#3-演算の入出力)と[拡張命令の実行順](design/7400sCCP16.md#拡張命令の実行順) |
-| 決定の境界 | [未決事項](REQUIREMENTS.md#4-未決事項)・[リスク](REQUIREMENTS.md#5-リスク)・[段階計画](REQUIREMENTS.md#6-段階計画) | [ロジック番号の継承と追加](design/7400sCCP16.md#1-ロジック番号をどう増やすか)・[比較用 v0.1 の仕様](design/7400sCCP16_PROPOSAL.md) |
-| IC の役割 | [システムの IC 一覧](design/generated/README.md#ic-一覧)・[既定構成](../hw/builds/default.json) | [初版の追加候補](design/7400sCCP16.md#初版で増やす候補)・[第 2 版以降のカードごとの概算](design/7400sCCP16.md#5-第-2-版以降の拡張カードと希少-ic-の概算) |
+| 調べたいこと | 7400sCCP8 |
+|---|---|
+| 仕様と根拠 | [決定事項 D1〜D157](REQUIREMENTS.md#2-決定事項)・[命令セット](ARCHITECTURE.md#3-命令セット-v01) |
+| 命令を追う | [13 × 11 のプログラム](../sim/programs/mul_nixie.asm)・[命令モデル](../sim/machine.py) |
+| 次に確かめること | [PC の保持時間](../hw/cards/pc/DESIGN.md)と[プログラムメモリ](../hw/cards/pmem/DESIGN.md)の切り替え |
+| 決定の境界 | [未決事項](REQUIREMENTS.md#4-未決事項)・[リスク](REQUIREMENTS.md#5-リスク)・[段階計画](REQUIREMENTS.md#6-段階計画) |
+| IC の役割 | [システムの IC 一覧](design/generated/README.md#ic-一覧)・[既定構成](../hw/builds/default.json) |
 
 8 と比較モデル v0.1 の差を確かめるには、[同じプログラムで分岐を比べる](../sim/README.md#同じプログラムで分岐を比べる)を試す。命令語が同じでも、演算幅で C と Z が変わり、異なる番地へ進む。
+
+## 旧 7400sCCP16 の記録
+
+7400sCCP16 は 2027-01-01 に 7400sCCP の系列から離れ、名前と位置づけを変えて [LustrousSignal](https://github.com/radiann-kswg/LustrousSignalProcessor) になった。下の文書と決定（16-D…）はその時点までの記録で、更新しない。載せる予定だった 7400 シリーズ IC は [8 の換装計画](design/EXCHANGE.md)で扱う。比較モデル v0.1 は、演算幅を比べる模型として今も動く。
+
+| 内容 | 文書 |
+|---|---|
+| 仕様と根拠 | [決定事項 16-D01〜D42](REQUIREMENTS.md#7400sccp16)（16-D18・D25 は条件つき、16-D19 は仮）・[8 から受け継ぐ要件](design/REQUIREMENTS16.md)・[命令表の案](design/ISA16.md)・[初版の設計と受入例](design/7400sCCP16.md) |
+| 命令を追う | [255 × 255 のプログラム](../sim/programs/ccp16_mul.asm)・[比較モデル v0.1](../sim/explore16.py) |
+| 検討していたこと | [演算の入出力](design/7400sCCP16.md#3-演算の入出力)と[拡張命令の実行順](design/7400sCCP16.md#拡張命令の実行順) |
+| 決定の境界 | [ロジック番号の継承と追加](design/7400sCCP16.md#1-ロジック番号をどう増やすか)・[比較用 v0.1 の仕様](design/7400sCCP16_PROPOSAL.md) |
+| IC の役割 | [初版の追加候補](design/7400sCCP16.md#初版で増やす候補)・[第 2 版以降のカードごとの概算](design/7400sCCP16.md#5-第-2-版以降の拡張カードと希少-ic-の概算) |
 
 ## 8 bit 版の設計を追う
 
@@ -90,13 +102,12 @@ IC のピンから線をたどるには、[別冊 7400sCCP8 配線図集](../hw/
 ### 検証と設計審査
 
 - **論理**　[試験手順](../sim/README.md)から [8 の制御と位相](../work-in-progress/2026-12-15_control_wolfram.md) と [Digital による 8 と比較モデル v0.1 の照合](../work-in-progress/2026-12-16_parallel.md) をたどれる。全 65,536 組の乗算は比較モデル v0.1 の Python 試験。Digital では代表プログラムを照合した。
-- **16 初版**　[算術条件の検算](../work-in-progress/2026-12-16_ccp16_requirements.md)と[今後の命令試験](design/7400sCCP16.md#命令モデルと-digital-の照合例)を分ける。電卓の[表示形式](design/7400sCCP16.md#初版から備える指数表示)と[受入例](design/7400sCCP16.md#受入例)は実装後の判定基準。
 - **配線と電気条件**　[生成器の検査](../hw/README.md)と KiCad の電気ルール検査（ERC）を行う。電流・電圧・タイミングは各カードの解説 5〜6 章と接続相手の両方を確認する。
 - **目視**　[DR 資料の規格](DESIGN_DOCS.md#6-完了条件)に沿い、全条件を満たすと `checked`、所有者が解説 8 章のチェックリストを確認すると `reviewed`。基板化済みは `frozen`。試験に通った段階でも目視前のカードは基板化しない。
 
 ## 図面、資料の版、関連設計
 
 - [生成図](design/generated/README.md)は正本から作る。[清書図の一覧](design/images/README.md)には対応する章と書き出し日がある。PC-B の経路は更新済みの [データ](design/generated/fig_data.svg)・[制御](design/generated/fig_ctrl.svg)・[クロック](design/generated/fig_clock.svg) を参照。ctrl の制御・表示、pmem の番地選択・ローダ許可・リセットの清書図は 2026-12-18 に更新した。
-- [PDF の構成と組み方](handouts/README.md)では 8 bit 版の全体資料とカード別の冊子を分けている。16 bit 版は現時点では[初版の要件と詳細設計案](design/7400sCCP16.md)を参照する。
+- [PDF の構成と組み方](handouts/README.md)では 8 bit 版の全体資料とカード別の冊子を分けている。
 - [ND712Mk00](../hw/reference/nd712mk00/README.md) は既存の 7 桁ニキシー駆動基板の実績。8 桁の CPU 接続は未検証。[X5Y2DP との連携案](design/BIQUINARY_CPU_PROPOSAL.md)は、8 bit 版の拡張ポートを接点とする独立設計（D47）。
 - [作業記録](../work-in-progress/)は日付ごとの判断と当時の未了項目を残す。現在の仕様は各正本を優先する。[ライセンスと適用範囲](../README.md#ライセンス)も参照。

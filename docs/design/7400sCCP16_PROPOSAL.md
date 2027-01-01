@@ -1,5 +1,7 @@
 # 7400sCCP16 比較モデル v0.1　8 bit 版と同じ命令語で演算幅を比べる
 
+> **2027-01-01、7400sCCP16 は 7400sCCP の系列から離れ、名前と位置づけを変えて [LustrousSignal](https://github.com/radiann-kswg/LustrousSignalProcessor) になった。** 以下はその時点までの記録で、更新しない。状態の「審査待ち」「並行開発」なども当時のもの。載せる予定だった 7400 シリーズ IC は [8 の換装計画](EXCHANGE.md)で扱う。 このモデルは、演算幅を比べる模型として今も動く。
+
 [設計資料の索引](../README.md) · [デモと分岐の比較](../../sim/README.md) · [検証記録](../../work-in-progress/2026-12-16_parallel.md)
 
 2026-12-16 に [explore16.py](../../sim/explore16.py) で実験した比較モデルの記録。実用機の [初版要件と詳細設計案](7400sCCP16.md) は別に定めた。以下の PC 8 bit、固定長命令、データ RAM 16 語などは比較時の条件。8 bit 版の D1〜D47 と採用カードは維持する。

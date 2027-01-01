@@ -2,7 +2,7 @@
 
 [設計資料の索引](../docs/README.md) · [8 bit 命令表](../docs/ARCHITECTURE.md#3-命令セット-v01) · [16 bit 比較モデル v0.1](../docs/design/7400sCCP16_PROPOSAL.md)
 
-以下の `sim.explore16` は 8 bit 版と比較する v0.1 用。[16 bit 初版の要件](../docs/design/7400sCCP16.md)の新しい命令は未実装。Wolfram Language では `Get["sim/requirements16.wl"]` で [算術条件だけを独立に検算](../work-in-progress/2026-12-16_ccp16_requirements.md)できる。
+以下の `sim.explore16` は、8 bit 版と演算幅を比べる v0.1 用の模型。7400sCCP16 の検討で作ったもので、[LustrousSignal](https://github.com/radiann-kswg/LustrousSignalProcessor) の模型ではない。
 
 Python 3.10 以降の標準ライブラリで動く。以下はすべてリポジトリのルートで実行する。命令モデルと Python 試験はサブモジュールを取得していない環境でも使える。
 
@@ -43,7 +43,7 @@ python -m sim.run width.asm --trace
 python -m sim.explore16 width.asm --trace
 ```
 
-| 観測点 | 7400sCCP8 | 7400sCCP16 比較モデル v0.1 |
+| 観測点 | 7400sCCP8 | 16 bit 比較モデル v0.1 |
 |---|---|---|
 | INC の直後 | A=00、C=1、Z=1 | A=0100、C=0、Z=0 |
 | JZ の次に読む PC | 05（eight） | 03 |
@@ -79,6 +79,6 @@ Wolfram Language の評価器では [制御と位相](verify_control.wl)と[先�
 
 [Digital v0.31 の接続試験と再実行条件](../work-in-progress/2026-12-16_parallel.md)は別リポジトリ [7400SeriesEmulator](https://github.com/radiann-kswg/7400SeriesEmulator) でのローカル実験。比較モデル v0.1 の試験回路は生成した環境だけにある。v0.1 で 0〜255 の全 65,536 組を掛けた Python 試験も、上の通常試験には含まれない。
 
-### 7400sCCP16 初版の検算
+### 旧 7400sCCP16 初版の検算
 
-[requirements16.wl](requirements16.wl) は除算の境界、部分積の合成、POW の入力条件を検算する。評価結果の `pass` が `True`、`mismatches` が `0` であることを確認する。命令モデルの実装後は、[同じ入力で Digital と照合](../docs/design/7400sCCP16.md#命令モデルと-digital-の照合例)し、出力値に加えてフラグと書き換えてはいけない領域も確認する。
+[requirements16.wl](requirements16.wl) は除算の境界、部分積の合成、POW の入力条件を検算する。評価結果の `pass` が `True`、`mismatches` が `0` であることを確認する（[検算の記録](../work-in-progress/2026-12-16_ccp16_requirements.md)）。命令モデルは実装していない。
